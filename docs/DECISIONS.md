@@ -16,3 +16,15 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Browser tests are part of `npm test`.** They need Chromium, version as for `@playwright/test` 1.63.0. To change: take `test:e2e` out of `test` in `package.json`.
 - **`app/preview.js` was removed.** `app/plant-view.js` does the same and more.
 - **Picture on the first screen** (`public/start.jpg`) is a still from the website's own 3D stage, showing the hydrogen example.
+
+## Task 2, whole story (23 December 2026)
+
+- **Reading and building run at the same time.** While the beam crosses the drawing, the plant is built in the background. The step is always labelled "Example, prepared result". It takes 5 seconds and can be skipped. To change: `SECONDS` in `app/reading.js`.
+- **The plant opens by itself after reading.** The check step of task 4 belongs between the two, in `app/screens/plant.js` after `reading.play()`.
+- **The slider folds the plant,** from the flat drawing on the left to the lit plant on the right. It replaces the button "Show the drawing".
+- **One button leads through the story:** "Stop the weakest point", then "Add a standby …". Everything can still be clicked freely.
+- **The fix for the weakest machine is built in from the start** and hidden, so it appears at once. For any other machine the plant is built once more, which can take several seconds and may move machines a little.
+- **An accepted standby stays** when another machine gets one too. Only the latest can be taken out again.
+- **A standby machine is assumed to be as strong as the one it replaces** and to need the same supplies. To change: `suggestStandby()` in `app/standby.js`.
+- **No automatic fix** for valves, and none where a second machine does not fit on the sheet (the distillation column). The app says so.
+- **Three spacings are tried side by side** in separate workers on devices with four or more processor cores, one after the other on smaller ones. To change: `GAPS` in `app/build.js`.

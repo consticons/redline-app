@@ -112,6 +112,8 @@ const fix = suggestStandby(graph, 'P-701');          // { graph, tag } oder null
 - Der Boden ist für etwa 34 × 24 m gebaut, dahinter verblasst er und es gibt keine Schatten mehr.
 - `toPlant()` dauert bei verwinkelten Anlagen bis etwa 12 Sekunden (`cooling`), sonst meist unter 3. Läuft in der App im Web Worker mit Fortschrittsanzeige. `toPlant(graph, { gaps: [1.7] })` ist rund dreimal so schnell, mit etwas mehr Berührungen.
 - `adapter.js` und `standby.js` sind Prototypen: Nur waagrechte und senkrechte Rohre, alle Maschinen stehen am Boden, Offene Enden gehen nach rechts aus der Anlage.
+- `suggestStandby()` legt einen Vorschlag als Teile mit `standby: true` in den Graphen. `keepStandby()` übernimmt ihn fest, `dropStandby()` entfernt ihn. Immer nur ein Vorschlag gleichzeitig, denn `sim.revive()` beginnt bei der ersten Reservemaschine.
+- `app/model.js` macht aus einem Graphen ein Modell für `sim.solve()` und `sim.rank()`, ohne etwas in 3D zu bauen.
 - `suggestStandby()` liefert `null` für Ventile. Dort ist die Lösung eine Umgehung (Bypass), die fehlt noch.
 - `app/build.js` baut jede Anlage der App in `app/build.worker.js` und vergibt jedes Mal eine neue `id`. `src/scene/worker.js` gehört nur noch zur alten Website.
 - Weiche Schatten (`public/ao`) gibt es nur für die vier Beispielanlagen. Importe laufen ohne, das sieht trotzdem gut aus.
