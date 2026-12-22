@@ -3,7 +3,7 @@
 Technischer Hintergrund zum Lesen, Ableiten, Bauen und Rechnen. Bei Widerspruch gilt `SPEC.md`.
 
 - Pfade gelten ab der Wurzel dieses Repos.
-- Die Vorschau, hier `app.html` genannt, ist jetzt `index.html`. Die alte Website liegt zum Vergleich in `site.html`.
+- Die Vorschau, hier `app.html` genannt, wurde durch die App in `index.html` ersetzt. Die alte Website liegt zum Vergleich in `site.html`.
 - Der Abschnitt zum Lesen durch ein KI-Modell beschreibt die vorbereitete, noch abgeschaltete Funktion.
 
 ## 5. Der Weg einer Zeichnung
@@ -100,19 +100,19 @@ const red = sim.cascade(plant, 'P-701', sol);        // wann welche Leitung rot 
 const fix = suggestStandby(graph, 'P-701');          // { graph, tag } oder null
 ```
 
-`app/preview.js` zeigt in unter 80 Zeilen, wie die 3D-Bühne angesteuert wird. Die ausgearbeitete Fassung mit Bedienung, Beschriftungen und Rückkehr der Strömung steht in `src/lab.js` und `src/viewer.js`.
+`app/plant-view.js` steuert die 3D-Bühne in der App, `app/build.js` baut die Anlage im Hintergrund. Die ausgearbeitete Fassung mit Bedienung, Beschriftungen und Rückkehr der Strömung steht in `src/lab.js` und `src/viewer.js`.
 
 **Stolpersteine im bestehenden Code**
 - `stage.load()` merkt sich Anlagen **nach `id`**. Jeder Import und jede korrigierte Fassung braucht eine neue `id`, sonst erscheint die alte Anlage. Importe nie `cooling`, `pharma`, `distillation` oder `hydrogen` nennen, sonst wird deren Schattendatei geladen.
-- Alte Anlagen werden nicht aus dem Speicher entfernt. Für viele Importe hintereinander fehlt ein `dispose`.
-- Höchstens **127 Elemente** (Maschinen + Leitungen + Ventile) pro Anlage. Grenze ist die Zustandstextur mit 128 Spalten in `stage.js`. Die größte Beispielanlage hat 48. Darüber hinaus abweisen oder die Textur vergrößern (auch `W = 128 * 4` in `push()`).
+- Alte Anlagen gibt `stage.drop()` wieder frei. `app/plant-view.js` ruft es beim Wechsel und beim Verlassen auf.
+- Höchstens **127 Elemente** (Maschinen + Leitungen + Ventile) pro Anlage. Grenze ist die Zustandstextur mit 128 Spalten in `stage.js`. Die größte Beispielanlage hat 48. `lint()` weist mehr mit einer klaren Meldung ab. Wer mehr braucht, muss die Textur vergrößern (auch `W = 128 * 4` in `push()`).
 - `sim.revive()` und `src/lab.js` stürzen ab, wenn es **keine Reservemaschine** gibt. Vorher prüfen, ob ein Element `fix` hat.
 - `sim.bottleneck()` betrachtet nur die Leitung in `limitPipe`. Bei Importen fehlt das Feld. Nimm für Leitungen `sim.velocities()` und davon den höchsten Wert `use`.
 - `sim.velocities()` kennt keine Dampfleitungen und behandelt sie wie Flüssigkeit. Dampfleitungen mit `vapour: true` überspringt bisher nur `src/sections/checks.js`, und `adapter.js` reicht das Feld nicht durch.
 - Der Boden ist für etwa 34 × 24 m gebaut, dahinter verblasst er und es gibt keine Schatten mehr.
-- `toPlant()` dauert bei verwinkelten Anlagen bis etwa 12 Sekunden (`cooling`), sonst meist unter 3. **In einen Web Worker legen** und eine Fortschrittsanzeige zeigen. `toPlant(graph, { gaps: [1.7] })` ist rund dreimal so schnell, mit etwas mehr Berührungen.
+- `toPlant()` dauert bei verwinkelten Anlagen bis etwa 12 Sekunden (`cooling`), sonst meist unter 3. Läuft in der App im Web Worker mit Fortschrittsanzeige. `toPlant(graph, { gaps: [1.7] })` ist rund dreimal so schnell, mit etwas mehr Berührungen.
 - `adapter.js` und `standby.js` sind Prototypen: Nur waagrechte und senkrechte Rohre, alle Maschinen stehen am Boden, Offene Enden gehen nach rechts aus der Anlage.
 - `suggestStandby()` liefert `null` für Ventile. Dort ist die Lösung eine Umgehung (Bypass), die fehlt noch.
-- Die vier Beispielanlagen baut ein Hintergrund-Thread (`src/scene/worker.js`), damit der Start nicht hängt. Importierte Anlagen kennt er nicht, sie entstehen in kleinen Schritten auf der Seite (`onPage` in `source.js`). Gib dem Worker später auch die Importe.
+- `app/build.js` baut jede Anlage der App in `app/build.worker.js` und vergibt jedes Mal eine neue `id`. `src/scene/worker.js` gehört nur noch zur alten Website.
 - Weiche Schatten (`public/ao`) gibt es nur für die vier Beispielanlagen. Importe laufen ohne, das sieht trotzdem gut aus.
 - Alle WebGL-Tests liefen bisher ohne echte Grafikkarte. Auf echter Hardware prüfen.

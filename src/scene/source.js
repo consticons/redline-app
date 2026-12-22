@@ -15,9 +15,13 @@ function hire() {
 async function onPage(pl) { const g = solids(pl); let t = performance.now(), r; while (!(r = g.next()).done) if (performance.now() - t > 10) { await breathe(); t = performance.now(); } return r.value; }
 const readAO = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).then((j) => j && Uint8Array.from(atob(j.ao), (x) => x.charCodeAt(0))).catch(() => null);
 
+// Lets go of a plant that is no longer shown.
+export const forget = (id) => { delete jobs[id]; };
+
 export function plantSource(pl, base) {
   if (jobs[pl.id]) return jobs[pl.id].out;
-  const url = new URL(`${base}ao/${pl.id}.json`, document.baseURI).href, j = (jobs[pl.id] = { solids: wait(), ao: wait() }), w = PLANTS.includes(pl) ? hire() : null; if (w) w.postMessage({ id: pl.id, ao: url });
-  const data = w ? j.solids.p.catch(() => onPage(pl)) : onPage(pl), ao = w ? j.ao.p.catch(() => readAO(url)) : readAO(url);
+  const url = new URL(`${base}ao/${pl.id}.json`, document.baseURI).href, j = (jobs[pl.id] = { solids: wait(), ao: wait() }), own = PLANTS.includes(pl), w = own ? hire() : null; // own plants have baked soft shadows, imports do not
+   if (w) w.postMessage({ id: pl.id, ao: url });
+  const data = w ? j.solids.p.catch(() => onPage(pl)) : pl.solids ? Promise.resolve(pl.solids) : onPage(pl), ao = w ? j.ao.p.catch(() => readAO(url)) : own ? readAO(url) : Promise.resolve(null);
   j.out = data.then((d) => { const b = assemble(pl, d); b.aoData = ao.then((u) => u && applyAO(b, u)); return b; }); return j.out;
 }

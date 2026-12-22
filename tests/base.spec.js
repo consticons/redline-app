@@ -1,0 +1,52 @@
+import { test, expect } from '@playwright/test';
+
+let problems;
+test.beforeEach(({ page }) => {
+  problems = [];
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+test('from the first screen to a stopped pump', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(/sign in/i)).toHaveCount(0); // accounts are not connected
+  await page.getByRole('link', { name: 'Try it without an account' }).click();
+  await page.getByRole('link', { name: 'Heating skid' }).click();
+  await expect(page.locator('.load')).toHaveClass(/done/);
+  await expect(page.locator('.meter b')).toHaveText('100%');
+
+  const pump = page.getByRole('button', { name: /P-701/ });
+  await pump.click();
+  await expect(page.locator('.meter b')).toHaveText('0%');
+  await expect(page.locator('.tag', { hasText: 'P-701' })).toContainText('Failed');
+  await expect(pump).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.meter b')).toHaveText('100%');
+});
+
+test('a reload stays on the plant, and going back works', async ({ page }) => {
+  await page.goto('/#/plant/skid');
+  await expect(page.locator('.load')).toHaveClass(/done/);
+  await page.reload();
+  await expect(page.locator('.load')).toHaveClass(/done/);
+  await expect(page.getByRole('heading', { name: 'Heating skid' })).toBeVisible();
+  await page.getByRole('link', { name: 'All drawings' }).click();
+  await page.getByRole('link', { name: 'Heating skid' }).click();
+  await expect(page.locator('.load')).toHaveClass(/done/);
+});
+
+test('wrong addresses give a message, never an empty page', async ({ page }) => {
+  for (const [hash, text] of [['#/nowhere', 'This page does not exist'], ['#/plant/unknown', 'This plant is not here'], ['#/plant/%', 'This page does not exist']]) {
+    await page.goto('/' + hash);
+    await expect(page.getByRole('heading', { name: text })).toBeVisible();
+  }
+});
+
+test('without WebGL there is a message', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.goto('/#/plant/skid');
+  await expect(page.getByRole('heading', { name: 'This browser cannot show 3D' })).toBeVisible();
+  problems = problems.filter((p) => !/WebGL/.test(p)); // three.js reports this itself
+});
