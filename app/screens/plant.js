@@ -1,7 +1,11 @@
-// One plant: loads the graph, builds it, then hands over to the 3D view.
+// One plant: shows the drawing being read while the plant is built, then hands
+// over to the 3D view, which raises the plant from the drawing.
 import { el } from '../ui.js';
 import { example } from '../examples.js';
 import { buildPlant, GraphError } from '../build.js';
+import { read } from '../read.js';
+import { withStandby } from '../standby.js';
+import { Reading } from '../reading.js';
 import { PlantView } from '../plant-view.js';
 import { message } from './message.js';
 
@@ -11,21 +15,20 @@ export function plant({ id }, app) {
   const ex = example(id);
   if (!ex) return message('This plant is not here', 'It may have been saved in another browser, or the address is mistyped.');
   const quit = new AbortController(), { signal } = quit;
-  const fill = el('u'), say = el('span', {}, 'Building the plant');
-  const wait = el('div', { class: 'load', role: 'status' }, el('div', { class: 'load-in' }, say, el('i', {}, fill)));
-  const node = el('section', { class: 'plant' }, wait);
+  const reading = new Reading({ name: ex.name, image: ex.image, label: 'Example, prepared result', text: 'The result for this drawing was prepared by hand. The marks show what is on it.' });
+  const node = el('section', { class: 'plant' }, reading.node);
 
   (async () => {
     try {
       try { view ??= new PlantView(); } catch (e) { console.warn(e); return fail('This browser cannot show 3D', 'Redline needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.'); }
-      const graph = await ex.graph();
-      const { plant: built } = await buildPlant(graph, { signal, onProgress: (p) => (fill.style.transform = `scaleX(${p})`) });
-      fill.style.transform = 'none';
-      await document.fonts.load('16px B612').catch(() => {}); // the drawing is painted with it
+      const found = await read(ex), graph = withStandby(found.graph); // the drawing is marked while the plant is built
+      const built = buildPlant(graph, { signal, onProgress: (p) => reading.progress(p) }).then((r) => { reading.progress(1); return r.plant; });
+      const [plant] = await Promise.all([built, reading.play(graph, signal), document.fonts.load('16px B612').catch(() => {})]); // the 3D view writes tags with it
       if (signal.aborted) return;
       node.prepend(view.node);
-      if (!(await view.open(built, app))) return;
-      wait.classList.add('done');
+      if (!(await view.open(plant, graph, app, { flat: true }))) return;
+      await reading.handOver(view.sheetRect());
+      if (!signal.aborted) view.unfold();
     } catch (e) {
       if (signal.aborted) return;
       if (e instanceof GraphError) return fail('This drawing has a problem', e.message);

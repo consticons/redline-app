@@ -16,14 +16,30 @@ export async function buildPlant(graph, { onProgress, signal } = {}) {
   if (errors.length) throw new GraphError(errors);
   let done = made.get(graph);
   if (!done) {
-    done = await inWorker(graph, { onProgress, signal });
+    done = await inWorkers(graph, { onProgress, signal });
     made.set(graph, done);
   }
   // The stage remembers plants by id, so everything shown gets one of its own.
   return { plant: Object.assign(resolve({ ...done.raw, id: `build-${++count}` }), { solids: done.solids }), report: done.report };
 }
 
-function inWorker(graph, { onProgress, signal }) {
+// Machines closer together or further apart: every spacing is a separate try, and
+// the first one without contact wins. They run side by side where there is room.
+const GAPS = [1.7, 2.3, 3];
+async function inWorkers(graph, { onProgress, signal }) {
+  const tries = (navigator.hardwareConcurrency || 1) >= 4 ? GAPS.map((g) => [g]) : [GAPS];
+  const quit = new AbortController(), stop = () => quit.abort(signal.reason), laid = tries.map(() => 0);
+  signal?.throwIfAborted(); signal?.addEventListener('abort', stop);
+  try {
+    const jobs = tries.map((gaps, i) => inWorker(graph, gaps, { signal: quit.signal, onProgress: (p) => { laid[i] = p; onProgress?.(Math.min(...laid)); } }));
+    jobs.forEach((j) => j.catch(() => {})); // an early winner stops the others
+    let best = null;
+    for (const j of jobs) { const r = await j; if (!best || r.report.length < best.report.length) best = r; if (!r.report.length) break; }
+    return best;
+  } finally { quit.abort(); signal?.removeEventListener('abort', stop); }
+}
+
+function inWorker(graph, gaps, { onProgress, signal }) {
   return new Promise((ok, no) => {
     signal?.throwIfAborted();
     const w = new Worker(new URL('./build.worker.js', import.meta.url), { type: 'module' });
@@ -31,6 +47,6 @@ function inWorker(graph, { onProgress, signal }) {
     signal?.addEventListener('abort', stop);
     w.onmessage = ({ data: d }) => { if ('progress' in d) onProgress?.(d.progress); else if (d.error) end(no, new Error(d.error)); else end(ok, d); };
     w.onerror = (e) => end(no, new Error(e.message || 'The worker did not start.'));
-    w.postMessage(graph);
+    w.postMessage({ graph, gaps });
   });
 }

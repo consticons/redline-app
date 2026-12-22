@@ -1,0 +1,62 @@
+// The whole story for all five examples: pick, read, 3D, failure, fix.
+import { test, expect } from '@playwright/test';
+
+const PLANTS = [['Heating skid', 'P-701', 'P-701B'], ['Data center cooling', 'P-201', 'P-201B'], ['Pharma bioreactor', 'K-301', 'K-301B'], ['Distillation column', 'P-402', 'P-402B'], ['Hydrogen electrolysis', 'K-501', 'K-501B']];
+let problems;
+test.beforeEach(({ page }) => { problems = []; page.on('console', (m) => m.type() === 'error' && problems.push(m.text())); page.on('pageerror', (e) => problems.push(e.message)); });
+test.afterEach(() => expect(problems).toEqual([]));
+
+const out = (page) => page.locator('.meter b');
+const ready = async (page) => { await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
+
+for (const [name, weak, spare] of PLANTS) test(`${name}: from the drawing to the fix`, async ({ page }) => {
+  await page.goto('/#/drawings');
+  await page.getByRole('link', { name }).click();
+  await expect(page.locator('.read')).toContainText('Example, prepared result');
+  await ready(page);
+  await expect(out(page)).toHaveText('100%');
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click();
+  await expect(page.locator('.tag.bad', { hasText: weak })).toContainText('Failed');
+  await expect(out(page)).toHaveText('0%');
+  await page.getByRole('button', { name: /^Add a standby/ }).click();
+  await expect(out(page)).toHaveText('100%');
+  await expect(page.locator('.tag.ok', { hasText: spare })).toContainText('Standby takes over');
+  await expect(page.locator('#answer')).toContainText('output is back at 100%');
+  await page.getByRole('button', { name: /^Start .*again/ }).click();
+  await expect(page.locator('.tag.bad')).toHaveCount(0);
+});
+
+test('a second machine gets a standby too, and the first one stays', async ({ page }) => {
+  await page.goto('/#/plant/skid'); await ready(page);
+  const list = page.locator('#rank');
+  await list.getByRole('button', { name: /P-701/ }).click();
+  await page.getByRole('button', { name: 'Add a standby feed pump' }).click();
+  await expect(out(page)).toHaveText('100%');
+  await list.getByRole('button', { name: /E-701/ }).click();
+  await expect(out(page)).toHaveText('0%');
+  await page.getByRole('button', { name: 'Add a standby heater' }).click();
+  await expect(page.locator('.tag.ok', { hasText: 'E-701B' })).toBeVisible({ timeout: 90_000 });
+  await expect(out(page)).toHaveText('100%');
+  await expect(list).not.toContainText('P-701'); // still has its backup
+  await list.getByRole('button', { name: /TV-701/ }).click();
+  await expect(page.locator('#answer')).toContainText('no automatic fix for valves yet');
+});
+
+test('the slider goes from the plant to its drawing and back', async ({ page }) => {
+  await page.goto('/#/plant/skid'); await ready(page);
+  const slider = page.getByRole('slider', { name: 'From the drawing to the plant' });
+  await slider.focus(); await page.keyboard.press('Home');
+  await expect(slider).toHaveValue('0');
+  await expect(page.locator('.labui')).toHaveClass(/paper/);
+  await page.getByRole('button', { name: 'Plant', exact: true }).click();
+  await expect(slider).toHaveValue('100');
+  await expect(page.locator('.labui')).not.toHaveClass(/paper/);
+});
+
+test('leaving while the drawing is read causes no trouble', async ({ page }) => {
+  await page.goto('/#/plant/cooling');
+  await expect(page.locator('.read')).toBeVisible();
+  await page.goto('/#/plant/skid');
+  await expect(page.locator('.read h1')).toHaveText('Heating skid');
+  await ready(page);
+});

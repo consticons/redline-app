@@ -1,6 +1,8 @@
 // "Redline finds the fix": adds a second machine next to a weak one, connected
 // to the same lines. Returns a new graph, the old one stays as it is.
 import { TYPES } from '../src/scene/types.js';
+import { model } from './model.js';
+import * as sim from '../src/engine/sim.js';
 
 export function suggestStandby(graph, tag) {
   const g = structuredClone(graph), e = g.equipment.find((x) => x.tag === tag);
@@ -12,8 +14,9 @@ export function suggestStandby(graph, tag) {
   // a free spot below or above
   const [w, h] = TYPES[e.type].size2(e.options || {});
   const free = (y) => y > h / 2 + 20 && y < 880 - h / 2 && g.equipment.every((x) => { const [a, b] = TYPES[x.type].size2(x.options || {}); return Math.abs(x.x - e.x) > (w + a) / 2 + 20 || Math.abs(x.y - y) > (h + b) / 2 + 24; });
-  const y = [1, -1, 2, -2, 3, -3].map((k) => e.y + k * (h + 62)).find(free) ?? e.y + h + 62;
-  const names = new Set([...g.equipment, ...(g.valves || [])].map((x) => x.tag)), spare = [...'BCDEFGH'].map((c) => tag.replace(/A$/, '') + c).find((n) => !names.has(n));
+  const y = [1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3, 4, -4, 5, -5].map((k) => e.y + k * (h + 62)).find(free) ?? e.y + h + 62;
+  if (y > 880) return null; // a tall column, for example: a second one does not fit on the sheet
+  const names = new Set([...g.equipment, ...(g.valves || [])].map((x) => x.tag)), spare = [...'BCDEFGH'].map((c) => tag.replace(/[A-H]$/, '') + c).find((n) => !names.has(n));
   g.equipment.push({ ...e, tag: spare, name: `Standby ${e.name[0].toLowerCase()}${e.name.slice(1)}`, y, standby: true });
 
   const branch = (l, atEnd) => {
@@ -26,5 +29,30 @@ export function suggestStandby(graph, tag) {
   };
   ins.forEach((l) => branch(l, true)); outs.forEach((l) => branch(l, false));
   for (const q of groups) q.fix = { ...(q.fix || {}), [spare]: q.m[tag] };
+  for (const k of ['needs', 'stops']) if (g[k]?.[tag]) g[k][spare] = g[k][tag].slice(); // the same machine needs the same things
   return { graph: g, tag: spare };
+}
+
+// A graph carries at most one proposal at a time: parts marked `standby`.
+export function dropStandby(graph) { // the plant without the proposal
+  const g = structuredClone(graph);
+  const gone = g.equipment.filter((e) => e.standby).map((e) => e.tag);
+  for (const k of ['equipment', 'lines', 'valves']) g[k] &&= g[k].filter((x) => !x.standby);
+  for (const k of ['needs', 'stops']) for (const t of gone) if (g[k]) delete g[k][t];
+  for (const s of Object.values(g.services)) for (const q of s.groups || []) delete q.fix;
+  return g;
+}
+export function keepStandby(graph) { // the proposal becomes a normal part of the plant
+  const g = structuredClone(graph);
+  for (const k of ['equipment', 'lines', 'valves']) for (const x of g[k] || []) delete x.standby;
+  for (const s of Object.values(g.services)) for (const q of s.groups || []) if (q.fix) { q.m = { ...q.m, ...q.fix }; delete q.fix; }
+  return g;
+}
+export const hasStandby = (graph) => graph.equipment.some((e) => e.standby);
+
+// Prepares the fix for the weakest machine, so that it can be shown without a wait.
+export function withStandby(graph) {
+  if (hasStandby(graph)) return graph;
+  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = suggestStandby(graph, r.tag); if (s) return s.graph; }
+  return graph;
 }

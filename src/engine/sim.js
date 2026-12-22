@@ -33,16 +33,17 @@ export function bottleneck(pl, fixed = false) { // equipment group or pipe with 
 export const unprotected = (pl) => pl.eq.filter((e) => e.cat.vessel && !e.o.psv).map((e) => e.tag);
 
 // Walk the failure through the piping: which pipe turns red, from where, when.
-export function cascade(pl, tag, sol, speed = 9) {
+export function cascade(pl, tag, sol, speed = 9, fixed = false) { const on = (x) => fixed || !x.fix; // with fixed, the standby parts are there and can fail too
+ 
   const hitEq = (t) => (sol.eq[t] ?? 1) < 0.05, pipes = {}, eq = {}; const dead = (q) => { const s = sol.svc[q.svc]; return s !== undefined && s < 0.05; }; const heap = [];
   const push = (t, fn) => { heap.push([t, fn]); heap.sort((a, b) => a[0] - b[0]); };
-  const ignEq = (t, time) => { if (!t || eq[t] !== undefined) return; if (t !== tag && !hitEq(t)) { const e = pl.by[t]; if (e?.fix) return; eq[t] ??= undefined; if (!pl.pipes.some((q) => (q.from === t || q.to === t) && dead(q))) return; } if (t === tag || hitEq(t)) eq[t] = time; else (passed[t] ??= time); for (const q of pl.pipes) if (!q.fix && dead(q)) { if (q.from === t) push(time + 0.15, () => ignPipe(q, 0, time + 0.15)); if (q.to === t) push(time + 0.15, () => ignPipe(q, 1, time + 0.15)); } };
+  const ignEq = (t, time) => { if (!t || eq[t] !== undefined) return; if (t !== tag && !hitEq(t)) { const e = pl.by[t]; if (e && !on(e)) return; eq[t] ??= undefined; if (!pl.pipes.some((q) => (q.from === t || q.to === t) && dead(q))) return; } if (t === tag || hitEq(t)) eq[t] = time; else (passed[t] ??= time); for (const q of pl.pipes) if (on(q) && dead(q)) { if (q.from === t) push(time + 0.15, () => ignPipe(q, 0, time + 0.15)); if (q.to === t) push(time + 0.15, () => ignPipe(q, 1, time + 0.15)); } };
   const passed = {};
-  const ignPipe = (q, s, time) => { if (pipes[q.id]) return; pipes[q.id] = { s, t: time }; const at = (x) => time + (Math.abs(x - s) * q.len) / speed; for (const [E, x, j] of [[q.from, 0, q.ja], [q.to, 1, q.jb]]) { if (E && passed[E] === undefined) push(at(x), () => ignEq(E, at(x))); if (j && dead(pl.pb[j.id])) push(at(x), () => ignPipe(pl.pb[j.id], j.s, at(x))); } for (const o of pl.pipes) if (!o.fix && dead(o)) { if (o.ja?.id === q.id) push(at(o.ja.s), () => ignPipe(o, 0, at(o.ja.s))); if (o.jb?.id === q.id) push(at(o.jb.s), () => ignPipe(o, 1, at(o.jb.s))); } };
+  const ignPipe = (q, s, time) => { if (pipes[q.id]) return; pipes[q.id] = { s, t: time }; const at = (x) => time + (Math.abs(x - s) * q.len) / speed; for (const [E, x, j] of [[q.from, 0, q.ja], [q.to, 1, q.jb]]) { if (E && passed[E] === undefined) push(at(x), () => ignEq(E, at(x))); if (j && dead(pl.pb[j.id])) push(at(x), () => ignPipe(pl.pb[j.id], j.s, at(x))); } for (const o of pl.pipes) if (on(o) && dead(o)) { if (o.ja?.id === q.id) push(at(o.ja.s), () => ignPipe(o, 0, at(o.ja.s))); if (o.jb?.id === q.id) push(at(o.jb.s), () => ignPipe(o, 1, at(o.jb.s))); } };
   const v = pl.valves.find((x) => x.tag === tag && x.listed); if (v) { eq[tag] = 0; const q = pl.pb[v.on]; if (dead(q)) push(0, () => ignPipe(q, v.s, 0)); } else ignEq(tag, 0);
   let end = 0; while (heap.length) { const [t, f] = heap.shift(); end = Math.max(end, t); f(); }
   const tail = () => Math.max(end, ...Object.values(pipes).map((p) => p.t), 0);
-  for (const e of pl.eq) if (hitEq(e.tag) && eq[e.tag] === undefined) eq[e.tag] = tail() + 0.4; for (const q of pl.pipes) if (!q.fix && dead(q) && !pipes[q.id]) pipes[q.id] = { s: 0, t: tail() * 0.6 };
+  for (const e of pl.eq) if (hitEq(e.tag) && eq[e.tag] === undefined) eq[e.tag] = tail() + 0.4; for (const q of pl.pipes) if (on(q) && dead(q) && !pipes[q.id]) pipes[q.id] = { s: 0, t: tail() * 0.6 };
   for (const id in pipes) end = Math.max(end, pipes[id].t + pl.pb[id].len / speed * Math.max(pipes[id].s, 1 - pipes[id].s)); return { pipes, eq: Object.fromEntries(Object.entries(eq).filter(([, t]) => t !== undefined)), end };
 }
 
