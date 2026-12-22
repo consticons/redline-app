@@ -2,7 +2,7 @@
 // lit 3D right of it, and a morph that folds the plant flat into its P&ID.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { morphPipes, FLOOR } from './build.js'; import { plantSource, breathe } from './source.js';
+import { morphPipes, FLOOR } from './build.js'; import { plantSource, breathe, forget } from './source.js';
 import { sheetCanvas } from './sheet.js'; import { SHEET } from '../plants/index.js';
 
 const COL = (h) => new THREE.Color(h);
@@ -141,6 +141,12 @@ export class Stage {
         float cov=0.; for(int y=0;y<R;y++) for(int x=0;x<R;x++) cov+=step(.5,D[y*4+x].w); cov/=tot; vec3 col=mix(bgc,fc,cov); col=mix(col,lc,amt); gl_FragColor=vec4(col,1.); }`);
   }
   load(pl, base = './') { return (this.cache[pl.id] ??= this.prepare(pl, base).then((c) => (this.film ? c.ready.then(() => c) : c))); }
+  // Gives the memory of a plant back. The materials stay, all plants share them.
+  drop(c) {
+    if (!c) return; delete this.cache[c.pl.id]; forget(c.pl.id);
+    for (const g of [c.st, c.sp, c.pg]) g.dispose(); for (const t of [c.ao, c.sheet, c.sheetFix]) t?.dispose();
+    if (this.b === c) { this.group.clear(); this.sheetM.uniforms.t.value = null; this.fu.uAO.value = null; this.b = null; }
+  }
   async prepare(pl, base) {
     const sh = await plantSource(pl, base), pg = new THREE.BufferGeometry(); pg.setIndex(sh.pg.index); for (const k of ['aId', 'aS', 'aAo']) pg.setAttribute(k, sh.pg.attributes[k]); for (const k of ['position', 'normal']) pg.setAttribute(k, sh.pg.attributes[k].clone().setUsage(THREE.DynamicDrawUsage)); const c = { ...sh, pg };
     const mk = (g, k) => { const m = new THREE.Mesh(g, this.mats[k].lit); m.kind = k; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = this.mats[k].depth; return m; }; c.meshes = [mk(c.st, 'ST'), mk(c.sp, 'SPIN'), mk(c.pg, 'PIPE')];

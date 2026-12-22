@@ -5,16 +5,16 @@ export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document)
 export const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 1500 }) : setTimeout(r, 200)));
 const LEVELS = [];
 export class Viewer {
-  constructor(host, { canTurn, onTap, onHover, onReset, onFull } = {}) {
+  constructor(host, { canTurn, onTap, onHover, onReset, onFull, solo = false } = {}) {
     this.host = host; this.canvas = $('canvas.view', host); this.stage = new Stage(this.canvas); this.tags = new Tags($('.tags', host), this.stage); this.user = { az: 0, pol: 0, zoom: 1, x: 0, z: 0 }; this.goal = { ...this.user }; this.canTurn = canTurn; this.visible = false; this.full = false; this.busy = 0; this.touched = false; this.n = 0; this.slow = 0; this.last = performance.now(); if (LEVELS.length) this.stage.quality = Math.min(...LEVELS);
     const cv = this.canvas, g = this.goal, st = this.stage, ptr = new Map(); let moved = 0, pinch = 0; cv.style.transition = 'opacity .18s';
     cv.addEventListener('pointerdown', (e) => { this.touched = true; if (!canTurn()) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
     cv.addEventListener('pointermove', (e) => { const a = ptr.get(e.pointerId); if (!a) { if (onHover && e.pointerType === 'mouse') { const t = onHover(e.offsetX, e.offsetY); cv.classList.toggle('hit', !!t); } return; } const dx = e.clientX - a[0], dy = e.clientY - a[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
       if (ptr.size === 2) { const [q, r] = [...ptr.values()], d = Math.hypot(q[0] - r[0], q[1] - r[1]); if (pinch) g.zoom = clamp(g.zoom * (d / pinch), 0.6, 5); pinch = d; return; }
       if (e.buttons === 2 || e.shiftKey) { const k = (st.s.cam.dist * 0.43) / st.h, w = (st.s.cam.az * Math.PI) / 180; g.x = clamp(g.x - (dx * Math.cos(w) + dy * Math.sin(w) * 1.2) * k, -14, 14); g.z = clamp(g.z - (-dx * Math.sin(w) + dy * Math.cos(w) * 1.2) * k, -9, 9); return; }
-      g.az -= dx * 0.28; if (e.pointerType !== 'touch' || this.full) g.pol = clamp(g.pol - dy * 0.2, -56, 26); });
+      g.az -= dx * 0.28; if (e.pointerType !== 'touch' || this.full || solo) g.pol = clamp(g.pol - dy * 0.2, -56, 26); });
     const up = (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); pinch = 0; cv.classList.remove('drag'); if (moved < 6 && e.type === 'pointerup') onTap?.(e.offsetX, e.offsetY); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => canTurn() && e.preventDefault());
-    cv.addEventListener('wheel', (e) => { if (!canTurn() || !(this.full || e.ctrlKey || e.metaKey)) return; e.preventDefault(); g.zoom = clamp(g.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.008 : 0.0016)), 0.6, 5); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { if (!canTurn() || !(this.full || solo || e.ctrlKey || e.metaKey)) return; e.preventDefault(); g.zoom = clamp(g.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.008 : 0.0016)), 0.6, 5); }, { passive: false });
     const T = $('.tools', host), z = (k) => () => { this.touched = true; g.zoom = clamp(g.zoom * k, 0.6, 5); }; $('.zi', T).onclick = z(1.35); $('.zo', T).onclick = z(1 / 1.35); $('.zr', T).onclick = () => { this.home(); onReset?.(); };
     this.fsb = $('.fs', T); this.hint = $('.hint', T); this.fsb.onclick = () => this.setFull(!this.full); addEventListener('keydown', (e) => e.key === 'Escape' && this.full && this.setFull(false)); this.onFull = onFull;
     this.dpr = Math.min(devicePixelRatio || 1, 2); this.size(); new ResizeObserver(() => this.size()).observe(host); new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; this.ratio = e.intersectionRatio; }, { threshold: [0, 0.02, 0.25, 0.5, 0.75, 1] }).observe(host);

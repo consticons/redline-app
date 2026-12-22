@@ -1,0 +1,54 @@
+/* What the app needs on top of the website's look in src/style.css. */
+#app:focus{outline:none}
+#nav a[href]{white-space:nowrap}
+#nav{margin-right:0}
+@media(max-width:1180px){#nav{display:flex}}
+
+.start{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}
+.start-t{padding:110px clamp(24px,3vw,48px) 60px var(--g)}
+.start h1{font-size:clamp(42px,4.9vw,84px)}
+.start p{margin:1.3em 0 1.8em;font-size:clamp(17px,1.24vw,21px);line-height:1.46;color:var(--soft);max-width:26em;text-wrap:pretty}
+.start img{width:100%;height:100%;position:relative;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(90deg,#0000,#000 22%);mask-image:linear-gradient(90deg,#0000,#000 22%)}
+
+.pick{padding-top:80px;padding-bottom:80px}
+.pick .head{padding-top:clamp(36px,4vw,64px)}
+.pick .head h1{grid-column:1/9;font-size:clamp(42px,4.9vw,84px)}
+.pick .head p{grid-column:9/13}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:40px 24px}
+.cards a{display:block}
+.cards img{display:block;width:100%;height:auto;box-shadow:0 0 0 1.5px var(--line);margin-bottom:14px;transition:box-shadow .2s}
+.cards a:hover img{box-shadow:0 0 0 2px var(--cob)}
+.cards b{display:block;font-size:21px;font-weight:600;letter-spacing:-.025em}
+.cards span{color:var(--soft);font-size:16px}
+
+.plain{min-height:100vh;display:grid;align-content:center;justify-items:start;gap:24px;padding-top:90px;padding-bottom:60px}
+.plain h1{font-size:clamp(36px,4.6vw,76px)}
+.plain p{color:var(--soft);font-size:19px;max-width:34em;overflow-wrap:anywhere}
+
+.plant{position:relative;height:100vh;height:100svh;min-height:560px;background:#fff}
+.plant .lab{height:100%;min-height:0;border:0}
+.plant canvas.view{touch-action:none}
+.plant .lab-l{width:calc(100% - var(--g)*2 - 352px);top:104px}
+.plant .lab-l h1{font-size:clamp(30px,2.6vw,40px)}
+.plant .lab-r h2{font-size:18px;font-weight:600;margin:30px 0 6px;letter-spacing:-.015em}
+.plant .note{margin-top:14px;padding-top:12px;border-top:1px solid #2a3a78;font-size:14px;color:#a9b8e6}
+.plant .meter.bad b{color:#ff5a45}
+.plant .paper .lab-r{background:var(--night)}
+.load-in{width:min(280px,70vw);text-align:center}
+.load-in i{display:block;height:4px;margin-top:16px;background:#dbe3f5;overflow:hidden}
+.load-in u{display:block;height:100%;background:var(--cob);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+
+@media (max-width:960px),(max-aspect-ratio:9/10){
+ .start{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .start-t{padding:96px var(--g) 32px}
+ .start img{min-height:300px}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:30px 20px}
+ .plant .lab-l{left:var(--g);right:var(--g);top:76px;width:auto}
+ .plant .lab-r{bottom:0;padding-bottom:72px}
+ .plant .lab-r h2{display:none}
+ .plant .note{grid-column:1/3;margin-top:4px;padding-top:8px}
+ .plant .lab-b{top:120px;bottom:auto;padding:0;background:none}
+ .plant #answer{height:auto}
+ .plant .paper #answer{color:var(--ink)}
+ .start img{-webkit-mask-image:none;mask-image:none}
+}

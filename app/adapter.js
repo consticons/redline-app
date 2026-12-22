@@ -144,13 +144,17 @@ function dsl(pts, names) { // the engine writes routes as "y3.6 z.9 x-2.1"
 // --- 3. Put together -------------------------------------------------------------
 // Machines standing further apart leave more room for pipes, so try a few
 // spacings and keep the tidiest result.
-export function toPlant(g, { gaps = [1.7, 2.3, 3] } = {}) {
+// onProgress gets a number from 0 to 1, it jumps to the end if an early try is clean.
+export function toPlant(g, opt) { const { raw, report } = layout(g, opt); return { plant: resolve(raw), report }; }
+
+// The same result as plain data, so that a worker can send it to the page.
+export function layout(g, { gaps = [1.7, 2.3, 3], onProgress } = {}) {
   let best = null;
-  for (const gap of gaps) { const r = build(g, gap); if (!best || r.report.length < best.report.length) best = r; if (!r.report.length) break; }
+  for (const [i, gap] of gaps.entries()) { const r = build(g, gap, (laid) => onProgress?.((i + laid) / gaps.length)); if (!best || r.report.length < best.report.length) best = r; if (!r.report.length) break; }
   return best;
 }
 
-function build(g, gap) {
+function build(g, gap, step) {
   const eq = g.equipment.map((e) => ({
     tag: e.tag, type: e.type, name: e.name, p2: [e.x, e.y], ...(e.standby ? { fix: true } : {}),
     o: { ...(e.options || {}), ...(TYPES[e.type].vessel ? { psv: !!e.reliefValve } : {}) },
@@ -174,6 +178,7 @@ function build(g, gap) {
       if (c && (!best || c.cost < best.cost)) best = c;
     }
     if (!best) throw new Error(`${l.id}: no route found`);
+    step(Object.keys(P).length / g.lines.length);
     done.push((P[l.id] = { id: l.id, r, S: segs(best.pts), pts: best.pts, bad: best.bad }));
   };
   const queue = g.lines.slice().sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0) || b.dn - a.dn);
@@ -207,16 +212,17 @@ function build(g, gap) {
   });
 
   const span = Math.max(...boxes.map(({ box: b }) => Math.max(-b[0], b[3], -b[2] * 1.6, b[5] * 1.6))), top = Math.max(...boxes.map((b) => b.box[4]));
-  const plant = resolve({
+  const raw = {
     id: g.id, name: g.name, drawing: g.drawing || 'IMPORT-100', outputName: g.outputName || 'Output',
     view: { az: -32, pol: 60, dist: Math.max(40, span * 4.1), t: [0, Math.min(6, top * 0.35), 0] },
     eq, pipes, valves, inst: (g.instruments || []).map((i) => [i.letters, i.number, i.x, i.y, i.tx, i.ty]), notes: [],
     services: g.services, needs: g.needs || {}, ...(g.stops ? { stops: g.stops } : {}), product: g.product, why: g.why || {},
-  });
-  return { plant, report };
+  };
+  return { raw, report };
 }
 
 // --- 4. What is wrong with a graph, in words a person can act on ------------------
+export const MAX_PARTS = 127; // columns of the state texture in src/scene/stage.js, minus the empty first one
 export function lint(g) {
   const out = [], say = (level, where, text) => out.push({ level, where, text });
   const tags = new Set(), lines = new Set(g.lines.map((l) => l.id)), S = g.services || {};
@@ -239,6 +245,8 @@ export function lint(g) {
     if (!l.dn) say('error', l.id, 'No pipe size.');
   }
   for (const v of g.valves || []) if (!lines.has(v.line)) say('error', v.tag || 'Valve', `Sits on ${v.line}, which is not on the drawing.`);
+  const parts = g.equipment.length + g.lines.length + (g.valves || []).length;
+  if (parts > MAX_PARTS) say('error', 'Plant', `Has ${parts} machines, lines and valves. Redline can show at most ${MAX_PARTS}.`);
   const known = new Set([...tags, ...(g.valves || []).map((v) => v.tag)]);
   for (const [k, s] of Object.entries(S)) for (const q of s.groups || []) for (const t of [...Object.keys(q.m), ...Object.keys(q.fix || {})]) if (!known.has(t)) say('error', `Service ${k}`, `${t} is not on the drawing.`);
   for (const [t, n] of Object.entries(g.needs || {})) for (const k of n) if (!S[k]) say('error', t, `Needs the unknown service "${k}".`);
