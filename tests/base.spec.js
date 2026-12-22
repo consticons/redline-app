@@ -21,7 +21,8 @@ test('from the first screen to a stopped pump', async ({ page }) => {
   await pump.click();
   await expect(page.locator('.meter b')).toHaveText('0%');
   await expect(page.locator('.tag', { hasText: 'P-701' })).toContainText('Failed');
-  await pump.click();
+  await expect(pump).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.meter b')).toHaveText('100%');
 });
 

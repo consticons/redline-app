@@ -10,6 +10,7 @@
 Tasks 2 to 10, see TASKS.md. For task 2 still missing: the reading step, the slider between drawing and plant (there is a button now), the fix.
 
 - "Data center cooling" takes about 12 to 14 seconds to build here, the others under 4.
+- Tanks and some vessels are in no service of the examples, so stopping them changes nothing. The app says that this is not known. Task 3 should cover them.
 - In "Distillation column" the vapour pipe makes an odd triangle above the column. It comes from the automatic pipe routing.
 
 ## Not verified

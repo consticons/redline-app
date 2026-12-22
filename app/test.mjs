@@ -24,5 +24,9 @@ for (const id of fs.readdirSync('fixtures').sort()) {
   console.log(`  elements ${plant.eq.length + plant.pipes.length + plant.valves.length} of 127, lines that touch something: ${report.join(', ') || 'none'}`);
   for (const x of [...wrong, ...loose.map((q) => `${q} hangs loose`), ...(off ? [`${off} valves off their line`] : []), ...issues.map((x) => `${x.level} ${x.where}: ${x.text}`)]) console.log('  !', x);
 }
+{ // more parts than the 3D stage can hold must be refused
+  const g = JSON.parse(fs.readFileSync('fixtures/skid/graph.json')); g.lines = Array.from({ length: 130 }, (_, i) => ({ ...g.lines[0], id: `X-${i}` }));
+  if (!lint(g).some((x) => x.level === 'error' && x.where === 'Plant')) { bad++; console.log('! a plant with too many parts was accepted'); }
+}
 console.log(bad ? `${bad} plants with problems` : 'all plants pass');
 process.exit(bad ? 1 : 0);

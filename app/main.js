@@ -17,8 +17,8 @@ const app = {
 };
 
 function show(screen) {
-  current?.leave?.();
-  current = screen;
+  const old = current; current = screen; // first, so that an error in leave() cannot repeat
+  old?.leave?.();
   main.replaceChildren(screen.node);
   document.title = screen.title ? `${screen.title} | Redline` : 'Redline';
   nav.replaceChildren(...(screen.nav || []).map(([text, href]) => el('a', { href }, text)));

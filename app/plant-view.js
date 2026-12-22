@@ -55,11 +55,13 @@ export class PlantView {
   setFlat(on) { this.flatTo = on ? 1 : 0; this.flip.textContent = on ? 'Show the plant' : 'Show the drawing'; this.flip.setAttribute('aria-pressed', String(!!on)); this.viewer.home(); if (!this.down) this.idle(); }
 
   drawRank() {
+    const at = [...this.rank.querySelectorAll('button')].indexOf(document.activeElement);
     const list = sim.rank(this.plant).filter((r) => r.lost > 0.001).slice(0, 5), most = list[0]?.score || 1;
     this.rank.replaceChildren(...list.map((r) => el('li', {}, el('button', {
       class: r.tag === this.down ? 'down' : null, 'aria-pressed': String(r.tag === this.down), title: `Takes away ${pct(r.lost)} of the output.`,
       onclick: () => this.toggle(r.tag), onmouseenter: () => (this.hover = r.tag), onmouseleave: () => (this.hover = null),
     }, el('b', {}, r.tag), el('span', {}, r.name), el('em', {}, `−${pct(r.lost)}`), el('i', {}, el('u', { style: `transform:scaleX(${r.score / most})` }))))));
+    if (at >= 0) this.rank.querySelectorAll('button')[at]?.focus(); // the list was rebuilt under the keyboard
   }
 
   // Stops a machine, or starts it again if it is already down.
@@ -68,7 +70,8 @@ export class PlantView {
     if (this.down === tag) { this.down = null; this.direction = -1; this.drawRank(); this.idle(); return; }
     this.down = tag; this.solution = sim.solve(P, new Set([tag])); this.failure = sim.cascade(P, tag, this.solution); this.T = 0; this.direction = 1;
     const left = this.solution.out, name = sim.nameOf(P, tag);
-    this.answer.textContent = left > 0.995 ? `${name} stopped. Nothing else changes, because the plant has a way around it.`
+    const modelled = Object.values(P.services).some((s) => s.groups?.some((g) => tag in g.m));
+    this.answer.textContent = left > 0.995 ? `${name} stopped. ${modelled ? 'Nothing else changes, because the plant has a way around it.' : 'What depends on it is not known, so the output shown does not change.'}`
       : left < 0.05 ? `${name} stopped. ${P.why[tag] || 'There is no way around it, so the output drops to zero.'}`
         : `${name} stopped. ${pct(left)} of the output remains.`;
     this.drawRank();
