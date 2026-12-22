@@ -1,0 +1,1018 @@
+{
+ "id": "distillation",
+ "name": "Distillation column",
+ "drawing": "DC-400",
+ "outputName": "Purified solvent",
+ "sheet": {
+  "w": 1600,
+  "h": 900
+ },
+ "equipment": [
+  {
+   "tag": "T-401",
+   "type": "tank",
+   "name": "Feed tank",
+   "x": 130,
+   "y": 200,
+   "reliefValve": true,
+   "options": {
+    "R": 1.6,
+    "h": 3.8,
+    "ry": 0.92,
+    "w2": 100,
+    "h2": 200
+   }
+  },
+  {
+   "tag": "P-403A",
+   "type": "pump",
+   "name": "Feed pump A",
+   "x": 250,
+   "y": 400
+  },
+  {
+   "tag": "P-403B",
+   "type": "pump",
+   "name": "Feed pump B",
+   "x": 250,
+   "y": 530
+  },
+  {
+   "tag": "E-403",
+   "type": "hx",
+   "name": "Feed preheater",
+   "x": 430,
+   "y": 330
+  },
+  {
+   "tag": "C-401",
+   "type": "column",
+   "name": "Distillation column",
+   "x": 620,
+   "y": 440,
+   "reliefValve": true,
+   "options": {
+    "R": 1
+   }
+  },
+  {
+   "tag": "E-402",
+   "type": "stx",
+   "name": "Reboiler",
+   "x": 410,
+   "y": 620,
+   "options": {
+    "flip": true
+   }
+  },
+  {
+   "tag": "E-401",
+   "type": "stx",
+   "name": "Condenser",
+   "x": 860,
+   "y": 110
+  },
+  {
+   "tag": "V-401",
+   "type": "hdrum",
+   "name": "Reflux drum",
+   "x": 1040,
+   "y": 220,
+   "reliefValve": false
+  },
+  {
+   "tag": "P-401A",
+   "type": "pump",
+   "name": "Reflux pump A",
+   "x": 1000,
+   "y": 400
+  },
+  {
+   "tag": "P-401B",
+   "type": "pump",
+   "name": "Reflux pump B",
+   "x": 1000,
+   "y": 530
+  },
+  {
+   "tag": "P-402",
+   "type": "pump",
+   "name": "Bottoms pump",
+   "x": 800,
+   "y": 800
+  },
+  {
+   "tag": "P-402B",
+   "type": "pump",
+   "name": "Standby bottoms pump",
+   "x": 940,
+   "y": 850,
+   "standby": true
+  },
+  {
+   "tag": "T-402",
+   "type": "tank",
+   "name": "Product tank",
+   "x": 1450,
+   "y": 230,
+   "reliefValve": true,
+   "options": {
+    "R": 1.5,
+    "h": 3.6,
+    "ly": 3.1,
+    "w2": 90,
+    "h2": 180
+   }
+  },
+  {
+   "tag": "T-403",
+   "type": "tank",
+   "name": "Bottoms tank",
+   "x": 1450,
+   "y": 660,
+   "reliefValve": true,
+   "options": {
+    "R": 1.35,
+    "h": 3.1,
+    "ly": 3.2,
+    "w2": 90,
+    "h2": 180
+   }
+  }
+ ],
+ "lines": [
+  {
+   "id": "F-401",
+   "dn": 100,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "tag": "T-401",
+    "port": "right",
+    "port2": "bot"
+   },
+   "to": {
+    "tag": "P-403A",
+    "port": "in"
+   },
+   "path": [
+    [
+     130,
+     300
+    ],
+    [
+     130,
+     400
+    ],
+    [
+     221,
+     400
+    ]
+   ]
+  },
+  {
+   "id": "F-402",
+   "dn": 100,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "line": "F-401"
+   },
+   "to": {
+    "tag": "P-403B",
+    "port": "in"
+   },
+   "path": [
+    [
+     170,
+     400
+    ],
+    [
+     170,
+     530
+    ],
+    [
+     221,
+     530
+    ]
+   ]
+  },
+  {
+   "id": "F-403",
+   "dn": 80,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "tag": "P-403A",
+    "port": "out"
+   },
+   "to": {
+    "tag": "E-403",
+    "port": "hi"
+   },
+   "path": [
+    [
+     250,
+     371
+    ],
+    [
+     250,
+     295
+    ],
+    [
+     370,
+     295
+    ]
+   ]
+  },
+  {
+   "id": "F-404",
+   "dn": 80,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "tag": "P-403B",
+    "port": "out"
+   },
+   "to": {
+    "line": "F-403"
+   },
+   "path": [
+    [
+     250,
+     501
+    ],
+    [
+     250,
+     465
+    ],
+    [
+     310,
+     465
+    ],
+    [
+     310,
+     295
+    ]
+   ]
+  },
+  {
+   "id": "F-405",
+   "dn": 80,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "tag": "E-403",
+    "port": "ho"
+   },
+   "to": {
+    "tag": "C-401",
+    "port": "feed"
+   },
+   "path": [
+    [
+     370,
+     365
+    ],
+    [
+     345,
+     365
+    ],
+    [
+     345,
+     420
+    ],
+    [
+     580,
+     420
+    ]
+   ]
+  },
+  {
+   "id": "D-401",
+   "dn": 250,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "tag": "C-401",
+    "port": "vap"
+   },
+   "to": {
+    "tag": "E-401",
+    "port": "st"
+   },
+   "path": [
+    [
+     620,
+     140
+    ],
+    [
+     620,
+     110
+    ],
+    [
+     824,
+     110
+    ]
+   ]
+  },
+  {
+   "id": "D-402",
+   "dn": 100,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "tag": "E-401",
+    "port": "sb"
+   },
+   "to": {
+    "tag": "V-401",
+    "port": "top"
+   },
+   "path": [
+    [
+     896,
+     110
+    ],
+    [
+     1040,
+     110
+    ],
+    [
+     1040,
+     188
+    ]
+   ]
+  },
+  {
+   "id": "D-403",
+   "dn": 100,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "tag": "V-401",
+    "port": "bot"
+   },
+   "to": {
+    "tag": "P-401A",
+    "port": "in"
+   },
+   "path": [
+    [
+     1040,
+     252
+    ],
+    [
+     1040,
+     310
+    ],
+    [
+     930,
+     310
+    ],
+    [
+     930,
+     400
+    ],
+    [
+     971,
+     400
+    ]
+   ]
+  },
+  {
+   "id": "D-406",
+   "dn": 100,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "line": "D-403"
+   },
+   "to": {
+    "tag": "P-401B",
+    "port": "in"
+   },
+   "path": [
+    [
+     930,
+     400
+    ],
+    [
+     930,
+     530
+    ],
+    [
+     971,
+     530
+    ]
+   ]
+  },
+  {
+   "id": "D-404",
+   "dn": 80,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "tag": "P-401A",
+    "port": "out"
+   },
+   "to": {
+    "tag": "C-401",
+    "port": "reflux"
+   },
+   "path": [
+    [
+     1000,
+     371
+    ],
+    [
+     1000,
+     340
+    ],
+    [
+     740,
+     340
+    ],
+    [
+     740,
+     220
+    ],
+    [
+     660,
+     220
+    ]
+   ]
+  },
+  {
+   "id": "D-407",
+   "dn": 80,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "tag": "P-401B",
+    "port": "out"
+   },
+   "to": {
+    "line": "D-404"
+   },
+   "path": [
+    [
+     1000,
+     501
+    ],
+    [
+     1000,
+     465
+    ],
+    [
+     1080,
+     465
+    ],
+    [
+     1080,
+     340
+    ],
+    [
+     1000,
+     340
+    ]
+   ]
+  },
+  {
+   "id": "D-405",
+   "dn": 80,
+   "service": "ovhd",
+   "main": true,
+   "from": {
+    "line": "D-404"
+   },
+   "to": {
+    "tag": "T-402",
+    "port": "left"
+   },
+   "path": [
+    [
+     870,
+     340
+    ],
+    [
+     870,
+     290
+    ],
+    [
+     1405,
+     290
+    ]
+   ]
+  },
+  {
+   "id": "B-401",
+   "dn": 150,
+   "service": "btms",
+   "main": true,
+   "from": {
+    "tag": "C-401",
+    "port": "bot"
+   },
+   "to": {
+    "tag": "E-402",
+    "port": "sb"
+   },
+   "path": [
+    [
+     620,
+     740
+    ],
+    [
+     620,
+     800
+    ],
+    [
+     320,
+     800
+    ],
+    [
+     320,
+     620
+    ],
+    [
+     374,
+     620
+    ]
+   ]
+  },
+  {
+   "id": "B-402",
+   "dn": 250,
+   "service": "btms",
+   "main": true,
+   "from": {
+    "tag": "E-402",
+    "port": "st"
+   },
+   "to": {
+    "tag": "C-401",
+    "port": "boil"
+   },
+   "path": [
+    [
+     446,
+     620
+    ],
+    [
+     580,
+     620
+    ]
+   ]
+  },
+  {
+   "id": "B-403",
+   "dn": 80,
+   "service": "btms",
+   "main": true,
+   "from": {
+    "line": "B-401"
+   },
+   "to": {
+    "tag": "P-402",
+    "port": "in"
+   },
+   "path": [
+    [
+     620,
+     800
+    ],
+    [
+     771,
+     800
+    ]
+   ]
+  },
+  {
+   "id": "B-404",
+   "dn": 80,
+   "service": "btms",
+   "main": true,
+   "from": {
+    "tag": "P-402",
+    "port": "out"
+   },
+   "to": {
+    "tag": "T-403",
+    "port": "left"
+   },
+   "path": [
+    [
+     800,
+     771
+    ],
+    [
+     800,
+     720
+    ],
+    [
+     1405,
+     720
+    ]
+   ]
+  },
+  {
+   "id": "B-405",
+   "dn": 80,
+   "service": "btms",
+   "main": true,
+   "standby": true,
+   "from": {
+    "line": "B-403"
+   },
+   "to": {
+    "tag": "P-402B",
+    "port": "in"
+   },
+   "path": [
+    [
+     700,
+     800
+    ],
+    [
+     700,
+     850
+    ],
+    [
+     911,
+     850
+    ]
+   ]
+  },
+  {
+   "id": "B-406",
+   "dn": 80,
+   "service": "btms",
+   "main": true,
+   "standby": true,
+   "from": {
+    "tag": "P-402B",
+    "port": "out"
+   },
+   "to": {
+    "line": "B-404"
+   },
+   "path": [
+    [
+     940,
+     821
+    ],
+    [
+     940,
+     720
+    ]
+   ]
+  },
+  {
+   "id": "S-401",
+   "dn": 100,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "label": "Steam"
+   },
+   "to": {
+    "tag": "E-402",
+    "port": "ti"
+   },
+   "path": [
+    [
+     230,
+     700
+    ],
+    [
+     410,
+     700
+    ],
+    [
+     410,
+     656
+    ]
+   ]
+  },
+  {
+   "id": "S-402",
+   "dn": 50,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "E-402",
+    "port": "to"
+   },
+   "to": {
+    "label": "Condensate"
+   },
+   "path": [
+    [
+     410,
+     584
+    ],
+    [
+     410,
+     555
+    ],
+    [
+     470,
+     555
+    ]
+   ]
+  },
+  {
+   "id": "W-401",
+   "dn": 100,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "label": "Cooling water"
+   },
+   "to": {
+    "tag": "E-401",
+    "port": "ti"
+   },
+   "path": [
+    [
+     760,
+     52
+    ],
+    [
+     760,
+     180
+    ],
+    [
+     860,
+     180
+    ],
+    [
+     860,
+     146
+    ]
+   ]
+  },
+  {
+   "id": "W-402",
+   "dn": 100,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "E-401",
+    "port": "to"
+   },
+   "to": {
+    "label": "Return"
+   },
+   "path": [
+    [
+     860,
+     74
+    ],
+    [
+     860,
+     40
+    ],
+    [
+     1200,
+     40
+    ]
+   ]
+  }
+ ],
+ "valves": [
+  {
+   "line": "F-403",
+   "x": 250,
+   "y": 335,
+   "kind": "hand"
+  },
+  {
+   "line": "F-405",
+   "x": 480,
+   "y": 420,
+   "kind": "control",
+   "tag": "FV-401",
+   "name": "Feed control valve"
+  },
+  {
+   "line": "D-404",
+   "x": 800,
+   "y": 340,
+   "kind": "control",
+   "tag": "FV-402",
+   "name": "Reflux control valve"
+  },
+  {
+   "line": "D-405",
+   "x": 1300,
+   "y": 290,
+   "kind": "hand"
+  },
+  {
+   "line": "B-404",
+   "x": 1080,
+   "y": 720,
+   "kind": "control",
+   "tag": "LV-401",
+   "name": "Bottoms level valve"
+  },
+  {
+   "line": "S-401",
+   "x": 300,
+   "y": 700,
+   "kind": "control",
+   "tag": "TV-401",
+   "name": "Steam valve"
+  },
+  {
+   "line": "D-403",
+   "x": 930,
+   "y": 372,
+   "kind": "hand"
+  },
+  {
+   "line": "W-401",
+   "x": 760,
+   "y": 84,
+   "kind": "hand"
+  }
+ ],
+ "instruments": [
+  {
+   "letters": "FIC",
+   "number": "401",
+   "x": 480,
+   "y": 500,
+   "tx": 480,
+   "ty": 420
+  },
+  {
+   "letters": "FIC",
+   "number": "402",
+   "x": 800,
+   "y": 415,
+   "tx": 800,
+   "ty": 340
+  },
+  {
+   "letters": "LIC",
+   "number": "401",
+   "x": 1080,
+   "y": 640,
+   "tx": 1080,
+   "ty": 720
+  },
+  {
+   "letters": "TIC",
+   "number": "401",
+   "x": 262,
+   "y": 778,
+   "tx": 300,
+   "ty": 700
+  },
+  {
+   "letters": "PI",
+   "number": "401",
+   "x": 700,
+   "y": 60,
+   "tx": 620,
+   "ty": 100
+  },
+  {
+   "letters": "LI",
+   "number": "402",
+   "x": 1160,
+   "y": 170,
+   "tx": 1110,
+   "ty": 210
+  },
+  {
+   "letters": "TI",
+   "number": "405",
+   "x": 532,
+   "y": 232,
+   "tx": 580,
+   "ty": 262
+  }
+ ],
+ "services": {
+  "feed": {
+   "name": "Feed",
+   "flow": 12.4,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Feed pumps",
+     "m": {
+      "P-403A": 1.2,
+      "P-403B": 1.2
+     }
+    },
+    {
+     "name": "Feed preheater",
+     "m": {
+      "E-403": 1.18
+     }
+    },
+    {
+     "name": "Feed valve",
+     "m": {
+      "FV-401": 1.3
+     },
+     "bypass": true
+    }
+   ]
+  },
+  "btms": {
+   "name": "Column bottoms",
+   "flow": 5.8,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Bottoms pumps",
+     "m": {
+      "P-402": 1.2
+     },
+     "fix": {
+      "P-402B": 1.2
+     }
+    },
+    {
+     "name": "Reboiler",
+     "m": {
+      "E-402": 1.08
+     }
+    },
+    {
+     "name": "Level valve",
+     "m": {
+      "LV-401": 1.3
+     },
+     "bypass": true
+    },
+    {
+     "name": "Steam valve",
+     "m": {
+      "TV-401": 1.25
+     },
+     "bypass": true
+    }
+   ]
+  },
+  "ovhd": {
+   "name": "Overhead product",
+   "flow": 21,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Column",
+     "m": {
+      "C-401": 1.05
+     }
+    },
+    {
+     "name": "Condenser",
+     "m": {
+      "E-401": 1.12
+     }
+    },
+    {
+     "name": "Reflux pumps",
+     "m": {
+      "P-401A": 1.2,
+      "P-401B": 1.2
+     }
+    },
+    {
+     "name": "Reflux valve",
+     "m": {
+      "FV-402": 1.3
+     },
+     "bypass": true
+    }
+   ]
+  }
+ },
+ "needs": {
+  "C-401": [
+   "feed",
+   "btms"
+  ],
+  "T-402": [
+   "ovhd"
+  ],
+  "T-403": [
+   "btms"
+  ]
+ },
+ "product": "ovhd",
+ "why": {
+  "P-402": "It is the only pump that drains the column. Without it the column floods and has to shut down.",
+  "E-402": "One reboiler drives the whole separation.",
+  "E-401": "One condenser takes all the vapor.",
+  "E-403": "All feed passes through one preheater.",
+  "C-401": "There is one column."
+ }
+}

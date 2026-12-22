@@ -1,0 +1,87 @@
+{
+ "rank": [
+  {
+   "tag": "P-701",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "TV-701",
+   "lost": 1,
+   "risk": 0.118
+  },
+  {
+   "tag": "E-701",
+   "lost": 1,
+   "risk": 0.069
+  },
+  {
+   "tag": "F-701A",
+   "lost": 0.3,
+   "risk": 0.054
+  },
+  {
+   "tag": "F-701B",
+   "lost": 0.3,
+   "risk": 0.054
+  },
+  {
+   "tag": "T-701",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-702",
+   "lost": 0,
+   "risk": 0
+  }
+ ],
+ "noReliefValve": [
+  "T-702"
+ ],
+ "bottleneck": {
+  "kind": "group",
+  "what": [
+   "E-701"
+  ],
+  "reachedAt": 1.05
+ },
+ "speeds": [
+  {
+   "line": "W-701",
+   "dn": 100,
+   "speed": 1.415,
+   "shareOfLimit": 0.472
+  },
+  {
+   "line": "W-702",
+   "dn": 80,
+   "speed": 2.21,
+   "shareOfLimit": 0.737
+  },
+  {
+   "line": "W-703",
+   "dn": 80,
+   "speed": 2.21,
+   "shareOfLimit": 0.737
+  },
+  {
+   "line": "W-704",
+   "dn": 80,
+   "speed": 2.21,
+   "shareOfLimit": 0.737
+  },
+  {
+   "line": "W-705",
+   "dn": 80,
+   "speed": 2.21,
+   "shareOfLimit": 0.737
+  },
+  {
+   "line": "W-706",
+   "dn": 80,
+   "speed": 2.21,
+   "shareOfLimit": 0.737
+  }
+ ]
+}

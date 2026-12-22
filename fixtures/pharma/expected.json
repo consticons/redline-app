@@ -1,0 +1,220 @@
+{
+ "rank": [
+  {
+   "tag": "K-301",
+   "lost": 1,
+   "risk": 0.426
+  },
+  {
+   "tag": "S-301",
+   "lost": 1,
+   "risk": 0.33
+  },
+  {
+   "tag": "P-301",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "P-303",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "P-302",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "R-301",
+   "lost": 1,
+   "risk": 0.095
+  },
+  {
+   "tag": "E-301",
+   "lost": 1,
+   "risk": 0.069
+  },
+  {
+   "tag": "F-301A",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "F-301B",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "FV-301",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "FV-302",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-301",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-302",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-303",
+   "lost": 0,
+   "risk": 0
+  }
+ ],
+ "rankWithStandby": [
+  {
+   "tag": "S-301",
+   "lost": 1
+  },
+  {
+   "tag": "P-301",
+   "lost": 1
+  },
+  {
+   "tag": "P-303",
+   "lost": 1
+  },
+  {
+   "tag": "P-302",
+   "lost": 1
+  },
+  {
+   "tag": "R-301",
+   "lost": 1
+  },
+  {
+   "tag": "E-301",
+   "lost": 1
+  },
+  {
+   "tag": "K-301",
+   "lost": 0
+  },
+  {
+   "tag": "K-301B",
+   "lost": 0
+  },
+  {
+   "tag": "F-301A",
+   "lost": 0
+  },
+  {
+   "tag": "F-301B",
+   "lost": 0
+  },
+  {
+   "tag": "FV-301",
+   "lost": 0
+  },
+  {
+   "tag": "FV-302",
+   "lost": 0
+  },
+  {
+   "tag": "T-301",
+   "lost": 0
+  },
+  {
+   "tag": "T-302",
+   "lost": 0
+  },
+  {
+   "tag": "T-303",
+   "lost": 0
+  }
+ ],
+ "noReliefValve": [
+  "T-303"
+ ],
+ "bottleneck": {
+  "kind": "group",
+  "what": [
+   "R-301"
+  ],
+  "reachedAt": 1.06
+ },
+ "speeds": [
+  {
+   "line": "M-301",
+   "dn": 80,
+   "speed": 0.774,
+   "shareOfLimit": 0.258
+  },
+  {
+   "line": "M-302",
+   "dn": 80,
+   "speed": 0.774,
+   "shareOfLimit": 0.258
+  },
+  {
+   "line": "A-301",
+   "dn": 80,
+   "speed": 15.473,
+   "shareOfLimit": 0.619
+  },
+  {
+   "line": "A-302",
+   "dn": 80,
+   "speed": 15.473,
+   "shareOfLimit": 0.619
+  },
+  {
+   "line": "A-311",
+   "dn": 80,
+   "speed": 15.473,
+   "shareOfLimit": 0.619
+  },
+  {
+   "line": "A-312",
+   "dn": 80,
+   "speed": 15.473,
+   "shareOfLimit": 0.619
+  },
+  {
+   "line": "C-301",
+   "dn": 100,
+   "speed": 1.839,
+   "shareOfLimit": 0.613
+  },
+  {
+   "line": "C-302",
+   "dn": 100,
+   "speed": 1.839,
+   "shareOfLimit": 0.613
+  },
+  {
+   "line": "C-303",
+   "dn": 100,
+   "speed": 1.839,
+   "shareOfLimit": 0.613
+  },
+  {
+   "line": "H-301",
+   "dn": 80,
+   "speed": 1.437,
+   "shareOfLimit": 0.479
+  },
+  {
+   "line": "H-302",
+   "dn": 80,
+   "speed": 1.437,
+   "shareOfLimit": 0.479
+  },
+  {
+   "line": "H-303",
+   "dn": 80,
+   "speed": 1.437,
+   "shareOfLimit": 0.479
+  }
+ ]
+}

@@ -1,0 +1,1128 @@
+{
+ "id": "hydrogen",
+ "name": "Hydrogen electrolysis",
+ "drawing": "HY-500",
+ "outputName": "Hydrogen into storage",
+ "sheet": {
+  "w": 1600,
+  "h": 900
+ },
+ "equipment": [
+  {
+   "tag": "TR-501",
+   "type": "transformer",
+   "name": "Transformer and rectifier",
+   "x": 110,
+   "y": 300
+  },
+  {
+   "tag": "EL-501A",
+   "type": "stack",
+   "name": "Electrolyser stack A",
+   "x": 380,
+   "y": 160
+  },
+  {
+   "tag": "EL-501B",
+   "type": "stack",
+   "name": "Electrolyser stack B",
+   "x": 380,
+   "y": 300
+  },
+  {
+   "tag": "EL-501C",
+   "type": "stack",
+   "name": "Electrolyser stack C",
+   "x": 380,
+   "y": 440
+  },
+  {
+   "tag": "V-501",
+   "type": "tank",
+   "name": "Hydrogen separator",
+   "x": 760,
+   "y": 170,
+   "reliefValve": true,
+   "options": {
+    "R": 0.65,
+    "h": 2.9,
+    "ry": 1.2,
+    "gy": 3.2,
+    "w2": 56,
+    "h2": 140,
+    "rail": false
+   }
+  },
+  {
+   "tag": "V-502",
+   "type": "tank",
+   "name": "Oxygen separator",
+   "x": 760,
+   "y": 440,
+   "reliefValve": false,
+   "options": {
+    "R": 0.65,
+    "h": 2.9,
+    "ry": 1.2,
+    "gy": 3.2,
+    "fy": 2.4,
+    "w2": 56,
+    "h2": 140,
+    "rail": false
+   }
+  },
+  {
+   "tag": "P-502",
+   "type": "pump",
+   "name": "Lye circulation pump",
+   "x": 640,
+   "y": 675,
+   "options": {
+    "flip": true
+   }
+  },
+  {
+   "tag": "E-501",
+   "type": "hx",
+   "name": "Lye cooler",
+   "x": 940,
+   "y": 640
+  },
+  {
+   "tag": "WT-501",
+   "type": "demin",
+   "name": "Water treatment",
+   "x": 110,
+   "y": 700
+  },
+  {
+   "tag": "P-501A",
+   "type": "pump",
+   "name": "Feed water pump A",
+   "x": 270,
+   "y": 700
+  },
+  {
+   "tag": "P-501B",
+   "type": "pump",
+   "name": "Feed water pump B",
+   "x": 270,
+   "y": 818
+  },
+  {
+   "tag": "D-501",
+   "type": "dryer",
+   "name": "Gas dryer",
+   "x": 1020,
+   "y": 130
+  },
+  {
+   "tag": "K-501",
+   "type": "compressor",
+   "name": "Hydrogen compressor",
+   "x": 1220,
+   "y": 330
+  },
+  {
+   "tag": "K-501B",
+   "type": "compressor",
+   "name": "Standby compressor",
+   "x": 1220,
+   "y": 470,
+   "standby": true
+  },
+  {
+   "tag": "T-501",
+   "type": "bullets",
+   "name": "Hydrogen storage",
+   "x": 1450,
+   "y": 330,
+   "reliefValve": true
+  }
+ ],
+ "lines": [
+  {
+   "id": "E-1",
+   "dn": 80,
+   "service": "power",
+   "main": false,
+   "from": {
+    "tag": "TR-501",
+    "port": "out"
+   },
+   "to": {
+    "tag": "EL-501B",
+    "port": "power"
+   },
+   "path": [
+    [
+     160,
+     300
+    ],
+    [
+     300,
+     300
+    ]
+   ]
+  },
+  {
+   "id": "E-2",
+   "dn": 80,
+   "service": "power",
+   "main": false,
+   "from": {
+    "line": "E-1"
+   },
+   "to": {
+    "tag": "EL-501A",
+    "port": "power"
+   },
+   "path": [
+    [
+     240,
+     300
+    ],
+    [
+     240,
+     160
+    ],
+    [
+     300,
+     160
+    ]
+   ]
+  },
+  {
+   "id": "E-3",
+   "dn": 80,
+   "service": "power",
+   "main": false,
+   "from": {
+    "line": "E-1"
+   },
+   "to": {
+    "tag": "EL-501C",
+    "port": "power"
+   },
+   "path": [
+    [
+     240,
+     300
+    ],
+    [
+     240,
+     440
+    ],
+    [
+     300,
+     440
+    ]
+   ]
+  },
+  {
+   "id": "H-501",
+   "dn": 80,
+   "service": "h2",
+   "main": true,
+   "from": {
+    "tag": "EL-501A",
+    "port": "h2"
+   },
+   "to": {
+    "tag": "V-501",
+    "port": "top"
+   },
+   "path": [
+    [
+     460,
+     136
+    ],
+    [
+     560,
+     136
+    ],
+    [
+     560,
+     70
+    ],
+    [
+     760,
+     70
+    ],
+    [
+     760,
+     100
+    ]
+   ]
+  },
+  {
+   "id": "H-502",
+   "dn": 80,
+   "service": "h2",
+   "main": true,
+   "from": {
+    "tag": "EL-501B",
+    "port": "h2"
+   },
+   "to": {
+    "line": "H-501"
+   },
+   "path": [
+    [
+     460,
+     276
+    ],
+    [
+     560,
+     276
+    ],
+    [
+     560,
+     136
+    ]
+   ]
+  },
+  {
+   "id": "H-503",
+   "dn": 80,
+   "service": "h2",
+   "main": true,
+   "from": {
+    "tag": "EL-501C",
+    "port": "h2"
+   },
+   "to": {
+    "line": "H-502"
+   },
+   "path": [
+    [
+     460,
+     416
+    ],
+    [
+     560,
+     416
+    ],
+    [
+     560,
+     276
+    ]
+   ]
+  },
+  {
+   "id": "O-501",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "EL-501A",
+    "port": "o2"
+   },
+   "to": {
+    "tag": "V-502",
+    "port": "top"
+   },
+   "path": [
+    [
+     460,
+     160
+    ],
+    [
+     600,
+     160
+    ],
+    [
+     600,
+     345
+    ],
+    [
+     760,
+     345
+    ],
+    [
+     760,
+     370
+    ]
+   ]
+  },
+  {
+   "id": "O-502",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "EL-501B",
+    "port": "o2"
+   },
+   "to": {
+    "line": "O-501"
+   },
+   "path": [
+    [
+     460,
+     300
+    ],
+    [
+     600,
+     300
+    ]
+   ]
+  },
+  {
+   "id": "O-503",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "EL-501C",
+    "port": "o2"
+   },
+   "to": {
+    "line": "O-501"
+   },
+   "path": [
+    [
+     460,
+     440
+    ],
+    [
+     600,
+     440
+    ],
+    [
+     600,
+     345
+    ]
+   ]
+  },
+  {
+   "id": "Y-501",
+   "dn": 125,
+   "service": "lye",
+   "main": true,
+   "from": {
+    "tag": "V-501",
+    "port": "right",
+    "port2": "bot"
+   },
+   "to": {
+    "tag": "E-501",
+    "port": "hi"
+   },
+   "path": [
+    [
+     760,
+     240
+    ],
+    [
+     760,
+     290
+    ],
+    [
+     840,
+     290
+    ],
+    [
+     840,
+     605
+    ],
+    [
+     880,
+     605
+    ]
+   ]
+  },
+  {
+   "id": "Y-502",
+   "dn": 125,
+   "service": "lye",
+   "main": true,
+   "from": {
+    "tag": "V-502",
+    "port": "right",
+    "port2": "bot"
+   },
+   "to": {
+    "line": "Y-501"
+   },
+   "path": [
+    [
+     760,
+     510
+    ],
+    [
+     760,
+     560
+    ],
+    [
+     840,
+     560
+    ]
+   ]
+  },
+  {
+   "id": "Y-503",
+   "dn": 125,
+   "service": "lye",
+   "main": true,
+   "from": {
+    "tag": "E-501",
+    "port": "ho"
+   },
+   "to": {
+    "tag": "P-502",
+    "port": "in"
+   },
+   "path": [
+    [
+     880,
+     675
+    ],
+    [
+     669,
+     675
+    ]
+   ]
+  },
+  {
+   "id": "Y-504",
+   "dn": 100,
+   "service": "lye",
+   "main": true,
+   "from": {
+    "tag": "P-502",
+    "port": "out"
+   },
+   "to": {
+    "tag": "EL-501A",
+    "port": "lye"
+   },
+   "path": [
+    [
+     640,
+     646
+    ],
+    [
+     640,
+     600
+    ],
+    [
+     500,
+     600
+    ],
+    [
+     500,
+     184
+    ],
+    [
+     460,
+     184
+    ]
+   ]
+  },
+  {
+   "id": "Y-505",
+   "dn": 100,
+   "service": "lye",
+   "main": true,
+   "from": {
+    "line": "Y-504"
+   },
+   "to": {
+    "tag": "EL-501B",
+    "port": "lye"
+   },
+   "path": [
+    [
+     500,
+     324
+    ],
+    [
+     460,
+     324
+    ]
+   ]
+  },
+  {
+   "id": "Y-506",
+   "dn": 100,
+   "service": "lye",
+   "main": true,
+   "from": {
+    "line": "Y-504"
+   },
+   "to": {
+    "tag": "EL-501C",
+    "port": "lye"
+   },
+   "path": [
+    [
+     500,
+     464
+    ],
+    [
+     460,
+     464
+    ]
+   ]
+  },
+  {
+   "id": "G-501",
+   "dn": 65,
+   "service": "gas",
+   "main": true,
+   "from": {
+    "tag": "V-501",
+    "port": "gas"
+   },
+   "to": {
+    "tag": "D-501",
+    "port": "in"
+   },
+   "path": [
+    [
+     788,
+     130
+    ],
+    [
+     970,
+     130
+    ]
+   ]
+  },
+  {
+   "id": "G-502",
+   "dn": 65,
+   "service": "gas",
+   "main": true,
+   "from": {
+    "tag": "D-501",
+    "port": "out"
+   },
+   "to": {
+    "tag": "K-501",
+    "port": "in"
+   },
+   "path": [
+    [
+     1070,
+     130
+    ],
+    [
+     1130,
+     130
+    ],
+    [
+     1130,
+     330
+    ],
+    [
+     1185,
+     330
+    ]
+   ]
+  },
+  {
+   "id": "G-503",
+   "dn": 40,
+   "service": "gas",
+   "main": true,
+   "from": {
+    "tag": "K-501",
+    "port": "out"
+   },
+   "to": {
+    "tag": "T-501",
+    "port": "in"
+   },
+   "path": [
+    [
+     1255,
+     330
+    ],
+    [
+     1370,
+     330
+    ]
+   ]
+  },
+  {
+   "id": "G-504",
+   "dn": 65,
+   "service": "gas",
+   "main": true,
+   "standby": true,
+   "from": {
+    "line": "G-502"
+   },
+   "to": {
+    "tag": "K-501B",
+    "port": "in"
+   },
+   "path": [
+    [
+     1130,
+     330
+    ],
+    [
+     1130,
+     470
+    ],
+    [
+     1185,
+     470
+    ]
+   ]
+  },
+  {
+   "id": "G-505",
+   "dn": 40,
+   "service": "gas",
+   "main": true,
+   "standby": true,
+   "from": {
+    "tag": "K-501B",
+    "port": "out"
+   },
+   "to": {
+    "line": "G-503"
+   },
+   "path": [
+    [
+     1255,
+     470
+    ],
+    [
+     1310,
+     470
+    ],
+    [
+     1310,
+     330
+    ]
+   ]
+  },
+  {
+   "id": "O-511",
+   "dn": 50,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "V-502",
+    "port": "gas"
+   },
+   "to": {
+    "label": "Oxygen vent"
+   },
+   "path": [
+    [
+     788,
+     400
+    ],
+    [
+     1000,
+     400
+    ]
+   ]
+  },
+  {
+   "id": "W-501",
+   "dn": 50,
+   "service": "water",
+   "main": false,
+   "from": {
+    "tag": "WT-501",
+    "port": "out"
+   },
+   "to": {
+    "tag": "P-501A",
+    "port": "in"
+   },
+   "path": [
+    [
+     165,
+     700
+    ],
+    [
+     241,
+     700
+    ]
+   ]
+  },
+  {
+   "id": "W-502",
+   "dn": 50,
+   "service": "water",
+   "main": false,
+   "from": {
+    "line": "W-501"
+   },
+   "to": {
+    "tag": "P-501B",
+    "port": "in"
+   },
+   "path": [
+    [
+     205,
+     700
+    ],
+    [
+     205,
+     818
+    ],
+    [
+     241,
+     818
+    ]
+   ]
+  },
+  {
+   "id": "W-503",
+   "dn": 50,
+   "service": "water",
+   "main": false,
+   "from": {
+    "tag": "P-501A",
+    "port": "out"
+   },
+   "to": {
+    "tag": "V-502",
+    "port": "front",
+    "port2": "left2"
+   },
+   "path": [
+    [
+     270,
+     671
+    ],
+    [
+     270,
+     540
+    ],
+    [
+     700,
+     540
+    ],
+    [
+     700,
+     460
+    ],
+    [
+     732,
+     460
+    ]
+   ]
+  },
+  {
+   "id": "W-504",
+   "dn": 50,
+   "service": "water",
+   "main": false,
+   "from": {
+    "tag": "P-501B",
+    "port": "out"
+   },
+   "to": {
+    "line": "W-503"
+   },
+   "path": [
+    [
+     270,
+     789
+    ],
+    [
+     270,
+     778
+    ],
+    [
+     340,
+     778
+    ],
+    [
+     340,
+     540
+    ]
+   ]
+  },
+  {
+   "id": "C-501",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "E-501",
+    "port": "co"
+   },
+   "to": {
+    "label": "Cooling water return"
+   },
+   "path": [
+    [
+     1000,
+     605
+    ],
+    [
+     1200,
+     605
+    ]
+   ]
+  },
+  {
+   "id": "C-502",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "label": "Cooling water"
+   },
+   "to": {
+    "tag": "E-501",
+    "port": "ci"
+   },
+   "path": [
+    [
+     1200,
+     675
+    ],
+    [
+     1000,
+     675
+    ]
+   ]
+  }
+ ],
+ "valves": [
+  {
+   "line": "Y-504",
+   "x": 500,
+   "y": 575,
+   "kind": "control",
+   "tag": "FV-501",
+   "name": "Lye flow valve"
+  },
+  {
+   "line": "G-502",
+   "x": 1130,
+   "y": 240,
+   "kind": "hand"
+  },
+  {
+   "line": "G-503",
+   "x": 1340,
+   "y": 330,
+   "kind": "hand"
+  },
+  {
+   "line": "W-503",
+   "x": 420,
+   "y": 540,
+   "kind": "control",
+   "tag": "LV-501",
+   "name": "Feed water valve"
+  },
+  {
+   "line": "O-511",
+   "x": 900,
+   "y": 400,
+   "kind": "control",
+   "tag": "PV-502",
+   "name": "Oxygen pressure valve"
+  },
+  {
+   "line": "Y-501",
+   "x": 840,
+   "y": 480,
+   "kind": "hand"
+  }
+ ],
+ "instruments": [
+  {
+   "letters": "FIC",
+   "number": "501",
+   "x": 420,
+   "y": 650,
+   "tx": 500,
+   "ty": 575
+  },
+  {
+   "letters": "LIC",
+   "number": "501",
+   "x": 660,
+   "y": 230,
+   "tx": 732,
+   "ty": 200
+  },
+  {
+   "letters": "LIC",
+   "number": "502",
+   "x": 660,
+   "y": 480,
+   "tx": 732,
+   "ty": 480
+  },
+  {
+   "letters": "PIC",
+   "number": "501",
+   "x": 1290,
+   "y": 230,
+   "tx": 1290,
+   "ty": 330
+  },
+  {
+   "letters": "TI",
+   "number": "503",
+   "x": 800,
+   "y": 740,
+   "tx": 800,
+   "ty": 675
+  },
+  {
+   "letters": "PDI",
+   "number": "500",
+   "x": 660,
+   "y": 130,
+   "tx": 732,
+   "ty": 140
+  },
+  {
+   "letters": "AI",
+   "number": "501",
+   "x": 1130,
+   "y": 60,
+   "tx": 1090,
+   "ty": 130
+  }
+ ],
+ "services": {
+  "power": {
+   "name": "DC power",
+   "groups": [
+    {
+     "name": "Rectifier",
+     "m": {
+      "TR-501": 1.1
+     }
+    }
+   ]
+  },
+  "lye": {
+   "name": "Lye circulation",
+   "flow": 78,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Lye pump",
+     "m": {
+      "P-502": 1.15
+     }
+    },
+    {
+     "name": "Lye cooler",
+     "m": {
+      "E-501": 1.1
+     }
+    }
+   ]
+  },
+  "water": {
+   "name": "Feed water",
+   "groups": [
+    {
+     "name": "Water treatment",
+     "m": {
+      "WT-501": 1.3
+     }
+    },
+    {
+     "name": "Feed water pumps",
+     "m": {
+      "P-501A": 1.3,
+      "P-501B": 1.3
+     }
+    }
+   ]
+  },
+  "h2": {
+   "name": "Hydrogen from stacks",
+   "groups": [
+    {
+     "name": "Electrolyser stacks",
+     "m": {
+      "EL-501A": 0.35,
+      "EL-501B": 0.35,
+      "EL-501C": 0.35
+     }
+    }
+   ]
+  },
+  "gas": {
+   "name": "Hydrogen to storage",
+   "flow": 34,
+   "medium": "gas",
+   "upstream": "h2",
+   "groups": [
+    {
+     "name": "Hydrogen separator",
+     "m": {
+      "V-501": 1.3
+     }
+    },
+    {
+     "name": "Gas dryer",
+     "m": {
+      "D-501": 1.15
+     }
+    },
+    {
+     "name": "Hydrogen compressors",
+     "m": {
+      "K-501": 1.06
+     },
+     "fix": {
+      "K-501B": 1.06
+     }
+    }
+   ]
+  }
+ },
+ "needs": {
+  "EL-501A": [
+   "power",
+   "lye",
+   "water"
+  ],
+  "EL-501B": [
+   "power",
+   "lye",
+   "water"
+  ],
+  "EL-501C": [
+   "power",
+   "lye",
+   "water"
+  ],
+  "T-501": [
+   "gas"
+  ]
+ },
+ "stops": {
+  "EL-501A": [
+   "gas"
+  ],
+  "EL-501B": [
+   "gas"
+  ],
+  "EL-501C": [
+   "gas"
+  ]
+ },
+ "product": "gas",
+ "why": {
+  "K-501": "It is the only compressor. Hydrogen cannot reach storage, so the stacks have to stop as well.",
+  "P-502": "It is the only lye pump. Without circulation the stacks overheat.",
+  "TR-501": "All three stacks share one rectifier.",
+  "D-501": "All gas passes through one dryer.",
+  "E-501": "One cooler carries all the stack heat.",
+  "WT-501": "There is one source of pure water."
+ }
+}

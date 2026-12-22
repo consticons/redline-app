@@ -1,8 +1,18 @@
 # Redline: first version
 
+## How people arrive
+
+A finished website with a film already exists for this project. Its "Get started" button will later open this app, so the first screen must feel like the next page of that website: same logo, colours, type and buttons, no second landing page.
+
+1. **First screen:** a short line, "Sign in", "Create account", and a clearly visible "Try it without an account".
+2. **After signing in:** straight to "Upload your drawing", with saved plants and the examples beside it.
+3. **While Supabase is not connected:** no sign-in form and no dead button. The first screen offers only the start without an account. Test both states, the connected one with a fake sign-in service.
+
+The app will live in a subfolder or on a subdomain. Use relative paths only, and hash routes (`#/plant/...`), so a reload never gives a 404. The website itself is not part of this repository and stays untouched.
+
 ## What the user can do
 
-1. **Start.** Pick one of five example drawings or upload a file. No account needed.
+1. **Start.** Pick one of five example drawings or upload a file. Both also work without an account.
 2. **Read.** The drawing is shown, found machines are marked one after another, counters run along.
 3. **Check.** Drawing on the left, list on the right. Uncertain items are marked. Type, name and connections can be corrected, machines and lines added or deleted.
 4. **Plant.** The drawing folds up into the 3D plant, with a slider between both. A ranking shows the weakest points. A click on a machine makes it fail. The failure spreads red through the pipes, and machines that stop say why.

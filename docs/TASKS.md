@@ -1,6 +1,6 @@
 # Tasks, in this order
 
-1. **Base.** Existing source runs: `npm ci`, `npm run app:test`, all five plants appear in 3D. Add build, unit tests and one Playwright test.
+1. **Base.** Checked already: `npm ci`, `npm test` (about one minute), `npm run build`, and `index.html` shows a plant in 3D. `index.html` is only a bare preview and becomes the app. `site.html` with `src/main.js` is the old website, for reference. Add one Playwright test and keep the existing tests.
 2. **Whole story with examples.** Pick example → read → 3D → failure → fix. This is the minimum for the morning. Merge it before anything else starts.
 3. **Dependencies.** Derive services, groups, `needs` and `stops` from the graph. Compare with `expected.json`.
 4. **Check and correct.** Editor for machines, lines, types and names.

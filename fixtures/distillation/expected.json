@@ -1,0 +1,271 @@
+{
+ "rank": [
+  {
+   "tag": "P-402",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "E-402",
+   "lost": 1,
+   "risk": 0.08
+  },
+  {
+   "tag": "E-401",
+   "lost": 1,
+   "risk": 0.08
+  },
+  {
+   "tag": "E-403",
+   "lost": 1,
+   "risk": 0.069
+  },
+  {
+   "tag": "C-401",
+   "lost": 1,
+   "risk": 0.022
+  },
+  {
+   "tag": "P-403A",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "P-403B",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "P-401A",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "P-401B",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "FV-401",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "FV-402",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "LV-401",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "TV-401",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "V-401",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-401",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-402",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-403",
+   "lost": 0,
+   "risk": 0
+  }
+ ],
+ "rankWithStandby": [
+  {
+   "tag": "E-402",
+   "lost": 1
+  },
+  {
+   "tag": "E-401",
+   "lost": 1
+  },
+  {
+   "tag": "E-403",
+   "lost": 1
+  },
+  {
+   "tag": "C-401",
+   "lost": 1
+  },
+  {
+   "tag": "P-403A",
+   "lost": 0
+  },
+  {
+   "tag": "P-403B",
+   "lost": 0
+  },
+  {
+   "tag": "P-401A",
+   "lost": 0
+  },
+  {
+   "tag": "P-401B",
+   "lost": 0
+  },
+  {
+   "tag": "P-402",
+   "lost": 0
+  },
+  {
+   "tag": "P-402B",
+   "lost": 0
+  },
+  {
+   "tag": "FV-401",
+   "lost": 0
+  },
+  {
+   "tag": "FV-402",
+   "lost": 0
+  },
+  {
+   "tag": "LV-401",
+   "lost": 0
+  },
+  {
+   "tag": "TV-401",
+   "lost": 0
+  },
+  {
+   "tag": "V-401",
+   "lost": 0
+  },
+  {
+   "tag": "T-401",
+   "lost": 0
+  },
+  {
+   "tag": "T-402",
+   "lost": 0
+  },
+  {
+   "tag": "T-403",
+   "lost": 0
+  }
+ ],
+ "noReliefValve": [
+  "V-401"
+ ],
+ "bottleneck": {
+  "kind": "group",
+  "what": [
+   "C-401"
+  ],
+  "reachedAt": 1.05
+ },
+ "speeds": [
+  {
+   "line": "F-401",
+   "dn": 100,
+   "speed": 0.439,
+   "shareOfLimit": 0.146
+  },
+  {
+   "line": "F-402",
+   "dn": 100,
+   "speed": 0.439,
+   "shareOfLimit": 0.146
+  },
+  {
+   "line": "F-403",
+   "dn": 80,
+   "speed": 0.685,
+   "shareOfLimit": 0.228
+  },
+  {
+   "line": "F-404",
+   "dn": 80,
+   "speed": 0.685,
+   "shareOfLimit": 0.228
+  },
+  {
+   "line": "F-405",
+   "dn": 80,
+   "speed": 0.685,
+   "shareOfLimit": 0.228
+  },
+  {
+   "line": "D-401",
+   "dn": 250,
+   "speed": 0.119,
+   "shareOfLimit": 0.04
+  },
+  {
+   "line": "D-402",
+   "dn": 100,
+   "speed": 0.743,
+   "shareOfLimit": 0.248
+  },
+  {
+   "line": "D-403",
+   "dn": 100,
+   "speed": 0.743,
+   "shareOfLimit": 0.248
+  },
+  {
+   "line": "D-406",
+   "dn": 100,
+   "speed": 0.743,
+   "shareOfLimit": 0.248
+  },
+  {
+   "line": "D-404",
+   "dn": 80,
+   "speed": 1.161,
+   "shareOfLimit": 0.387
+  },
+  {
+   "line": "D-407",
+   "dn": 80,
+   "speed": 1.161,
+   "shareOfLimit": 0.387
+  },
+  {
+   "line": "D-405",
+   "dn": 80,
+   "speed": 1.161,
+   "shareOfLimit": 0.387
+  },
+  {
+   "line": "B-401",
+   "dn": 150,
+   "speed": 0.091,
+   "shareOfLimit": 0.03
+  },
+  {
+   "line": "B-402",
+   "dn": 250,
+   "speed": 0.033,
+   "shareOfLimit": 0.011
+  },
+  {
+   "line": "B-403",
+   "dn": 80,
+   "speed": 0.321,
+   "shareOfLimit": 0.107
+  },
+  {
+   "line": "B-404",
+   "dn": 80,
+   "speed": 0.321,
+   "shareOfLimit": 0.107
+  }
+ ]
+}

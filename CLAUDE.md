@@ -2,7 +2,7 @@
 
 Redline reads the drawing of an industrial plant (a P&ID), builds the plant in 3D and shows what stops when a part fails. Then it suggests a fix, usually a standby machine.
 
-Read `docs/SPEC.md` before you start and `docs/TASKS.md` for the order of work. Stack: Vite and plain JavaScript, Three.js, Supabase. Do not switch frameworks, the existing engine depends on this setup.
+Read `docs/SPEC.md` before you start and `docs/TASKS.md` for the order of work. `docs/ENGINE.md` explains the existing code and `docs/MASCHINENTYPEN.md` all machine types (both German). Look at the pictures in `docs/reference/` before you design a screen. Stack: Vite and plain JavaScript, Three.js, Supabase. Do not switch frameworks, the existing engine depends on this setup.
 
 ## How to work in this repository
 
@@ -24,7 +24,7 @@ Read `docs/SPEC.md` before you start and `docs/TASKS.md` for the order of work. 
 4. A different thread or subagent than the author checked it against `docs/SPEC.md`.
 
 **Never**
-- publish or deploy, enable GitHub Pages, or touch the repository `constantinottner.com`
+- publish or deploy, start the workflow "Publish test version", enable GitHub Pages, or touch the repository `constantinottner.com`
 - create accounts, buy anything, send messages to anyone
 - commit keys, tokens or passwords. This repository is public. `.env.example` holds names only.
 - invent customers, numbers, reviews or accuracy figures

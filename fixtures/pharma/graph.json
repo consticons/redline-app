@@ -1,0 +1,850 @@
+{
+ "id": "pharma",
+ "name": "Pharma bioreactor",
+ "drawing": "BR-300",
+ "outputName": "Product from the culture",
+ "sheet": {
+  "w": 1600,
+  "h": 900
+ },
+ "equipment": [
+  {
+   "tag": "T-301",
+   "type": "tank",
+   "name": "Media tank",
+   "x": 130,
+   "y": 200,
+   "reliefValve": true,
+   "options": {
+    "R": 1.35,
+    "h": 3.4,
+    "fy": 0.92,
+    "w2": 90,
+    "h2": 190
+   }
+  },
+  {
+   "tag": "T-302",
+   "type": "tank",
+   "name": "Base dosing tank",
+   "x": 430,
+   "y": 160,
+   "reliefValve": true,
+   "options": {
+    "R": 0.7,
+    "h": 1.5,
+    "fy": 0.92,
+    "w2": 60,
+    "h2": 110,
+    "rail": false
+   }
+  },
+  {
+   "tag": "P-301",
+   "type": "pump",
+   "name": "Media feed pump",
+   "x": 270,
+   "y": 420
+  },
+  {
+   "tag": "K-301",
+   "type": "compressor",
+   "name": "Sterile air compressor",
+   "x": 130,
+   "y": 690
+  },
+  {
+   "tag": "K-301B",
+   "type": "compressor",
+   "name": "Standby air compressor",
+   "x": 130,
+   "y": 820,
+   "standby": true
+  },
+  {
+   "tag": "F-301A",
+   "type": "filter",
+   "name": "Sterile air filter A",
+   "x": 440,
+   "y": 640
+  },
+  {
+   "tag": "F-301B",
+   "type": "filter",
+   "name": "Sterile air filter B",
+   "x": 440,
+   "y": 780
+  },
+  {
+   "tag": "R-301",
+   "type": "reactor",
+   "name": "Bioreactor",
+   "x": 800,
+   "y": 430,
+   "reliefValve": true,
+   "options": {
+    "R": 1.9
+   }
+  },
+  {
+   "tag": "P-303",
+   "type": "pump",
+   "name": "Jacket cooling pump",
+   "x": 980,
+   "y": 575,
+   "options": {
+    "flip": true
+   }
+  },
+  {
+   "tag": "E-301",
+   "type": "hx",
+   "name": "Jacket cooler",
+   "x": 1190,
+   "y": 430
+  },
+  {
+   "tag": "P-302",
+   "type": "pump",
+   "name": "Harvest pump",
+   "x": 1010,
+   "y": 770
+  },
+  {
+   "tag": "S-301",
+   "type": "centrifuge",
+   "name": "Cell separator",
+   "x": 1290,
+   "y": 720
+  },
+  {
+   "tag": "T-303",
+   "type": "tank",
+   "name": "Product tank",
+   "x": 1490,
+   "y": 640,
+   "reliefValve": false,
+   "options": {
+    "R": 1.3,
+    "h": 3.1,
+    "fy": 1.1,
+    "w2": 90,
+    "h2": 200
+   }
+  }
+ ],
+ "lines": [
+  {
+   "id": "M-301",
+   "dn": 80,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "tag": "T-301",
+    "port": "front",
+    "port2": "bot"
+   },
+   "to": {
+    "tag": "P-301",
+    "port": "in"
+   },
+   "path": [
+    [
+     130,
+     295
+    ],
+    [
+     130,
+     420
+    ],
+    [
+     241,
+     420
+    ]
+   ]
+  },
+  {
+   "id": "M-302",
+   "dn": 80,
+   "service": "feed",
+   "main": true,
+   "from": {
+    "tag": "P-301",
+    "port": "out"
+   },
+   "to": {
+    "tag": "R-301",
+    "port": "feed"
+   },
+   "path": [
+    [
+     270,
+     391
+    ],
+    [
+     270,
+     340
+    ],
+    [
+     725,
+     340
+    ]
+   ]
+  },
+  {
+   "id": "M-303",
+   "dn": 40,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "T-302",
+    "port": "front",
+    "port2": "bot"
+   },
+   "to": {
+    "tag": "R-301",
+    "port": "dose"
+   },
+   "path": [
+    [
+     430,
+     215
+    ],
+    [
+     430,
+     300
+    ],
+    [
+     725,
+     300
+    ]
+   ]
+  },
+  {
+   "id": "A-301",
+   "dn": 80,
+   "service": "air",
+   "main": true,
+   "from": {
+    "tag": "K-301",
+    "port": "out"
+   },
+   "to": {
+    "tag": "F-301A",
+    "port": "in"
+   },
+   "path": [
+    [
+     165,
+     690
+    ],
+    [
+     300,
+     690
+    ],
+    [
+     300,
+     640
+    ],
+    [
+     410,
+     640
+    ]
+   ]
+  },
+  {
+   "id": "A-302",
+   "dn": 80,
+   "service": "air",
+   "main": true,
+   "from": {
+    "line": "A-301"
+   },
+   "to": {
+    "tag": "F-301B",
+    "port": "in"
+   },
+   "path": [
+    [
+     300,
+     690
+    ],
+    [
+     300,
+     780
+    ],
+    [
+     410,
+     780
+    ]
+   ]
+  },
+  {
+   "id": "A-303",
+   "dn": 80,
+   "service": "air",
+   "main": true,
+   "standby": true,
+   "from": {
+    "tag": "K-301B",
+    "port": "out"
+   },
+   "to": {
+    "line": "A-302"
+   },
+   "path": [
+    [
+     165,
+     820
+    ],
+    [
+     300,
+     820
+    ],
+    [
+     300,
+     780
+    ]
+   ]
+  },
+  {
+   "id": "A-311",
+   "dn": 80,
+   "service": "air",
+   "main": true,
+   "from": {
+    "tag": "F-301A",
+    "port": "out"
+   },
+   "to": {
+    "tag": "R-301",
+    "port": "air"
+   },
+   "path": [
+    [
+     470,
+     640
+    ],
+    [
+     600,
+     640
+    ],
+    [
+     600,
+     710
+    ],
+    [
+     770,
+     710
+    ],
+    [
+     770,
+     576
+    ]
+   ]
+  },
+  {
+   "id": "A-312",
+   "dn": 80,
+   "service": "air",
+   "main": true,
+   "from": {
+    "tag": "F-301B",
+    "port": "out"
+   },
+   "to": {
+    "line": "A-311"
+   },
+   "path": [
+    [
+     470,
+     780
+    ],
+    [
+     600,
+     780
+    ],
+    [
+     600,
+     710
+    ]
+   ]
+  },
+  {
+   "id": "C-301",
+   "dn": 100,
+   "service": "cool",
+   "main": true,
+   "from": {
+    "tag": "P-303",
+    "port": "out"
+   },
+   "to": {
+    "tag": "R-301",
+    "port": "ji"
+   },
+   "path": [
+    [
+     980,
+     546
+    ],
+    [
+     980,
+     490
+    ],
+    [
+     875,
+     490
+    ]
+   ]
+  },
+  {
+   "id": "C-302",
+   "dn": 100,
+   "service": "cool",
+   "main": true,
+   "from": {
+    "tag": "R-301",
+    "port": "jo"
+   },
+   "to": {
+    "tag": "E-301",
+    "port": "hi"
+   },
+   "path": [
+    [
+     875,
+     370
+    ],
+    [
+     1070,
+     370
+    ],
+    [
+     1070,
+     395
+    ],
+    [
+     1130,
+     395
+    ]
+   ]
+  },
+  {
+   "id": "C-303",
+   "dn": 100,
+   "service": "cool",
+   "main": true,
+   "from": {
+    "tag": "E-301",
+    "port": "ho"
+   },
+   "to": {
+    "tag": "P-303",
+    "port": "in"
+   },
+   "path": [
+    [
+     1130,
+     465
+    ],
+    [
+     1070,
+     465
+    ],
+    [
+     1070,
+     575
+    ],
+    [
+     1009,
+     575
+    ]
+   ]
+  },
+  {
+   "id": "C-311",
+   "dn": 100,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "E-301",
+    "port": "co"
+   },
+   "to": {
+    "label": "Chilled water return"
+   },
+   "path": [
+    [
+     1250,
+     395
+    ],
+    [
+     1430,
+     395
+    ]
+   ]
+  },
+  {
+   "id": "C-312",
+   "dn": 100,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "label": "Chilled water"
+   },
+   "to": {
+    "tag": "E-301",
+    "port": "ci"
+   },
+   "path": [
+    [
+     1430,
+     465
+    ],
+    [
+     1250,
+     465
+    ]
+   ]
+  },
+  {
+   "id": "H-301",
+   "dn": 80,
+   "service": "harvest",
+   "main": true,
+   "from": {
+    "tag": "R-301",
+    "port": "drain"
+   },
+   "to": {
+    "tag": "P-302",
+    "port": "in"
+   },
+   "path": [
+    [
+     830,
+     576
+    ],
+    [
+     830,
+     770
+    ],
+    [
+     981,
+     770
+    ]
+   ]
+  },
+  {
+   "id": "H-302",
+   "dn": 80,
+   "service": "harvest",
+   "main": true,
+   "from": {
+    "tag": "P-302",
+    "port": "out"
+   },
+   "to": {
+    "tag": "S-301",
+    "port": "in"
+   },
+   "path": [
+    [
+     1010,
+     741
+    ],
+    [
+     1010,
+     630
+    ],
+    [
+     1290,
+     630
+    ],
+    [
+     1290,
+     675
+    ]
+   ]
+  },
+  {
+   "id": "H-303",
+   "dn": 80,
+   "service": "harvest",
+   "main": true,
+   "from": {
+    "tag": "S-301",
+    "port": "out"
+   },
+   "to": {
+    "tag": "T-303",
+    "port": "front",
+    "port2": "left"
+   },
+   "path": [
+    [
+     1335,
+     720
+    ],
+    [
+     1390,
+     720
+    ],
+    [
+     1390,
+     700
+    ],
+    [
+     1445,
+     700
+    ]
+   ]
+  },
+  {
+   "id": "G-301",
+   "dn": 50,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "R-301",
+    "port": "vent"
+   },
+   "to": {
+    "label": "Vent"
+   },
+   "path": [
+    [
+     840,
+     294
+    ],
+    [
+     840,
+     150
+    ],
+    [
+     1000,
+     150
+    ]
+   ]
+  }
+ ],
+ "valves": [
+  {
+   "line": "M-302",
+   "x": 420,
+   "y": 340,
+   "kind": "hand"
+  },
+  {
+   "line": "M-302",
+   "x": 560,
+   "y": 340,
+   "kind": "control",
+   "tag": "FV-301",
+   "name": "Feed control valve"
+  },
+  {
+   "line": "A-301",
+   "x": 360,
+   "y": 640,
+   "kind": "hand"
+  },
+  {
+   "line": "A-302",
+   "x": 360,
+   "y": 780,
+   "kind": "hand"
+  },
+  {
+   "line": "A-311",
+   "x": 690,
+   "y": 710,
+   "kind": "control",
+   "tag": "FV-302",
+   "name": "Air control valve"
+  },
+  {
+   "line": "C-301",
+   "x": 930,
+   "y": 490,
+   "kind": "hand"
+  },
+  {
+   "line": "H-301",
+   "x": 900,
+   "y": 770,
+   "kind": "hand"
+  },
+  {
+   "line": "H-302",
+   "x": 1150,
+   "y": 630,
+   "kind": "hand"
+  }
+ ],
+ "instruments": [
+  {
+   "letters": "FIC",
+   "number": "301",
+   "x": 560,
+   "y": 420,
+   "tx": 560,
+   "ty": 340
+  },
+  {
+   "letters": "AIC",
+   "number": "302",
+   "x": 690,
+   "y": 800,
+   "tx": 690,
+   "ty": 710
+  },
+  {
+   "letters": "TIC",
+   "number": "303",
+   "x": 940,
+   "y": 290,
+   "tx": 875,
+   "ty": 330
+  },
+  {
+   "letters": "PI",
+   "number": "301",
+   "x": 220,
+   "y": 590,
+   "tx": 220,
+   "ty": 690
+  },
+  {
+   "letters": "LI",
+   "number": "303",
+   "x": 1390,
+   "y": 560,
+   "tx": 1445,
+   "ty": 590
+  },
+  {
+   "letters": "PI",
+   "number": "302",
+   "x": 1100,
+   "y": 720,
+   "tx": 1100,
+   "ty": 630
+  }
+ ],
+ "services": {
+  "air": {
+   "name": "Sterile air",
+   "flow": 280,
+   "medium": "gas",
+   "groups": [
+    {
+     "name": "Air compressors",
+     "m": {
+      "K-301": 1.1
+     },
+     "fix": {
+      "K-301B": 1.1
+     }
+    },
+    {
+     "name": "Sterile filters",
+     "m": {
+      "F-301A": 1.2,
+      "F-301B": 1.2
+     }
+    },
+    {
+     "name": "Air control valve",
+     "m": {
+      "FV-302": 1.4
+     },
+     "bypass": true
+    }
+   ]
+  },
+  "cool": {
+   "name": "Jacket cooling",
+   "flow": 52,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Cooling pump",
+     "m": {
+      "P-303": 1.2
+     }
+    },
+    {
+     "name": "Jacket cooler",
+     "m": {
+      "E-301": 1.15
+     }
+    }
+   ]
+  },
+  "feed": {
+   "name": "Media feed",
+   "flow": 14,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Feed pump",
+     "m": {
+      "P-301": 1.3
+     }
+    },
+    {
+     "name": "Feed valve",
+     "m": {
+      "FV-301": 1.3
+     },
+     "bypass": true
+    }
+   ]
+  },
+  "harvest": {
+   "name": "Harvest",
+   "flow": 26,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Bioreactor",
+     "m": {
+      "R-301": 1.06
+     }
+    },
+    {
+     "name": "Harvest pump",
+     "m": {
+      "P-302": 1.25
+     }
+    },
+    {
+     "name": "Cell separator",
+     "m": {
+      "S-301": 1.1
+     }
+    }
+   ]
+  }
+ },
+ "needs": {
+  "R-301": [
+   "air",
+   "cool",
+   "feed"
+  ],
+  "T-303": [
+   "harvest"
+  ]
+ },
+ "product": "harvest",
+ "why": {
+  "K-301": "It is the only source of sterile air. Without air the culture loses oxygen, and the batch is lost.",
+  "S-301": "All harvest passes through one separator.",
+  "P-303": "It is the only pump in the jacket loop, so the culture overheats without it.",
+  "P-302": "It is the only way to empty the reactor.",
+  "P-301": "It is the only feed pump."
+ }
+}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redline: find the weakest point in your plant</title>
+<meta name="claude:search" content="Interactive concept website for Redline, a tool that turns piping and instrument diagrams into a 3D plant and shows what fails when a part stops. Visitors drag a slider between drawing and 3D model, turn and zoom four example plants, switch off machines and add a standby to bring the flow back. White drawing sheets, deep navy 3D scenes, cobalt pipes and red failures.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A concept by Constantin Ottner: turn plant drawings into a 3D model and see what stops when a part fails.">
+<meta property="og:title" content="Redline: find the weakest point in your plant">
+<meta property="og:description" content="Turn plant drawings into a 3D model and see what stops when a part fails.">
+<meta property="og:image" content="./og.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<a class="skip" href="#checks">Skip the 3D story</a>
+<header class="bar" id="bar">
+  <a class="logo" href="#top"><svg viewBox="0 0 34 20" aria-hidden="true"><path class="lm" d="M1 15H11"/><path class="lr" d="M11 15L18 5H33"/><circle class="lr" cx="11" cy="15" r="2.6"/></svg>Redline</a>
+  <nav><a href="#top">Home</a><a href="#how">How it works</a><a href="#lab">Break a plant</a><a href="#checks">Checks</a><a href="#hood">Under the hood</a><a href="https://www.linkedin.com/in/constantin-ottner" target="_blank" rel="noopener">LinkedIn</a></nav>
+  <button class="btn" data-film>Open the demo</button>
+  <button class="mbtn" data-menu aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8H21M3 16H21"/></svg></button>
+</header>
+<div id="menu" hidden><a href="#top">Home</a><a href="#how">How it works</a><a href="#lab">Break a plant</a><a href="#checks">Checks</a><a href="#docs">Documents</a><a href="#hood">Under the hood</a><a href="https://www.linkedin.com/in/constantin-ottner" target="_blank" rel="noopener">LinkedIn</a></div>
+<div id="wipe" aria-hidden="true"></div>
+
+<main>
+<div id="top" class="track">
+  <div class="stage" id="stage">
+    <canvas class="view" role="img" aria-label="Interactive 3D model of an industrial plant, half line drawing, half lit model"></canvas>
+    <svg id="marks" aria-hidden="true"></svg>
+    <div class="layer" id="ink">
+      <div class="hero" data-ch="hero">
+        <h1>Find the weakest point in&nbsp;your&nbsp;plant</h1>
+        <p>Redline reads your plant drawings, rebuilds them in 3D and shows you what goes down when a part fails.</p>
+      </div>
+      <section class="step" data-ch="scan"><h2>It starts with a drawing</h2><p>Often decades old, often just a scan. Redline reads every symbol and follows every line.</p><dl class="count"><div><dt>Machines</dt><dd data-c="eq">0</dd></div><div><dt>Lines</dt><dd data-c="pipe">0</dd></div><div><dt>Valves</dt><dd data-c="valve">0</dd></div><div><dt>Instruments</dt><dd data-c="inst">0</dd></div></dl></section>
+      <section class="step" data-ch="build"><h2>Then the drawing stands&nbsp;up</h2><p>Every symbol becomes a machine, every line finds its route. In any plant that has a drawing.</p></section>
+      <section class="step" data-ch="break"><h2>Then a pump&nbsp;fails</h2><p>P-402 is the only pump that drains this distillation column. Redline shows what stops with it.</p><div class="meter"><span>Purified solvent</span><b>100%</b><i><u></u></i></div></section>
+      <section class="step" data-ch="fix"><h2>One more closes the&nbsp;gap</h2><p>A standby pump takes over, and the flow comes back from there. Next time, nobody notices.</p><div class="meter"><span>Purified solvent</span><b>100%</b><i><u></u></i></div></section>
+    </div>
+    <div id="handle" role="slider" tabindex="0" aria-label="Compare drawing and 3D plant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M22 19L13 28L22 37M34 19L43 28L34 37"/></svg></i></div>
+    <div class="tags"></div>
+    <div id="reel" class="low" role="group" aria-label="Example plants"></div>
+    <div class="tools"><p class="hint">Drag to turn</p><button class="zo" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10H16"/></svg></button><button class="zi" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M4 10H16M10 4V16"/></svg></button><button class="zr" aria-label="Reset the view"><svg viewBox="0 0 20 20"><path d="M4.5 8A6 6 0 1 1 4 11.5M4 4V8.4H8.4"/></svg></button><button class="fs wide" aria-pressed="false">Full view</button></div>
+    <div class="load" id="load"><span>Drawing the plant</span></div>
+  </div>
+</div>
+
+<section id="lab" class="lab">
+  <canvas class="view" role="img" aria-label="Interactive 3D model. Click a machine to stop it."></canvas>
+  <div class="tags"></div>
+  <div class="tools"><p class="hint">Drag to turn</p><button class="zo" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10H16"/></svg></button><button class="zi" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M4 10H16M10 4V16"/></svg></button><button class="zr" aria-label="Reset the view"><svg viewBox="0 0 20 20"><path d="M4.5 8A6 6 0 1 1 4 11.5M4 4V8.4H8.4"/></svg></button><button class="fl wide" aria-pressed="false">Show the drawing</button><button class="fs wide" aria-pressed="false">Full view</button></div>
+  <div class="labui">
+    <div class="lab-l"><h2>Break something</h2><div class="tabs" id="tabs" role="tablist" aria-label="Example plants"></div></div>
+    <div class="lab-r"><div class="meter big"><span id="outname"></span><b id="outv">100%</b><i><u id="outb"></u></i></div><h3>Weakest points</h3><ol id="rank"></ol><label class="sw"><input type="checkbox" id="standby"><i></i><span id="sbname">Add a standby pump</span></label></div>
+    <div class="lab-b"><p id="answer" aria-live="polite"></p><div class="chips" id="chips"></div></div>
+  </div>
+</section>
+
+<div class="sheet">
+<section id="checks" class="wrap">
+  <div class="head"><h2>Four checks on every drawing</h2><p>All four run on the plant you pick. The figures come from its own machines and lines.</p></div>
+  <div class="ckp" id="ckp" role="group" aria-label="Plant to check"></div>
+  <article class="check" id="c-standby"><div class="fig"><canvas role="img" aria-label="Piping drawing with one part taken out at a time"></canvas></div><div class="txt"><h3>Is there a way around it?</h3><p>Redline takes every machine and every control valve out once and calculates what is left.</p>
+    <ul><li>Machines side by side add up</li><li>Machines in a row limit each other</li><li>A loss moves on to everything that depends on it</li></ul>
+    <div class="big"><span></span><b></b><i><u></u></i></div><dl class="spec"></dl><div class="ctl"><label class="sw"><input type="checkbox" id="k1"><i></i><span></span></label><button class="act" id="k1b">Pause</button></div></div></article>
+  <article class="check" id="c-flow"><div class="fig"><canvas role="img" aria-label="Section through the tightest line and the load of all lines"></canvas></div><div class="txt"><h3>Where does it get tight?</h3><p>Every pipe has a size, and every size has a limit. Raise the load and see which line gets there first.</p>
+    <ul><li>Speed is flow divided by area: <var>v = Q / A</var></li><li>Usual limits: 3 m/s for liquids, 25 m/s for gas</li><li>Double the flow means four times the friction</li></ul>
+    <dl class="spec"></dl><ol class="tb"></ol><div class="ctl"><label class="rg"><span>Load</span><input type="range" id="k2" min="40" max="150" value="100"><b id="k2v">100%</b></label></div></div></article>
+  <article class="check" id="c-age"><div class="fig"><canvas role="img" aria-label="Map of failure chance against lost output"></canvas></div><div class="txt"><h3>What needs attention first?</h3><p>A part that fails often is harmless if nothing stops with it. Redline weighs one against the other.</p>
+    <ul><li>Chance of failing: <var>p = 1 − e<sup>−t / T</sup></var></li><li>Risk is that chance times the output lost</li><li>T is a typical service life per machine type, not data from a real plant</li></ul>
+    <dl class="spec"></dl><ol class="tb"></ol><div class="ctl"><label class="rg"><span>Running for</span><input type="range" id="k3" min="1" max="10" value="1"><b id="k3v">1 year</b></label></div></div></article>
+  <article class="check" id="c-relief"><div class="fig"><canvas role="img" aria-label="Vessel, relief valve and pressure over time"></canvas></div><div class="txt"><h3>What is missing?</h3><p>A closed vessel needs a way to let pressure go. Redline goes through every vessel and looks for the valve.</p>
+    <ul><li>The valve has to open before the limit is reached</li><li>It closes again by itself once the pressure has dropped</li><li>Any vessel without one goes on the list</li></ul>
+    <ol class="tb"></ol><dl class="spec"></dl><div class="ctl"><label class="sw"><input type="checkbox" id="k4"><i></i><span>Add a relief valve</span></label></div></div></article>
+</section>
+
+<section id="docs" class="wrap docs">
+  <div class="head"><h2>Three documents, one model</h2><p>The same pump appears on the P&amp;ID, in the flow diagram and in the control logic. Only together do they tell you what its failure means.</p></div>
+  <div class="stack" id="stack"><div class="plane" data-k="0"><canvas></canvas></div><div class="plane" data-k="1"><canvas></canvas></div><div class="plane" data-k="2"><canvas></canvas></div><svg class="pin" aria-hidden="true"></svg></div>
+  <div class="dl" id="dl"><button data-k="0" aria-pressed="true"><b>P&amp;ID</b><span>Machines, valves, line sizes and how they connect.</span></button><button data-k="1" aria-pressed="false"><b>Flow diagram</b><span>How much runs through each line, and how fast.</span></button><button data-k="2" aria-pressed="false"><b>Cause and effect</b><span>Which failure takes down which machine.</span></button></div>
+</section>
+
+<section class="wrap filmsec" id="film"><button class="poster" data-film aria-label="Play the demo film"><img src="./film/poster.jpg" alt="" loading="lazy" width="1920" height="1080"><span class="play"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M23 17L45 30L23 43Z"/></svg></span><span class="cap"><b>Demo video</b><span id="filmlen">48 seconds with sound</span></span></button></section>
+
+<section id="hood" class="wrap hood">
+  <div class="head"><h2>Under the hood</h2></div>
+  <div class="facts" id="facts"></div>
+  <div class="how">
+    <div><h3>One description, two worlds</h3><p>Each plant is a short data file: machines, nozzles, lines. The drawing and the 3D model are both generated from it, so both always show the same plant.</p></div>
+    <div><h3>A checker before a renderer</h3><p>A script tests every route: right angles, clean nozzle connections, no pipe through a machine or another pipe. The plants only ship when it finds nothing.</p></div>
+    <div><h3>Failures are calculated</h3><p>Machines form groups, groups form services, and services feed other machines. Stop one, and the model works out what is left, step by step.</p></div>
+  </div>
+  <figure class="code"><pre id="code"></pre><figcaption>One condenser line, straight from the source: where it starts and ends, its path in space (p3) and on paper (p2).</figcaption></figure>
+</section>
+
+<footer class="wrap foot"><p>Concept designed by Constantin Ottner</p><a href="https://www.linkedin.com/in/constantin-ottner" target="_blank" rel="noopener">Find me on LinkedIn</a></footer>
+</div>
+</main>
+
+<dialog id="player" aria-label="Demo film"><button id="pclose"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4L16 16M16 4L4 16"/></svg>Back to the page</button><video controls playsinline preload="none" poster="./film/poster.jpg"><source src="./film/redline.mp4" type="video/mp4"></video></dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

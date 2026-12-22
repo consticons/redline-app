@@ -1,0 +1,231 @@
+{
+ "rank": [
+  {
+   "tag": "K-501",
+   "lost": 1,
+   "risk": 0.426
+  },
+  {
+   "tag": "P-502",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "WT-501",
+   "lost": 1,
+   "risk": 0.154
+  },
+  {
+   "tag": "D-501",
+   "lost": 1,
+   "risk": 0.118
+  },
+  {
+   "tag": "E-501",
+   "lost": 1,
+   "risk": 0.069
+  },
+  {
+   "tag": "EL-501A",
+   "lost": 0.3,
+   "risk": 0.04
+  },
+  {
+   "tag": "EL-501B",
+   "lost": 0.3,
+   "risk": 0.04
+  },
+  {
+   "tag": "EL-501C",
+   "lost": 0.3,
+   "risk": 0.04
+  },
+  {
+   "tag": "TR-501",
+   "lost": 1,
+   "risk": 0.028
+  },
+  {
+   "tag": "V-501",
+   "lost": 1,
+   "risk": 0.017
+  },
+  {
+   "tag": "P-501A",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "P-501B",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "FV-501",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "LV-501",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "PV-502",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "V-502",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-501",
+   "lost": 0,
+   "risk": 0
+  }
+ ],
+ "rankWithStandby": [
+  {
+   "tag": "P-502",
+   "lost": 1
+  },
+  {
+   "tag": "WT-501",
+   "lost": 1
+  },
+  {
+   "tag": "D-501",
+   "lost": 1
+  },
+  {
+   "tag": "E-501",
+   "lost": 1
+  },
+  {
+   "tag": "EL-501A",
+   "lost": 0.3
+  },
+  {
+   "tag": "EL-501B",
+   "lost": 0.3
+  },
+  {
+   "tag": "EL-501C",
+   "lost": 0.3
+  },
+  {
+   "tag": "TR-501",
+   "lost": 1
+  },
+  {
+   "tag": "V-501",
+   "lost": 1
+  },
+  {
+   "tag": "K-501",
+   "lost": 0
+  },
+  {
+   "tag": "K-501B",
+   "lost": 0
+  },
+  {
+   "tag": "P-501A",
+   "lost": 0
+  },
+  {
+   "tag": "P-501B",
+   "lost": 0
+  },
+  {
+   "tag": "FV-501",
+   "lost": 0
+  },
+  {
+   "tag": "LV-501",
+   "lost": 0
+  },
+  {
+   "tag": "PV-502",
+   "lost": 0
+  },
+  {
+   "tag": "V-502",
+   "lost": 0
+  },
+  {
+   "tag": "T-501",
+   "lost": 0
+  }
+ ],
+ "noReliefValve": [
+  "V-502"
+ ],
+ "bottleneck": {
+  "kind": "group",
+  "what": [
+   "EL-501A",
+   "EL-501B",
+   "EL-501C"
+  ],
+  "reachedAt": 1.05
+ },
+ "speeds": [
+  {
+   "line": "Y-501",
+   "dn": 125,
+   "speed": 1.766,
+   "shareOfLimit": 0.589
+  },
+  {
+   "line": "Y-502",
+   "dn": 125,
+   "speed": 1.766,
+   "shareOfLimit": 0.589
+  },
+  {
+   "line": "Y-503",
+   "dn": 125,
+   "speed": 1.766,
+   "shareOfLimit": 0.589
+  },
+  {
+   "line": "Y-504",
+   "dn": 100,
+   "speed": 2.759,
+   "shareOfLimit": 0.92
+  },
+  {
+   "line": "Y-505",
+   "dn": 100,
+   "speed": 2.759,
+   "shareOfLimit": 0.92
+  },
+  {
+   "line": "Y-506",
+   "dn": 100,
+   "speed": 2.759,
+   "shareOfLimit": 0.92
+  },
+  {
+   "line": "G-501",
+   "dn": 65,
+   "speed": 2.846,
+   "shareOfLimit": 0.114
+  },
+  {
+   "line": "G-502",
+   "dn": 65,
+   "speed": 2.846,
+   "shareOfLimit": 0.114
+  },
+  {
+   "line": "G-503",
+   "dn": 40,
+   "speed": 7.516,
+   "shareOfLimit": 0.301
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "id": "skid", "name": "Heating skid", "drawing": "HS-700", "outputName": "Hot water for the process", "sheet": { "w": 1600, "h": 900 },
+ "equipment": [
+  { "tag": "T-701", "type": "tank", "name": "Water tank", "x": 220, "y": 400, "reliefValve": true },
+  { "tag": "P-701", "type": "pump", "name": "Feed pump", "x": 480, "y": 620 },
+  { "tag": "F-701A", "type": "filter", "name": "Filter A", "x": 760, "y": 480 },
+  { "tag": "F-701B", "type": "filter", "name": "Filter B", "x": 760, "y": 640 },
+  { "tag": "E-701", "type": "hx", "name": "Heater", "x": 1060, "y": 525 },
+  { "tag": "T-702", "type": "tank", "name": "Hot water tank", "x": 1400, "y": 400, "reliefValve": false }
+ ],
+ "lines": [
+  { "id": "W-701", "dn": 100, "service": "water", "main": true, "from": { "tag": "T-701", "port": "front", "port2": "bot" }, "to": { "tag": "P-701", "port": "in" }, "path": [[220, 490], [220, 620], [451, 620]] },
+  { "id": "W-702", "dn": 80, "service": "water", "main": true, "from": { "tag": "P-701", "port": "out" }, "to": { "tag": "F-701A", "port": "in" }, "path": [[480, 591], [480, 480], [730, 480]] },
+  { "id": "W-703", "dn": 80, "service": "water", "main": true, "from": { "line": "W-702" }, "to": { "tag": "F-701B", "port": "in" }, "path": [[640, 480], [640, 640], [730, 640]] },
+  { "id": "W-704", "dn": 80, "service": "water", "main": true, "from": { "tag": "F-701A", "port": "out" }, "to": { "tag": "E-701", "port": "hi" }, "path": [[790, 480], [860, 480], [860, 490], [1000, 490]] },
+  { "id": "W-705", "dn": 80, "service": "water", "main": true, "from": { "tag": "F-701B", "port": "out" }, "to": { "line": "W-704" }, "path": [[790, 640], [900, 640], [900, 490]] },
+  { "id": "W-706", "dn": 80, "service": "water", "main": true, "from": { "tag": "E-701", "port": "co" }, "to": { "tag": "T-702", "port": "left" }, "path": [[1120, 490], [1260, 490], [1260, 460], [1360, 460]] },
+  { "id": "S-701", "dn": 50, "service": "steam", "main": false, "from": { "label": "Steam" }, "to": { "tag": "E-701", "port": "ci" }, "path": [[1240, 720], [1240, 560], [1120, 560]] }
+ ],
+ "valves": [
+  { "line": "W-702", "x": 480, "y": 530, "kind": "hand" },
+  { "line": "W-706", "x": 1200, "y": 490, "kind": "control", "tag": "TV-701", "name": "Temperature valve" }
+ ],
+ "instruments": [{ "letters": "TIC", "number": "701", "x": 1200, "y": 390, "tx": 1200, "ty": 469 }],
+ "services": { "water": { "name": "Process water", "flow": 40, "medium": "water", "groups": [
+   { "name": "Feed pump", "m": { "P-701": 1.1 } }, { "name": "Filters", "m": { "F-701A": 0.7, "F-701B": 0.7 } }, { "name": "Heater", "m": { "E-701": 1.05 } }, { "name": "Temperature valve", "m": { "TV-701": 1.2 } } ] } },
+ "needs": {}, "product": "water"
+}

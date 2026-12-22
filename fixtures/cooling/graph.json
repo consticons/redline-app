@@ -1,0 +1,991 @@
+{
+ "id": "cooling",
+ "name": "Data center cooling",
+ "drawing": "CW-100",
+ "outputName": "Cooling for the servers",
+ "sheet": {
+  "w": 1600,
+  "h": 900
+ },
+ "equipment": [
+  {
+   "tag": "CT-101",
+   "type": "tower",
+   "name": "Cooling tower 1",
+   "x": 120,
+   "y": 146
+  },
+  {
+   "tag": "CT-102",
+   "type": "tower",
+   "name": "Cooling tower 2",
+   "x": 350,
+   "y": 146
+  },
+  {
+   "tag": "T-101",
+   "type": "tank",
+   "name": "Buffer tank",
+   "x": 740,
+   "y": 195,
+   "reliefValve": false,
+   "options": {
+    "R": 1.55,
+    "h": 4.2,
+    "fy": 2.2
+   }
+  },
+  {
+   "tag": "V-101",
+   "type": "tank",
+   "name": "Expansion vessel",
+   "x": 960,
+   "y": 219,
+   "reliefValve": true,
+   "options": {
+    "R": 0.8,
+    "h": 1.9,
+    "fy": 1.5,
+    "w2": 50,
+    "h2": 86,
+    "rail": false
+   }
+  },
+  {
+   "tag": "E-101",
+   "type": "hx",
+   "name": "Heat recovery exchanger",
+   "x": 1180,
+   "y": 160
+  },
+  {
+   "tag": "P-201",
+   "type": "pump",
+   "name": "Condenser water pump",
+   "x": 180,
+   "y": 700
+  },
+  {
+   "tag": "P-201B",
+   "type": "pump",
+   "name": "Standby condenser pump",
+   "x": 180,
+   "y": 800,
+   "standby": true
+  },
+  {
+   "tag": "CH-101",
+   "type": "chiller",
+   "name": "Chiller 1",
+   "x": 515,
+   "y": 640
+  },
+  {
+   "tag": "CH-102",
+   "type": "chiller",
+   "name": "Chiller 2",
+   "x": 795,
+   "y": 640
+  },
+  {
+   "tag": "P-101A",
+   "type": "pump",
+   "name": "Chilled water pump A",
+   "x": 1060,
+   "y": 560
+  },
+  {
+   "tag": "P-101B",
+   "type": "pump",
+   "name": "Chilled water pump B",
+   "x": 1060,
+   "y": 700
+  },
+  {
+   "tag": "HALL-1",
+   "type": "racks",
+   "name": "Server hall",
+   "x": 1420,
+   "y": 547,
+   "options": {
+    "n": 6
+   }
+  }
+ ],
+ "lines": [
+  {
+   "id": "L-201",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "tag": "P-201",
+    "port": "out"
+   },
+   "to": {
+    "tag": "CH-102",
+    "port": "cwi"
+   },
+   "path": [
+    [
+     180,
+     671
+    ],
+    [
+     180,
+     430
+    ],
+    [
+     800,
+     430
+    ],
+    [
+     800,
+     588
+    ]
+   ]
+  },
+  {
+   "id": "L-202",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "line": "L-201"
+   },
+   "to": {
+    "tag": "CH-101",
+    "port": "cwi"
+   },
+   "path": [
+    [
+     520,
+     430
+    ],
+    [
+     520,
+     588
+    ]
+   ]
+  },
+  {
+   "id": "L-211",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "tag": "CH-101",
+    "port": "cwo"
+   },
+   "to": {
+    "tag": "CT-101",
+    "port": "hot"
+   },
+   "path": [
+    [
+     470,
+     588
+    ],
+    [
+     470,
+     340
+    ],
+    [
+     150,
+     340
+    ],
+    [
+     150,
+     212
+    ]
+   ]
+  },
+  {
+   "id": "L-212",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "tag": "CH-102",
+    "port": "cwo"
+   },
+   "to": {
+    "line": "L-211"
+   },
+   "path": [
+    [
+     750,
+     588
+    ],
+    [
+     750,
+     340
+    ],
+    [
+     470,
+     340
+    ]
+   ]
+  },
+  {
+   "id": "L-213",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "line": "L-211"
+   },
+   "to": {
+    "tag": "CT-102",
+    "port": "hot"
+   },
+   "path": [
+    [
+     380,
+     340
+    ],
+    [
+     380,
+     212
+    ]
+   ]
+  },
+  {
+   "id": "L-221",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "tag": "CT-101",
+    "port": "cold"
+   },
+   "to": {
+    "tag": "P-201",
+    "port": "in"
+   },
+   "path": [
+    [
+     90,
+     212
+    ],
+    [
+     90,
+     300
+    ],
+    [
+     40,
+     300
+    ],
+    [
+     40,
+     700
+    ],
+    [
+     151,
+     700
+    ]
+   ]
+  },
+  {
+   "id": "L-222",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "from": {
+    "tag": "CT-102",
+    "port": "cold"
+   },
+   "to": {
+    "line": "L-221"
+   },
+   "path": [
+    [
+     320,
+     212
+    ],
+    [
+     320,
+     300
+    ],
+    [
+     90,
+     300
+    ]
+   ]
+  },
+  {
+   "id": "L-223",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "standby": true,
+   "from": {
+    "line": "L-221"
+   },
+   "to": {
+    "tag": "P-201B",
+    "port": "in"
+   },
+   "path": [
+    [
+     100,
+     700
+    ],
+    [
+     100,
+     800
+    ],
+    [
+     151,
+     800
+    ]
+   ]
+  },
+  {
+   "id": "L-203",
+   "dn": 200,
+   "service": "cw",
+   "main": true,
+   "standby": true,
+   "from": {
+    "tag": "P-201B",
+    "port": "out"
+   },
+   "to": {
+    "line": "L-201"
+   },
+   "path": [
+    [
+     180,
+     771
+    ],
+    [
+     180,
+     740
+    ],
+    [
+     250,
+     740
+    ],
+    [
+     250,
+     610
+    ],
+    [
+     180,
+     610
+    ]
+   ]
+  },
+  {
+   "id": "L-101",
+   "dn": 200,
+   "service": "chw",
+   "main": true,
+   "from": {
+    "tag": "CH-101",
+    "port": "cho"
+   },
+   "to": {
+    "tag": "P-101A",
+    "port": "in"
+   },
+   "path": [
+    [
+     520,
+     692
+    ],
+    [
+     520,
+     810
+    ],
+    [
+     960,
+     810
+    ],
+    [
+     960,
+     560
+    ],
+    [
+     1031,
+     560
+    ]
+   ]
+  },
+  {
+   "id": "L-102",
+   "dn": 200,
+   "service": "chw",
+   "main": true,
+   "from": {
+    "tag": "CH-102",
+    "port": "cho"
+   },
+   "to": {
+    "line": "L-101"
+   },
+   "path": [
+    [
+     800,
+     692
+    ],
+    [
+     800,
+     810
+    ]
+   ]
+  },
+  {
+   "id": "L-103",
+   "dn": 200,
+   "service": "chw",
+   "main": true,
+   "from": {
+    "line": "L-101"
+   },
+   "to": {
+    "tag": "P-101B",
+    "port": "in"
+   },
+   "path": [
+    [
+     960,
+     700
+    ],
+    [
+     1031,
+     700
+    ]
+   ]
+  },
+  {
+   "id": "L-111",
+   "dn": 150,
+   "service": "chw",
+   "main": true,
+   "from": {
+    "tag": "P-101A",
+    "port": "out"
+   },
+   "to": {
+    "tag": "HALL-1",
+    "port": "in"
+   },
+   "path": [
+    [
+     1060,
+     531
+    ],
+    [
+     1060,
+     390
+    ],
+    [
+     1290,
+     390
+    ],
+    [
+     1290,
+     487
+    ],
+    [
+     1330,
+     487
+    ]
+   ]
+  },
+  {
+   "id": "L-112",
+   "dn": 150,
+   "service": "chw",
+   "main": true,
+   "from": {
+    "tag": "P-101B",
+    "port": "out"
+   },
+   "to": {
+    "line": "L-111"
+   },
+   "path": [
+    [
+     1060,
+     671
+    ],
+    [
+     1060,
+     630
+    ],
+    [
+     1130,
+     630
+    ],
+    [
+     1130,
+     390
+    ]
+   ]
+  },
+  {
+   "id": "L-121",
+   "dn": 200,
+   "service": "chr",
+   "main": false,
+   "from": {
+    "tag": "HALL-1",
+    "port": "out"
+   },
+   "to": {
+    "tag": "T-101",
+    "port": "front",
+    "port2": "botR"
+   },
+   "path": [
+    [
+     1450,
+     452
+    ],
+    [
+     1450,
+     300
+    ],
+    [
+     1080,
+     300
+    ],
+    [
+     1080,
+     360
+    ],
+    [
+     760,
+     360
+    ],
+    [
+     760,
+     283
+    ]
+   ]
+  },
+  {
+   "id": "L-122",
+   "dn": 200,
+   "service": "chr",
+   "main": false,
+   "from": {
+    "tag": "T-101",
+    "port": "right",
+    "port2": "botL"
+   },
+   "to": {
+    "tag": "CH-102",
+    "port": "chi"
+   },
+   "path": [
+    [
+     720,
+     283
+    ],
+    [
+     720,
+     480
+    ],
+    [
+     900,
+     480
+    ],
+    [
+     900,
+     670
+    ],
+    [
+     870,
+     670
+    ]
+   ]
+  },
+  {
+   "id": "L-123",
+   "dn": 200,
+   "service": "chr",
+   "main": false,
+   "from": {
+    "line": "L-122"
+   },
+   "to": {
+    "tag": "CH-101",
+    "port": "chi"
+   },
+   "path": [
+    [
+     720,
+     480
+    ],
+    [
+     620,
+     480
+    ],
+    [
+     620,
+     670
+    ],
+    [
+     590,
+     670
+    ]
+   ]
+  },
+  {
+   "id": "L-124",
+   "dn": 50,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "V-101",
+    "port": "front",
+    "port2": "bot"
+   },
+   "to": {
+    "line": "L-122"
+   },
+   "path": [
+    [
+     960,
+     262
+    ],
+    [
+     960,
+     480
+    ],
+    [
+     900,
+     480
+    ]
+   ]
+  },
+  {
+   "id": "L-131",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "line": "L-121"
+   },
+   "to": {
+    "tag": "E-101",
+    "port": "hi"
+   },
+   "path": [
+    [
+     1080,
+     300
+    ],
+    [
+     1080,
+     125
+    ],
+    [
+     1120,
+     125
+    ]
+   ]
+  },
+  {
+   "id": "L-132",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "E-101",
+    "port": "ho"
+   },
+   "to": {
+    "line": "L-122"
+   },
+   "path": [
+    [
+     1120,
+     195
+    ],
+    [
+     1030,
+     195
+    ],
+    [
+     1030,
+     505
+    ],
+    [
+     900,
+     505
+    ]
+   ]
+  },
+  {
+   "id": "L-141",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "tag": "E-101",
+    "port": "co"
+   },
+   "to": {
+    "label": "To building heating"
+   },
+   "path": [
+    [
+     1240,
+     125
+    ],
+    [
+     1420,
+     125
+    ]
+   ]
+  },
+  {
+   "id": "L-142",
+   "dn": 80,
+   "service": "aux",
+   "main": false,
+   "from": {
+    "label": "From building heating"
+   },
+   "to": {
+    "tag": "E-101",
+    "port": "ci"
+   },
+   "path": [
+    [
+     1420,
+     195
+    ],
+    [
+     1240,
+     195
+    ]
+   ]
+  }
+ ],
+ "valves": [
+  {
+   "line": "L-201",
+   "x": 180,
+   "y": 520,
+   "kind": "hand"
+  },
+  {
+   "line": "L-201",
+   "x": 800,
+   "y": 510,
+   "kind": "hand"
+  },
+  {
+   "line": "L-202",
+   "x": 520,
+   "y": 510,
+   "kind": "hand"
+  },
+  {
+   "line": "L-211",
+   "x": 470,
+   "y": 540,
+   "kind": "hand"
+  },
+  {
+   "line": "L-212",
+   "x": 750,
+   "y": 540,
+   "kind": "hand"
+  },
+  {
+   "line": "L-111",
+   "x": 1060,
+   "y": 460,
+   "kind": "hand"
+  },
+  {
+   "line": "L-112",
+   "x": 1130,
+   "y": 520,
+   "kind": "hand"
+  },
+  {
+   "line": "L-111",
+   "x": 1220,
+   "y": 390,
+   "kind": "control",
+   "tag": "FV-101",
+   "name": "Chilled water control valve"
+  },
+  {
+   "line": "L-201",
+   "x": 650,
+   "y": 430,
+   "kind": "control",
+   "tag": "TV-201",
+   "name": "Condenser temperature valve"
+  },
+  {
+   "line": "L-122",
+   "x": 830,
+   "y": 480,
+   "kind": "hand"
+  },
+  {
+   "line": "L-203",
+   "x": 250,
+   "y": 690,
+   "kind": "hand",
+   "standby": true
+  }
+ ],
+ "instruments": [
+  {
+   "letters": "PI",
+   "number": "201",
+   "x": 250,
+   "y": 480,
+   "tx": 180,
+   "ty": 480
+  },
+  {
+   "letters": "TIC",
+   "number": "201",
+   "x": 650,
+   "y": 505,
+   "tx": 650,
+   "ty": 430
+  },
+  {
+   "letters": "FIC",
+   "number": "101",
+   "x": 1230,
+   "y": 480,
+   "tx": 1220,
+   "ty": 390
+  },
+  {
+   "letters": "LIC",
+   "number": "101",
+   "x": 850,
+   "y": 130,
+   "tx": 780,
+   "ty": 160
+  },
+  {
+   "letters": "TI",
+   "number": "104",
+   "x": 1530,
+   "y": 340,
+   "tx": 1450,
+   "ty": 340
+  },
+  {
+   "letters": "TI",
+   "number": "202",
+   "x": 520,
+   "y": 250,
+   "tx": 520,
+   "ty": 340
+  },
+  {
+   "letters": "TI",
+   "number": "103",
+   "x": 890,
+   "y": 750,
+   "tx": 890,
+   "ty": 810
+  },
+  {
+   "letters": "PI",
+   "number": "101",
+   "x": 1000,
+   "y": 440,
+   "tx": 1060,
+   "ty": 440
+  }
+ ],
+ "services": {
+  "cw": {
+   "name": "Condenser water",
+   "flow": 206,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Condenser pumps",
+     "m": {
+      "P-201": 1.1
+     },
+     "fix": {
+      "P-201B": 1.1
+     }
+    },
+    {
+     "name": "Cooling towers",
+     "m": {
+      "CT-101": 0.6,
+      "CT-102": 0.6
+     }
+    },
+    {
+     "name": "Temperature valve",
+     "m": {
+      "TV-201": 1.3
+     },
+     "bypass": true
+    }
+   ]
+  },
+  "chw": {
+   "name": "Chilled water",
+   "flow": 172,
+   "medium": "water",
+   "groups": [
+    {
+     "name": "Chillers",
+     "m": {
+      "CH-101": 0.6,
+      "CH-102": 0.6
+     }
+    },
+    {
+     "name": "Chilled water pumps",
+     "m": {
+      "P-101A": 1.1,
+      "P-101B": 1.1
+     }
+    },
+    {
+     "name": "Flow control valve",
+     "m": {
+      "FV-101": 1.12
+     }
+    }
+   ]
+  },
+  "chr": {
+   "name": "Chilled return",
+   "follows": "chw",
+   "groups": []
+  }
+ },
+ "needs": {
+  "CH-101": [
+   "cw"
+  ],
+  "CH-102": [
+   "cw"
+  ],
+  "HALL-1": [
+   "chw"
+  ]
+ },
+ "product": "chw",
+ "why": {
+  "P-201": "It is the only pump in the condenser loop. Without it the chillers cannot get rid of their heat, and both trip.",
+  "FV-101": "All chilled water passes through this one valve and the drawing shows no bypass.",
+  "TV-201": "It has a bypass, so the loop keeps running without temperature control."
+ }
+}

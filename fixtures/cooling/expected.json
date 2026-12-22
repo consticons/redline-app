@@ -1,0 +1,202 @@
+{
+ "rank": [
+  {
+   "tag": "P-201",
+   "lost": 1,
+   "risk": 0.221
+  },
+  {
+   "tag": "FV-101",
+   "lost": 1,
+   "risk": 0.118
+  },
+  {
+   "tag": "CH-101",
+   "lost": 0.4,
+   "risk": 0.061
+  },
+  {
+   "tag": "CH-102",
+   "lost": 0.4,
+   "risk": 0.061
+  },
+  {
+   "tag": "CT-101",
+   "lost": 0.28,
+   "risk": 0.029
+  },
+  {
+   "tag": "CT-102",
+   "lost": 0.28,
+   "risk": 0.029
+  },
+  {
+   "tag": "P-101A",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "P-101B",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "TV-201",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "E-101",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "T-101",
+   "lost": 0,
+   "risk": 0
+  },
+  {
+   "tag": "V-101",
+   "lost": 0,
+   "risk": 0
+  }
+ ],
+ "rankWithStandby": [
+  {
+   "tag": "FV-101",
+   "lost": 1
+  },
+  {
+   "tag": "CH-101",
+   "lost": 0.4
+  },
+  {
+   "tag": "CH-102",
+   "lost": 0.4
+  },
+  {
+   "tag": "CT-101",
+   "lost": 0.28
+  },
+  {
+   "tag": "CT-102",
+   "lost": 0.28
+  },
+  {
+   "tag": "P-201",
+   "lost": 0
+  },
+  {
+   "tag": "P-201B",
+   "lost": 0
+  },
+  {
+   "tag": "P-101A",
+   "lost": 0
+  },
+  {
+   "tag": "P-101B",
+   "lost": 0
+  },
+  {
+   "tag": "TV-201",
+   "lost": 0
+  },
+  {
+   "tag": "E-101",
+   "lost": 0
+  },
+  {
+   "tag": "T-101",
+   "lost": 0
+  },
+  {
+   "tag": "V-101",
+   "lost": 0
+  }
+ ],
+ "noReliefValve": [
+  "T-101"
+ ],
+ "bottleneck": {
+  "kind": "group",
+  "what": [
+   "P-201"
+  ],
+  "reachedAt": 1.1
+ },
+ "speeds": [
+  {
+   "line": "L-201",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-202",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-211",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-212",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-213",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-221",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-222",
+   "dn": 200,
+   "speed": 1.821,
+   "shareOfLimit": 0.607
+  },
+  {
+   "line": "L-101",
+   "dn": 200,
+   "speed": 1.521,
+   "shareOfLimit": 0.507
+  },
+  {
+   "line": "L-102",
+   "dn": 200,
+   "speed": 1.521,
+   "shareOfLimit": 0.507
+  },
+  {
+   "line": "L-103",
+   "dn": 200,
+   "speed": 1.521,
+   "shareOfLimit": 0.507
+  },
+  {
+   "line": "L-111",
+   "dn": 150,
+   "speed": 2.704,
+   "shareOfLimit": 0.901
+  },
+  {
+   "line": "L-112",
+   "dn": 150,
+   "speed": 2.704,
+   "shareOfLimit": 0.901
+  }
+ ]
+}
