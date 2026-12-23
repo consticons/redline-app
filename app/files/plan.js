@@ -44,10 +44,11 @@ const unit = (a, b) => { const L = dist(a, b) || 1; return [(b[0] - a[0]) / L, (
 const median = (l) => l.slice().sort((a, b) => a - b)[Math.floor(l.length / 2)];
 
 // --- 2. Texts -----------------------------------------------------------------------
-const TAG = /^[A-Z]{1,5}[-–_ ]?\d{1,5}(?:[-–/. ]?(?:[A-H]|\d{1,2}))?$/, INSTRUMENT = /^(?:PD|TD|FF|[AFLPQTSZHW])[ICRTASVEGHLY]{1,3}$/;
+const AREA = '(?:\\d{1,3}[-.])?', TAG = /^(?:\d{1,3}[-.])?[A-Z]{1,5}[-–_ ]?\d{1,5}(?:[-–/. ]?(?:[A-H]|\d{1,2}))?$/, INSTRUMENT = /^(?:PD|TD|FF|[AFLPQTSZHW])[ICRTASVEGHLY]{1,3}$/;
+const ONE = `${AREA}[A-Z]{1,5}[-–_]?\\d{1,5}(?:[-/]?[A-H])?`, NAMED = [new RegExp(`^(${ONE})(?:\\s*[-–:,]\\s*|\\s+)(\\p{L}.*)$`, 'u'), new RegExp(`^(\\p{L}.*?)(?:\\s*[-–:,(]\\s*|\\s+)(${ONE})\\)?$`, 'u')];
 const SIZE = /\bDN\s*(\d{1,4})\b/i, INCH = /(?:^|[\s\-(])(\d{1,2}(?:[ -]\d\/\d)?|\d\/\d)\s*(?:"|″|''|in(?:ch)?\b)/i;
 const letters = (s) => (s.match(/\p{L}/gu) || []).length;
-const norm = (s) => s.replace(/[–_]/g, '-').replace(/^([A-Z]{1,5}) (\d)/, '$1-$2').replace(/ ([A-H])$/, '$1');
+const norm = (s) => s.replace(/[–_]/g, '-').replace(/^((?:\d{1,3}[-.])?[A-Z]{1,5}) (\d)/, '$1-$2').replace(/ ([A-H])$/, '$1');
 function sizeIn(s) {
   const d = SIZE.exec(s); if (d) return { dn: Number(d[1]), rest: s.replace(SIZE, ' ') };
   const i = INCH.exec(s); if (!i) return null;
@@ -60,8 +61,9 @@ function sort(texts) {
   for (const t of texts) {
     const s = t.s.trim(), size = sizeIn(s); if (!s) continue;
     if (size) { const id = size.rest.split(/[\s,;/|()]+/).map((x) => x.replace(/^-+|-+$/g, '')).find((x) => /\d/.test(x) && /[A-Z]/.test(x)); out.push({ ...t, kind: 'size', dn: size.dn, id: id && norm(id) }); continue; }
+    if (/^\d{1,3}-[A-Z]{1,3}-?\d{4,}/.test(s)) { out.push({ ...t, kind: 'text' }); continue; } // 80-P-1003 is the number of a line
     if (TAG.test(s)) { out.push({ ...t, kind: 'tag', s: norm(s) }); continue; }
-    const m = /^([A-Z]{1,5}[-–_]?\d{1,5}(?:[-/]?[A-H])?)(?:\s*[-–:,]\s*|\s+)(\p{L}.*)$/u.exec(s) ?? /^(\p{L}.*?)(?:\s*[-–:,(]\s*|\s+)([A-Z]{1,5}[-–_]?\d{1,5}(?:[-/]?[A-H])?)\)?$/u.exec(s);
+    const m = NAMED[0].exec(s) ?? NAMED[1].exec(s);
     if (m) { const tag = TAG.test(m[1]) ? 1 : 2; out.push({ ...t, kind: 'tag', s: norm(m[tag]), name: m[3 - tag].trim() }); continue; }
     out.push({ ...t, kind: 'text' });
   }
@@ -104,6 +106,13 @@ function withoutFrame(shapes, texts, T) {
     const block = shapes.filter((q) => gone.has(q) && !frames.includes(q)).map((q) => boxes.get(q)).filter((b) => holds(grow(inner, 1.5), b) && longest(b) > 3 * T);
     if (block.length) { const b = block.reduce(join); if ((b[2] - b[0]) * (b[3] - b[1]) < 0.3 * W * H) for (const t of texts) if (has(grow(b, 1), [t.x, t.y])) title.texts.add(t); }
     for (const t of texts) if (!has(inner, [t.x, t.y])) title.texts.add(t), (t.outside = true);
+  }
+  // A box with several texts that no line leads to: a legend, notes or a title block.
+  const tips = shapes.filter((q) => !q.closed && !gone.has(q)).map((q) => ({ q, ends: [q.pts[0], q.pts.at(-1)] }));
+  for (const q of straight) if (!gone.has(q) && q.closed && longest(boxes.get(q)) > 5 * T) {
+    const b = boxes.get(q), mine = texts.filter((t) => has(b, [t.x, t.y])), [x, y] = centre(b), low = x > all[0] + 0.55 * W && y > all[1] + 0.7 * H;
+    if (mine.length < 2 || mine.some((t) => t.kind === 'tag') || texts.some((t) => t.kind === 'tag' && gapOf(textBox(t), b) < 2 * T) || tips.some(({ q: o, ends }) => !holds(grow(b, 1.5), boxes.get(o)) && ends.some((p) => has(grow(b, 0.9 * T), p)))) continue;
+    for (const o of shapes) if (holds(grow(b, 1.5), boxes.get(o))) gone.add(o); for (const t of mine) { title.texts.add(t); if (!low) t.outside = true; }
   }
   // A box with many texts and nothing else in the lower corner: a title block without a frame.
   for (const q of straight) if (!gone.has(q) && q.closed) {
@@ -155,6 +164,10 @@ function rectangles(shapes, T) {
     if (!b || all.some((q) => used.has(q))) continue; for (const q of all) used.add(q);
     out.push({ ...a.q, closed: true, w: Math.max(...all.map((q) => q.w)), pts: [[a.x0, a.y], [a.x1, a.y], [a.x1, b.y], [a.x0, b.y]] });
   }
+  const slant = line.filter((q) => { const [x0, y0, x1, y1] = boxOf(q.pts); return !used.has(q) && x1 - x0 > 0.5 && y1 - y0 > 0.5; }), at = new Map(), corner = (p) => `${Math.round(p[0] / 1.5)} ${Math.round(p[1] / 1.5)}`; // diamonds
+  for (const q of slant) for (const p of q.pts) { if (!at.has(corner(p))) at.set(corner(p), []); at.get(corner(p)).push(q); }
+  const next = (q, p) => (at.get(corner(p)) || []).filter((o) => o !== q && !used.has(o)), other = (q, p) => (corner(q.pts[0]) === corner(p) ? q.pts[1] : q.pts[0]);
+  for (const a of slant) { if (used.has(a)) continue; const [p, e] = a.pts; found: for (const b of next(a, e)) { const f = other(b, e); for (const c of next(b, f)) { const g = other(c, f); if (c === a) continue; for (const d of next(c, g)) if (![a, b].includes(d) && corner(other(d, g)) === corner(p)) { for (const q of [a, b, c, d]) used.add(q); out.push({ ...a, closed: true, pts: [p, e, f, g] }); break found; } } } }
   return [...shapes.filter((q) => !used.has(q)), ...out];
 }
 
@@ -180,6 +193,7 @@ function smallParts(closed, texts, T) {
     const tip = a.c.flatMap((p) => b.c.map((q) => [p, q])).find(([p, q]) => dist(p, q) < 0.7 * T && dist(centre(a.b), centre(b.b)) > 0.45 * a.size && [[a, p], [b, q]].every(([f, x]) => { const o = f.c.filter((y) => y !== x); return Math.abs(dist(o[0], x) - dist(o[1], x)) < 0.25 * f.size; }));
     if (tip) { left.delete(a); left.delete(b); const box = join(a.b, b.b); valves.push({ p: [(tip[0][0] + tip[1][0]) / 2, (tip[0][1] + tip[1][1]) / 2], b: box }); }
   }
+  for (const f of [...left]) { const v = valves.find((x) => f.c.some((p) => dist(p, x.p) < 0.5 * T) && gapOf(f.b, x.b) < 1 && f.size < 1.3 * longest(x.b)); if (v) { v.b = join(v.b, f.b); left.delete(f); } } // three ways
   for (const f of left) {
     if (f.q.fill !== 'dark' || f.size > 2.2 * T) { rest.push(f); continue; }
     const tip = f.c.map((p) => { const o = f.c.filter((q) => q !== p); return { p, base: [(o[0][0] + o[1][0]) / 2, (o[0][1] + o[1][1]) / 2], v: Math.abs(dist(o[0], p) - dist(o[1], p)) + (dist(...o) > dist(o[0], p) * 1.45 ? 99 : 0), o }; }).sort((a, b) => a.v - b.v || dist(...a.o) - dist(...b.o))[0]; // equal sides meet at the tip
@@ -188,6 +202,24 @@ function smallParts(closed, texts, T) {
   return { arrows, dots, valves, bubbles, rest };
 }
 const dartOf = (c) => { const i = c.map((p, k) => { const o = c.filter((_, j) => j !== k); return { k, a: area(o) }; }).sort((a, b) => b.a - a.a)[0].k; return c.filter((_, k) => k !== i); }; // without the notch
+
+// The same for open strokes: arrowheads like a V, check valves like an N, butterfly valves between two bars.
+function openParts(open, dots, T) {
+  const gone = new Set(), arrows = [], valves = [], size = (q) => longest(boxOf(q.pts)), parallel = (a, b) => { const u = unit(...a), v = unit(...b); return Math.abs(u[0] * v[0] + u[1] * v[1]) > 0.985; };
+  for (const q of open) {
+    if (q.curved || size(q) > 3 * T) continue; const p = q.pts;
+    if (p.length === 3 && size(q) < 2.2 * T) { const [a, b, c] = p, u = unit(b, a), v = unit(b, c), cos = u[0] * v[0] + u[1] * v[1], L = dist(a, b); if (Math.abs(L - dist(c, b)) < 0.15 * L && cos > 0.05 && cos < 0.97) { const mid = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], d = unit(mid, b); if (open.some((o) => o !== q && size(o) > size(q) && onPath(o.pts, mid).d < 0.35 * T)) { gone.add(q); arrows.push({ tip: b, base: null, dir: d, size: size(q) }); } } }
+    if (p.length === 4 && parallel([p[0], p[1]], [p[2], p[3]]) && Math.abs(dist(p[0], p[1]) - dist(p[2], p[3])) < 0.15 * dist(p[0], p[1]) && dist(p[1], p[2]) > 1.1 * dist(p[0], p[1])) { const u = unit(p[0], p[1]), v = unit(p[2], p[3]); if (u[0] * v[0] + u[1] * v[1] > 0) { gone.add(q); valves.push({ p: centre(boxOf(p)), b: boxOf(p), name: 'Check valve' }); } }
+  }
+  const bars = open.filter((q) => !gone.has(q) && q.pts.length === 2 && size(q) > 0.6 * T && size(q) < 2.6 * T);
+  for (const a of bars) for (const b of bars) {
+    if (a === b || gone.has(a) || gone.has(b) || !parallel(a.pts, b.pts) || Math.abs(dist(...a.pts) - dist(...b.pts)) > 0.1 * dist(...a.pts)) continue;
+    const [p, q] = [centre(boxOf(a.pts)), centre(boxOf(b.pts))], g = dist(p, q), u = unit(p, q), v = unit(...a.pts), box = join(boxOf(a.pts), boxOf(b.pts)); if (g < 0.6 * T || g > 3 * T || Math.abs(u[0] * v[0] + u[1] * v[1]) > 0.05) continue;
+    const mid = open.filter((o) => o !== a && o !== b && holds(grow(box, 1), boxOf(o.pts)) && !parallel([o.pts[0], o.pts.at(-1)], [p, q])), dot = dots.filter((d) => has(box, d)); if (!mid.length) continue;
+    for (const o of [a, b, ...mid]) gone.add(o); for (const d of dot) dots.splice(dots.indexOf(d), 1); valves.push({ p: centre(box), b: box, name: 'Valve' });
+  }
+  return { open: open.filter((q) => !gone.has(q)), arrows, valves };
+}
 
 // --- 6. Machines ------------------------------------------------------------------------------
 function machines(shapes, T) {
@@ -210,21 +242,32 @@ export function readPlan(input) {
   const { shapes, texts: words, name, drawing } = withoutFrame(rectangles(once(strokes), T), texts, T);
   const solid = shapes.filter((q) => !q.dash), dashed = shapes.filter((q) => q.dash && !q.closed);
   const loops = weld(solid.filter((q) => !q.closed && q.stroke), 0.8), closed = [...solid.filter((q) => q.closed), ...loops.filter((q) => q.closed)];
-  let open = loops.filter((q) => !q.closed);
-  const small = smallParts(closed, words, T), arrows = [...small.arrows, ...sheet.arrows], valves = small.valves;
+  const small = smallParts(closed, words, T), { open: strokesLeft, arrows: vees, valves: more } = openParts(loops.filter((q) => !q.closed), small.dots, T);
+  let open = strokesLeft; const arrows = [...small.arrows, ...vees, ...sheet.arrows], valves = [...small.valves, ...more.filter((v) => !small.valves.some((o) => gapOf(o.b, v.b) < 1))];
+  // A tank without a lid is a U with both ends free.
+  const lonely = (p, me) => !open.some((q) => q !== me && onPath(q.pts, p).d < 0.5 * T) && !closed.some((q) => onPath(ring(q), p).d < 0.5 * T) && !arrows.some((a) => dist(a.tip, p) < 0.5 * T);
+  for (const q of open.slice()) {
+    const p = upright(q.pts, T), b = boxOf(p); if (p.length !== 4 || q.curved || b[2] - b[0] < 2 * T || b[3] - b[1] < 2 * T) continue;
+    if (Math.abs(p[0][1] - p[3][1]) > 0.5 * T || Math.abs(p[1][1] - p[2][1]) > 1 || p[1][1] < p[0][1] + T || Math.abs(p[0][0] - p[1][0]) > 1 || Math.abs(p[2][0] - p[3][0]) > 1 || !lonely(p[0], q) || !lonely(p[3], q)) continue;
+    if (!words.some((t) => t.kind === 'tag' && gapOf(textBox(t), b) < 2.5 * T)) continue;
+    open = open.filter((o) => o !== q); small.rest.push({ q: { ...q, pts: p, closed: true }, b, c: p, size: longest(b), round: false, lidless: true });
+  }
 
   // --- machines and what belongs to them ---
-  const chunky = small.rest.filter((f) => f.size >= 2 * T || (f.size >= 1.5 * T && f.round)), bits = small.rest.filter((f) => !chunky.includes(f));
+  const chunky = small.rest.filter((f) => f.size >= 2 * T || (f.size >= 1.5 * T && f.round)), bits = small.rest.filter((f) => !chunky.includes(f) && !valves.some((v) => holds(grow(v.b, 1), f.b))), motors = [];
   // What sits on a valve is its drive.
   for (const v of valves) {
-    const r = longest(v.b), sits = (b) => gapOf(b, v.b) < 1.2 * T && dist(centre(b), v.p) < 2.6 * r && longest(b) < 2.2 * r;
-    const head = [...small.rest].filter((f) => sits(f.b) && !words.some((t) => t.kind === 'tag' && has(f.b, [t.x, t.y]))), dome = open.filter((q) => q.curved && sits(boxOf(q.pts)));
+    const r = longest(v.b), sits = (b) => gapOf(b, v.b) < 1.2 * T && dist(centre(b), v.p) < 2.6 * r && dist(centre(b), v.p) > 0.35 * r && longest(b) < 2.2 * r, motor = (b) => words.find((t) => /^M$/.test(t.s) && has(b, [t.x, t.y]));
+    const head = [...small.rest].filter((f) => (sits(f.b) || (motor(f.b) && gapOf(f.b, v.b) < 2.5 * T)) && !words.some((t) => t.kind === 'tag' && has(f.b, [t.x, t.y]))), dome = open.filter((q) => q.curved && sits(boxOf(q.pts)));
+    for (const f of head) { const t = motor(f.b); if (t) t.used = true; }
     if (head.length || dome.length) v.control = true;
     v.b2 = [...head.map((f) => f.b), ...dome.map((q) => boxOf(q.pts))].reduce(join, v.b); v.head = [...head, ...dome];
     for (const f of head) { for (const l of [chunky, bits]) if (l.includes(f)) l.splice(l.indexOf(f), 1); } open = open.filter((q) => !dome.includes(q));
     const own = open.filter((q) => holds(grow(v.b2, 0.35 * T), boxOf(q.pts)) && longest(boxOf(q.pts)) < 1.6 * r && !along(q, v)); // stem and hand wheel
-    open = open.filter((q) => !own.includes(q));
+    const spring = open.filter((q) => q.pts.length > 3 && !q.curved && longest(boxOf(q.pts)) < 2.4 * r && [q.pts[0], q.pts.at(-1)].some((p) => has(grow(v.b, 0.4 * T), p)) && segs(q.pts).filter(([a, b]) => Math.abs(a[0] - b[0]) > 0.5 && Math.abs(a[1] - b[1]) > 0.5).length > 1);
+    open = open.filter((q) => !own.includes(q) && !spring.includes(q));
   }
+  for (const f of chunky.filter((x) => x.size < 5 * T)) { const t = words.find((w) => /^M$/.test(w.s) && has(f.b, [w.x, w.y])); if (t) { t.used = true; chunky.splice(chunky.indexOf(f), 1); motors.push(f); } } // the motor of an agitator
   function along(q, v) { const wide = v.b[2] - v.b[0] > v.b[3] - v.b[1], b = boxOf(q.pts); return wide ? Math.abs(centre(b)[1] - v.p[1]) < 1.5 && b[3] - b[1] < 1.5 : Math.abs(centre(b)[0] - v.p[0]) < 1.5 && b[2] - b[0] < 1.5; }
   let found = machines(chunky, T);
 
@@ -257,6 +300,11 @@ export function readPlan(input) {
   function onPathBoth(m, p, e) { return reach(m, p) < 1.5 && reach(m, e) < 1.5; }
   function others(q, p) { return open.some((o) => o !== q && onPath(o.pts, p).d < 1.5) || valves.some((v) => has(grow(v.b, 2), p)) || arrows.some((a) => dist(a.tip, p) < 2 || (a.base && dist(a.base, p) < 2)) || found.some((m) => reach(m, p) < 1.5 && !holds(grow(m.b, 1.7 * T), boxOf(q.pts))); }
   for (const m of found) { m.lines = open.filter((q) => inner(q, m)); open = open.filter((q) => !m.lines.includes(q)); }
+  for (const m of found) for (const q of open.concat(m.lines)) { // a jacket around a vessel, or a nozzle: lines may end there
+    if (q.pts.length < 3 || !m.lines.includes(q) && !(has(boxOf(q.pts), centre(m.b)) && longest(boxOf(q.pts)) < 1.5 * longest(m.b)) || ![q.pts[0], q.pts.at(-1)].every((p) => reach(m, p) < (m.lines.includes(q) ? 2 : 1.6 * T))) continue;
+    if (m.lines.includes(q) && holds(m.b, boxOf(q.pts))) continue;
+    const b = boxOf(q.pts); m.parts.push({ q: { ...q, closed: true }, b, c: [], size: longest(b), extra: true }); m.b = join(m.b, b); open = open.filter((x) => x !== q);
+  }
   for (const m of found) { // several strokes that hold together, like the fan on a cooling tower
     const close = (q) => longest(boxOf(q.pts)) < longest(m.b) && holds(grow(m.b, 2.2 * T), boxOf(q.pts)), tip = (q) => [q.pts[0], q.pts.at(-1)], meet = (a, b) => tip(a).some((p) => onPath(b.pts, p).d < 1.5) || tip(b).some((p) => onPath(a.pts, p).d < 1.5);
     for (const q of open.filter((x) => close(x) && tip(x).some((p) => reach(m, p) < 1.5))) {
@@ -268,23 +316,36 @@ export function readPlan(input) {
   // --- pipes ---
   const signals = []; // thin lines from an instrument to a pipe are no pipes
   open = open.filter((q) => { const hit = small.bubbles.find((b) => [q.pts[0], q.pts.at(-1)].some((p) => dist(p, b.p) < b.r + 0.4 * T)); if (hit) signals.push(q); return !hit; });
-  const pipes = pipesOf(open, { found, valves, arrows, bits, flags, dots: small.dots, T });
+  let pipes = pipesOf(open, { found, valves, arrows, bits, flags, dots: small.dots, T });
   if (!pipes.length) throw unclear('No lines between the machines were found in this plan.');
-  const ends = pipes.map((q) => [q.pts[0], q.pts.at(-1)].map((p, k) => {
+  pipes = meeting(pipes, found, arrows, T);
+  let ends = pipes.map((q) => [q.pts[0], q.pts.at(-1)].map((p, k) => {
     const m = found.map((x) => ({ x, d: has(x.b, p) ? Math.min(reach(x, p), 0.8 * T) : reach(x, p) })).sort((a, b) => a.d - b.d)[0], on = pipes.filter((o) => o !== q).map((o) => ({ o, ...onPath(o.pts, p) })).sort((a, b) => a.d - b.d)[0], flag = flags.find((f) => reach(f, p) < 0.8 * T);
     if (on && on.d < 0.35 * T && on.d < m.d && !(on.o.done?.has(q))) { (q.done ??= new Set()).add(on.o); return { on: on.o, p: on.p }; }
     if (m && m.d < 0.9 * T) return { m: m.x, p };
+    const n = q.pts.at(k ? -2 : 1), u = unit(n, p), ahead = [p[0] + u[0] * 2.2 * T, p[1] + u[1] * 2.2 * T], target = !flag && arrows.some((a) => dist(a.tip, p) < 0.5 * T && a.dir[0] * u[0] + a.dir[1] * u[1] > 0.9) && found.find((x) => outline(x).some((o) => segs(o).some((s) => crossing([p, ahead], s) !== null)));
+    if (target) return { m: target, p }; // the arrow stops shortly before it
     return { p, flag, k };
   }));
+
+  // Strokes that touch nothing are part of a legend or of a symbol that is not known here.
+  const loose = pipes.filter((q, i) => ends[i].every((e) => !e.m && !e.on) && !ends.flat().some((e) => e.on === q)); if (loose.length) { ends = ends.filter((_, i) => !loose.includes(pipes[i])); pipes = pipes.filter((q) => !loose.includes(q)); }
+  if (loose.some((q) => length(q.pts) > 3 * T)) doubt('Plant', `${loose.length} ${loose.length === 1 ? 'line touches nothing and was' : 'lines touch nothing and were'} left out.`);
+  for (const [i, q] of pipes.entries()) { // a stroke across the end of a line, both its ends are free: the line ends there
+    const on = ends.flat().filter((e) => e.on === q); if (on.length !== 1 || ends[i].some((e) => e.m || e.on) || length(q.pts) > 10 * T || arrows.some((a) => onPath(q.pts, a.tip).d < 0.5 * T)) continue;
+    delete on[0].on; q.dropped = true;
+  }
+  ends = ends.filter((_, i) => !pipes[i].dropped); pipes = pipes.filter((q) => !q.dropped);
+  if (!pipes.length) throw unclear('No lines between the machines were found in this plan.');
 
   // --- texts at pipes, names, open ends ---
   const labels = words.filter((t) => !t.used && (t.kind === 'size' || t.kind === 'tag')), near = [];
   for (const t of labels) pipes.forEach((q, i) => { for (const [a, b] of segs(q.pts)) { const s = onSeg([a, b], [t.x, t.y]), upright = Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1]), d = s.d - (upright === !!t.turned ? 0 : t.w / 2) ; if (s.d < 2.6 * T + (upright !== !!t.turned ? t.w / 2 : 0)) near.push({ t, i, d: Math.max(0, d) + (upright === !!t.turned ? 0 : 0.5 * T) }); } });
   for (const { t, i } of near.sort((a, b) => a.d - b.d)) { const q = pipes[i]; if (t.used || (t.kind === 'size' && q.dn) || ((t.kind === 'tag' || t.id) && q.id && t.kind !== 'size')) continue; if (t.kind === 'size') { q.dn = t.dn; if (t.id && !q.id) q.id = t.id; } else q.id = t.s; t.used = true; }
   const free = ends.flat().filter((e) => !e.on && !e.m), plain = words.filter((t) => !t.used && t.kind === 'text' && letters(t.s) > 2 && t.s.length < 45), claims = [];
-  for (const t of plain) { const b = textBox(t); for (const m of found) { const d = Math.min(gapOf(b, m.b), m.tagAt ? gapOf(b, textBox(m.tagAt)) + 0.3 * T : Infinity); if (d < 2.6 * T) claims.push({ t, m, d }); } for (const e of free) { const d = e.flag ? (has(e.flag.b, [t.x, t.y]) ? 0 : Infinity) : gapOf(b, [...e.p, ...e.p]); if (d < 3.5 * T) claims.push({ t, e, d }); } for (const v of valves) { const d = Math.min(gapOf(b, v.b2), v.tagAt ? gapOf(b, textBox(v.tagAt)) + 0.3 * T : Infinity); if (d < 1.6 * T) claims.push({ t, v, d: d + 0.3 * T }); } }
-  for (const { t, m, e, v } of claims.sort((a, b) => a.d - b.d)) { if (t.used) continue; const o = m || e || v; if (o.words && (!o.words.some((w) => Math.abs(w.y - t.y) < 2 * T && Math.abs(w.x - t.x) < 4 * T))) continue; (o.words ??= []).push(t); t.used = true; }
-  for (const o of [...found, ...free, ...valves]) if (o.words && !o.name) o.name = o.words.sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.s).join(' ').slice(0, 60);
+  for (const t of plain) { const b = textBox(t); const away = /^(to|from|zu[mr]?|vo[mn]|nach|ins?)\s/i.test(t.s), piped = pipes.some((q) => onPath(q.pts, [t.x, t.y]).d < 1.1 * T); for (const m of found) { if (away) break; const d = (piped && !has(m.b, [t.x, t.y]) ? T : 0) + Math.min(gapOf(b, m.b), m.tagAt ? gapOf(b, textBox(m.tagAt)) + 0.3 * T : Infinity); if (d < 2.6 * T) claims.push({ t, m, d }); } for (const e of free) { const d = e.flag ? (has(e.flag.b, [t.x, t.y]) ? 0 : Infinity) : gapOf(b, [...e.p, ...e.p]); if (d < 3.5 * T) claims.push({ t, e, d }); } for (const v of valves) { const d = Math.min(gapOf(b, v.b2), v.tagAt ? gapOf(b, textBox(v.tagAt)) + 0.3 * T : Infinity); if (d < 1.6 * T) claims.push({ t, v, d: d + 0.3 * T }); } }
+  for (const { t, m, e, v } of claims.sort((a, b) => a.d - b.d)) { if (t.used) continue; const o = m || e || v; if (o.words && (!o.words.some((w) => Math.abs(w.y - t.y) < 2 * T && Math.abs(w.x - t.x) < 4 * T))) continue; (o.words ??= []).push(t); t.used = true; const more = words.find((w) => !w.used && w.kind === 'text' && letters(w.s) > 2 && w.y > t.y && w.y - t.y < 1.7 * t.size && Math.abs(w.size - t.size) < 0.5 && (Math.abs(w.x - t.x) < 0.3 * T || Math.abs(w.x - w.w / 2 - t.x + t.w / 2) < 0.3 * T)); if (more && m) { o.words.push(more); more.used = true; } }
+  for (const o of [...found, ...free, ...valves]) if (o.words && (!o.name || (valves.includes(o) && !o.tagAt?.name))) o.name = o.words.sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.s).join(' ').slice(0, 60);
 
   // --- types ---
   const flow = pipes.map((q) => arrowOn(q, pipes, arrows, T)); // 1: as drawn, -1: against it, 0: nothing found
@@ -342,7 +403,7 @@ export function readPlan(input) {
       if (made && !valveTags.has(made)) tag = made; else { do auto++; while (valveTags.has(`CV-${auto}`)); tag = `CV-${auto}`; doubt(tag, 'This control valve has no tag. This one is made up.'); }
     }
     if (tag) valveTags.add(tag);
-    return { line: ids[i], x: p[0], y: p[1], kind: v.control ? 'control' : 'hand', ...(tag ? { tag, name: v.name || (v.control ? 'Control valve' : 'Valve') } : {}) };
+    return { line: ids[i], x: p[0], y: p[1], kind: v.control ? 'control' : 'hand', ...(tag ? { tag, name: (v.words ? v.name : null) || v.name || (v.control ? 'Control valve' : 'Valve') } : {}) };
   });
   for (const v of valves) if (!seated.some((s) => s.v === v) && !psv.includes(v) && v.tag) doubt('Plant', `${v.tag} does not sit on a line and was left out.`);
   const lone = found.filter((m) => !m.at.length); if (lone.length > found.length / 2) throw unclear('Most machines in this plan are not connected to a line.');
@@ -377,8 +438,8 @@ function pipesOf(open, { found, valves, arrows, bits, flags, dots, T }) {
   for (let more = true; more;) {
     more = false;
     outer: for (const a of list) for (const b of list) if (a !== b) for (const [pa, na] of [[a.pts[0], a.pts[1]], [a.pts.at(-1), a.pts.at(-2)]]) for (const [pb, nb] of [[b.pts[0], b.pts[1]], [b.pts.at(-1), b.pts.at(-2)]]) {
-      const g = dist(pa, pb); if (g < 0.5 || g > 1.8 * T || atMachine(pa) || atMachine(pb)) continue;
-      const u = unit(na, pa), v = unit(pa, pb), w = unit(pb, nb); if (u[0] * v[0] + u[1] * v[1] < 0.995 || v[0] * w[0] + v[1] * w[1] < 0.995 || !list.some((c) => c !== a && c !== b && segs(c.pts).some((s) => crossing([pa, pb], s) !== null))) continue;
+      const g = dist(pa, pb); if (g < 0.5 || g > 3.2 * T || atMachine(pa) || atMachine(pb)) continue;
+      const u = unit(na, pa), v = unit(pa, pb), w = unit(pb, nb); if (u[0] * v[0] + u[1] * v[1] < 0.995 || v[0] * w[0] + v[1] * w[1] < 0.995 || !list.some((c) => c !== a && c !== b && segs(c.pts).some((s) => { const t = crossing([pa, pb], s); return t !== null && t > 0.2 && t < 0.8; }))) continue;
       const A = pa === a.pts[0] ? a.pts.slice().reverse() : a.pts, B = pb === b.pts[0] ? b.pts : b.pts.slice().reverse(); list = list.filter((q) => q !== a && q !== b); list.push({ ...a, pts: [...A, ...B], w: Math.max(a.w, b.w) }); more = true; break outer;
     }
   }
@@ -393,6 +454,19 @@ function pipesOf(open, { found, valves, arrows, bits, flags, dots, T }) {
   for (const d of dots) { const on = list.filter((q) => onPath(q.pts, d).d < 0.3 * T && dist(q.pts[0], d) > 0.4 * T && dist(q.pts.at(-1), d) > 0.4 * T); for (const q of on.slice(1)) { const [a, b] = splitAt(q.pts, d); list = list.filter((x) => x !== q); list.push({ ...q, pts: a }, { ...q, pts: b }); } }
   list = list.filter((q) => !list.some((o) => o !== q && q.pts.every((p) => onPath(o.pts, p).d < 0.3) && (length(o.pts) > length(q.pts) + 0.5 || list.indexOf(o) < list.indexOf(q)))); // drawn on top of another one
   return list.map((q) => ({ ...q, pts: upright(q.pts, T) })).filter((q) => q.pts.length > 1 && length(q.pts) > 0.7 * T && ![q.pts].some((p) => p.length === 2 && dist(...p) < 1.2 * T && !solid.some((m) => reach(m, p[0]) < 1.5 || reach(m, p[1]) < 1.5)));
+}
+// Two machines on one straight line that share a branch, like two compressors before one tank:
+// the arrows on both sides of the branch disagree, or both machines are of one kind.
+function meeting(pipes, found, arrows, T) {
+  let list = pipes; const kind = (m) => /[A-Z]+/.exec(m.tag ?? '')?.[0], at = (p) => found.find((m) => reach(m, p) < 0.9 * T);
+  for (const q of pipes) {
+    const [a, b] = [at(q.pts[0]), at(q.pts.at(-1))]; if (!a || !b || a === b) continue;
+    const side = list.filter((o) => o !== q).flatMap((o) => [o.pts, o.pts.slice().reverse()].map((pts) => ({ o, pts, ...onPath(q.pts, pts[0]) }))).filter((x) => x.d < 0.35 * T); if (side.length !== 1) continue;
+    const [one, two] = splitAt(q.pts, side[0].p); if (length(one) < T || length(two) < T) continue;
+    const [f, g] = [one, two].map((pts) => arrowOn({ pts }, list.filter((o) => o !== q), arrows, T)); if (!(f * g < 0) && !(!f && !g && kind(a) && kind(a) === kind(b))) continue;
+    list = list.filter((o) => o !== q && o !== side[0].o); list.push({ ...side[0].o, w: Math.max(q.w, side[0].o.w), pts: upright([...one, ...side[0].pts.slice(1)], T) }, { ...q, pts: two.slice().reverse() });
+  }
+  return list;
 }
 const length = (p) => segs(p).reduce((s, [a, b]) => s + dist(a, b), 0);
 function splitAt(pts, p) { let best = null; segs(pts).forEach((s, i) => { const o = onSeg(s, p); if (!best || o.d < best.d) best = { ...o, i }; }); return [[...pts.slice(0, best.i + 1), best.p], [best.p, ...pts.slice(best.i + 1)]]; }

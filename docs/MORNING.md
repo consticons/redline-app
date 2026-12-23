@@ -25,9 +25,11 @@ Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen
 
 - Eigene Zeichnungen hochladen, anmelden und speichern. Korrekturen im Editor sind weg, sobald du den Tab schließt.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
+- Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.
 
 ## Nicht geprüft
 
+- Das Lesen mit der echten KI. Alles ist nur mit nachgemachten Antworten getestet. Wie gut, wie schnell und wie teuer es ist, zeigt erst der erste Versuch mit Schlüssel.
 - Geschwindigkeit und Aussehen auf einer echten Grafikkarte, andere Browser als Chromium, echte Telefone.
 
 ## Annahmen
@@ -43,3 +45,4 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 - Fällt ein Tank aus, steht die Anlage sofort. In echt reicht ein voller Tank noch eine Weile, und nicht jeder Tank ist unverzichtbar. Ist dir das so recht?
 - Eine Reservemaschine hilft im Modell der ganzen Gruppe. Mit einem dritten Kühler verkraftet die Anlage deshalb auch den Ausfall eines Kühlturms. Das ist großzügig gerechnet. Soll die Reserve nur zählen, wenn ihre Partnermaschine steht?
 - Ist das Einlesen mit fünf Sekunden richtig, oder soll es kürzer sein? Man kann es überspringen.
+- Willst du das automatische Lesen einschalten? Es kostet Geld pro Zeichnung, nach meiner Rechnung höchstens etwa 55 Cent, und die Bilder gehen an Anthropic, das sie 30 Tage aufbewahren darf. Für Zeichnungen echter Firmen ist das vorher zu klären.

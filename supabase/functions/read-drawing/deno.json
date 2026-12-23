@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@1.25.0",
+    "@cfworker/json-schema": "npm:@cfworker/json-schema@4.1.9"
+  }
+}

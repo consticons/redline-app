@@ -27,7 +27,7 @@ export async function readFile(file, { signal } = {}) {
   if (file.size > LARGEST) throw new FileError('This file is too large. Please use one with less than 40 MB.');
   const bytes = new Uint8Array(await file.arrayBuffer()), kind = kindOf(bytes); signal?.throwIfAborted();
   if (kind === 'cad') throw new FileError('CAD files cannot be read directly. Please save the drawing as a PDF or an SVG file.');
-  if (kind === 'picture') throw new FileError('Automatic reading of pictures and scans is not available yet. You can build the plant in the editor, on top of the picture.', { draw: true });
+  if (kind === 'picture') throw new FileError('Automatic reading of pictures and scans is not available yet. You can build the plant in the editor, on top of the picture.', { draw: true, scan: true });
   if (!kind) throw new FileError('This kind of file cannot be read. Please use a PDF, an SVG file or a JSON file from Redline.');
   if (kind !== 'pdf' && file.size > LARGEST_TEXT) throw new FileError('This file is too large. Please use one with less than 12 MB.');
   const name = (file.name || '').replace(/\.[^.]*$/, '').replace(/[_-]+/g, ' ').trim(), found = kind === 'pdf' ? await fromPdf(bytes, signal) : kind === 'svg' ? await fromSvg(new TextDecoder().decode(bytes)) : { ...fromJson(new TextDecoder().decode(bytes)), picture: null };
@@ -42,7 +42,7 @@ const SCAN = 'This file holds a photo or a scan of a drawing. Automatic reading 
 // picture(view) draws the part of the page that lies on the sheet.
 async function understand(raw, picture) {
   try {
-    if (isScan(raw)) throw Object.assign(new FileError(SCAN, { draw: true }), { scan: true });
+    if (isScan(raw)) throw new FileError(SCAN, { draw: true, scan: true });
     const { plant, uncertain, view } = readPlan(raw); return { ...repair(plant, uncertain), picture: await picture(view) };
   } catch (e) {
     if (e instanceof FileError && e.draw) e.picture = await picture(wholePage(raw.box)).catch(() => null);

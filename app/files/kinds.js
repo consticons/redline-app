@@ -4,11 +4,11 @@
 // Words in names, English and German. The first hit counts, so special ones come first.
 const WORDS = [
   ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
-  ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]|condenser|kondensator|reboiler|verdampfer|evaporator|boiler|kessel|\bchill(ing)? coil\b/i],
+  ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|boiler|kessel|\bchill(ing)? coil\b/i],
   ['pump', /pump/i], ['compressor', /compressor|verdichter|kompressor|blower|gebläse|\bfan\b|ventilator|turbo/i], ['centrifuge', /centrifug|zentrifug|decanter|dekanter/i],
-  ['racks', /server|\bracks?\b|data hall/i], ['demin', /water treatment|demin|reverse osmosis|\bRO\b|softener|enthärt|ion exchang|wasseraufbereit/i], ['dryer', /\bdr[iy]er|trockner|adsorber/i],
-  ['filter', /filter|strainer|\bsieb|screen/i], ['column', /column|kolonne|distill|destill|absorber|scrubber|wäscher|stripper|rectif/i], ['reactor', /reactor|reaktor|ferment|digester/i],
-  ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage/i],
+  ['racks', /server|\bracks?\b|data hall/i], ['demin', /water treatment|demin|reverse osmosis|(?<!\p{L})RO(?!\p{L})|softener|enthärt|ion exchang|wasseraufbereit/iu], ['dryer', /\bdr[iy]er|trockner|adsorber/i],
+  ['filter', /filter|strainer|\bsieb|screen|rechen/i], ['column', /column|kolonne|distill|destill|absorber|scrubber|wäscher|stripper|rectif/i], ['reactor', /reactor|reaktor|ferment|digester|faulturm|crystalli[sz]|kristallis/i],
+  ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage|gefäß|weiche|thicken|eindicker|clarifier|klär|sandfang|grit|trenner|header|sammler/i],
 ];
 // Tag letters. '?' behind a type: other things are written like this as well.
 const TAGS = {
@@ -17,20 +17,28 @@ const TAGS = {
 };
 
 function shapeOf(m) {
-  const w = m.b[2] - m.b[0], h = m.b[3] - m.b[1], main = m.parts.reduce((a, b) => (b.size > a.size ? b : a)), curved = main.q.curved;
+  const own = m.parts.filter((f) => !f.extra), box = own.map((f) => f.b).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]), w = box[2] - box[0], h = box[3] - box[1], main = own.reduce((a, b) => (b.size > a.size ? b : a)), curved = main.q.curved;
   return { w, h, ratio: h / w, round: !!main.round, curved, tall: h > 1.25 * w, flat: w > 1.35 * h, parts: m.parts.length };
 }
 
 // ins: how many lines lead in, as far as arrows say so. lines: how many there are.
+// Two lines across the ends of a long box: the tube sheets of a shell and tube exchanger.
+function sheets(m, { w, h }) {
+  if (Math.max(w, h) < 1.4 * Math.min(w, h)) return false; const k = w > h ? 0 : 1, long = Math.max(w, h), wide = Math.min(w, h), at = [];
+  for (const q of [...(m.lines || []), ...m.parts.map((f) => f.q).filter((x) => x.pts.length === 4)]) for (let i = 1; i < q.pts.length; i++) { const [a, b] = [q.pts[i - 1], q.pts[i]]; if (Math.abs(a[k] - b[k]) < 1 && Math.abs(a[1 - k] - b[1 - k]) > 0.8 * wide) at.push((a[k] - m.b[k]) / long); }
+  return at.some((v) => v > 0.04 && v < 0.3) && at.some((v) => v > 0.7 && v < 0.96);
+}
+
 export function guessType(m, { lines, ins }) {
-  const s = shapeOf(m), letters = /^[A-Z]+/.exec(m.tag ?? '')?.[0] ?? '', word = WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
+  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
-  const exchanger = () => (s.round || (s.flat && s.curved) ? 'stx' : 'hx');
+  const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';
-  if (word) type = word === 'hx' ? exchanger() : vessel(word);
+  if (word === 'hx' && s.tall && s.curved && !s.round && TAGS[letters] === 'tank') type = 'tank'; // "Pasteurizer feed tank" is no exchanger
+  else if (word) { type = word === 'hx' ? exchanger() : vessel(word); if (/boiler|kessel/i.test(m.name) && type !== 'tank' && word === 'hx') note = 'Redline has no boiler yet. It is treated as a heat exchanger.'; }
   else {
     let said = TAGS[letters]; const open = said?.endsWith('?'); if (open) said = said.slice(0, -1);
-    if (letters === 'C') said = s.ratio > 2.2 ? 'column' : s.round ? 'compressor' : null;
+    if (letters === 'C' || (letters === 'K' && s.ratio > 2.2 && !s.round)) said = s.ratio > 2.2 ? 'column' : s.round ? 'compressor' : null;
     if (letters === 'D') said = s.curved && !s.round ? 'tank' : 'dryer';
     if (letters === 'S') said = s.round ? 'centrifuge' : s.curved ? 'tank' : 'filter';
     if (said === 'tank' && s.ratio > 4.5) said = 'column';
@@ -42,6 +50,7 @@ export function guessType(m, { lines, ins }) {
     else if (['pump', 'compressor'].includes(type) && s.tall && s.curved && !s.round) note = `Is this a ${NAMES[type]}? It is drawn like a vessel.`;
     if (!type) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
   }
+  if (type === 'demin' && ins) type = 'filter'; // in Redline water treatment has no way in, it is where the water comes from
   // Some types have no way in or out, because they are the start or the end of the examples.
   if (type === 'transformer' && lines > 1) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
   return { type, note };

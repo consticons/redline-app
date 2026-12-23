@@ -1,10 +1,14 @@
 // One way in for every drawing: read(input) -> { graph, uncertain[], source }.
-// Examples bring a graph, everything else is a file: JSON, SVG and PDF are read
-// here in the browser. Pictures join with task 7.
+//   graph     an example brings its prepared result
+//   file      JSON, SVG or PDF, read here in the browser. Pictures and scans end in a
+//             FileError with scan: true, because reading them sends them away.
+//   picture   a picture that somebody agreed to send to the AI service
 import { readFile } from './files/index.js';
+import { readPicture } from './read-picture.js';
 
 export async function read(input, { signal } = {}) {
   if (input.graph) return { graph: await input.graph(), uncertain: [], source: 'example' };
   if (input.file) return { ...(await readFile(input.file, { signal })), source: 'file' };
+  if (input.picture) return { ...(await readPicture(input.picture, { signal })), label: 'Read from your picture by AI', source: 'ai' };
   throw new Error('This kind of drawing cannot be read yet.');
 }

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000"><style>.pipe{fill:none;stroke:#000;stroke-width:3}.eq{fill:#fff;stroke:#000;stroke-width:2}.eqn{fill:none;stroke:#000;stroke-width:1.5}.thin{fill:none;stroke:#000;stroke-width:1}.sig{fill:none;stroke:#000;stroke-width:1;stroke-dasharray:6 4}.fr{fill:none;stroke:#000;stroke-width:1}.t{font:18px Arial}.s{font:13px Arial}</style>
+<polyline class="pipe" points="70,500 175,500"/>
+<path class="pipe" d="M163,505 L175,500 L163,495"/>
+<text class="t" x="70" y="488" text-anchor="start">Feed</text>
+<circle class="eq" cx="200" cy="500" r="25"/><path class="eqn" d="M200,475 L225,500 L200,525"/>
+<text class="t" x="200" y="548" text-anchor="middle">P-300</text>
+<polyline class="pipe" points="225,500 320,500"/>
+<path class="pipe" d="M308,505 L320,500 L308,495"/>
+<text class="s" x="272" y="490" text-anchor="middle">DN 80</text>
+<circle class="eq" cx="350" cy="500" r="30"/><polyline class="eqn" points="320,500 334,500 342,482 358,518 366,500 380,500"/>
+<text class="t" x="312" y="462" text-anchor="middle">W-303</text>
+<polyline class="pipe" points="380,500 500,500"/>
+<path class="pipe" d="M488,505 L500,500 L488,495"/>
+<text class="s" x="440" y="490" text-anchor="middle">DN 80</text>
+<path class="eq" d="M500,250 A30,15 0 0 1 560,250 V750 A30,15 0 0 1 500,750 Z"/>
+<line class="eqn" x1="512" y1="320" x2="560" y2="320"/>
+<line class="eqn" x1="500" y1="365" x2="548" y2="365"/>
+<line class="eqn" x1="512" y1="410" x2="560" y2="410"/>
+<line class="eqn" x1="500" y1="455" x2="548" y2="455"/>
+<line class="eqn" x1="512" y1="500" x2="560" y2="500"/>
+<line class="eqn" x1="500" y1="545" x2="548" y2="545"/>
+<line class="eqn" x1="512" y1="590" x2="560" y2="590"/>
+<line class="eqn" x1="500" y1="635" x2="548" y2="635"/>
+<line class="eqn" x1="512" y1="680" x2="560" y2="680"/>
+<text class="t" x="490" y="300" text-anchor="end">K-301</text>
+<polyline class="pipe" points="530,235 530,60 730,60 730,100"/>
+<path class="pipe" d="M725,88 L730,100 L735,88"/>
+<text class="s" x="630" y="52" text-anchor="middle">DN 200</text>
+<circle cx="530" cy="160" r="5" fill="#000"/>
+<polyline class="pipe" points="530,160 330,160"/>
+<path class="pipe" d="M342,155 L330,160 L342,165"/>
+<path class="eq" d="M415.0,150 L415.0,170 L445.0,150 L445.0,170 Z"/>
+<path class="eqn" d="M430,160 V146 L423,143 L437,137 L423,131 L437,125 L430,122"/>
+<text class="s" x="430" y="192" text-anchor="middle">SV-301</text>
+<text class="s" x="320" y="165" text-anchor="end">zur Fackel</text>
+<path class="eq" d="M700,100 H820 V160 H700 Z M720,100 V160 M800,100 V160 M720,120 H800 M720,140 H800"/>
+<text class="t" x="650" y="135" text-anchor="middle">W-302</text>
+<polyline class="pipe" points="790,160 790,260"/>
+<path class="pipe" d="M785,248 L790,260 L795,248"/>
+<polyline class="pipe" points="960,145 820,145"/>
+<path class="pipe" d="M832,140 L820,145 L832,150"/>
+<polyline class="pipe" points="820,115 960,115"/>
+<path class="pipe" d="M948,120 L960,115 L948,110"/>
+<text class="s" x="970" y="150" text-anchor="start">Kühlwasser Vorlauf</text>
+<text class="s" x="970" y="119" text-anchor="start">Kühlwasser Rücklauf</text>
+<path class="eq" d="M740,260 H860 A15,25 0 0 1 860,310 H740 A15,25 0 0 1 740,260 Z"/>
+<text class="t" x="800" y="290" text-anchor="middle">B-301</text>
+<polyline class="pipe" points="800,310 800,430 875,430"/>
+<path class="pipe" d="M863,435 L875,430 L863,425"/>
+<polyline class="pipe" points="800,430 800,520 875,520"/>
+<path class="pipe" d="M863,525 L875,520 L863,515"/>
+<circle cx="800" cy="430" r="5" fill="#000"/>
+<circle class="eq" cx="900" cy="430" r="25"/><path class="eqn" d="M900,405 L925,430 L900,455"/>
+<circle class="eq" cx="900" cy="520" r="25"/><path class="eqn" d="M900,495 L925,520 L900,545"/>
+<text class="t" x="900" y="475" text-anchor="middle">P-301 A</text>
+<text class="t" x="900" y="565" text-anchor="middle">P-301 B</text>
+<polyline class="pipe" points="925,430 1050,430 1360,430"/>
+<path class="pipe" d="M1348,435 L1360,430 L1348,425"/>
+<polyline class="pipe" points="925,520 995,520 995,430"/>
+<circle cx="995" cy="430" r="5" fill="#000"/>
+<path class="eq" d="M945,420 V440 L971,420 V440"/><circle cx="945" cy="420" r="3" fill="#000"/>
+<path class="eq" d="M945,510 V530 L971,510 V530"/><circle cx="945" cy="510" r="3" fill="#000"/>
+<text class="t" x="1370" y="435" text-anchor="start">Destillat</text>
+<text class="s" x="1200" y="420" text-anchor="middle">DN 50</text>
+<circle cx="1050" cy="430" r="5" fill="#000"/>
+<polyline class="pipe" points="1050,430 1050,340 812,340"/>
+<path class="pipe" d="M812,340 A12,12 0 0 0 788,340"/>
+<polyline class="pipe" points="788,340 560,340"/>
+<path class="pipe" d="M572,335 L560,340 L572,345"/>
+<text class="s" x="1010" y="330" text-anchor="middle">Rücklauf</text>
+<path class="eq" d="M665.0,330 L665.0,350 L695.0,330 L695.0,350 Z"/>
+<path class="eq" d="M680,340 V325 M668,325 A12,12 0 0 1 692,325 Z"/>
+<text class="s" x="680" y="370" text-anchor="middle">FV-301</text>
+<circle class="eq" cx="620" cy="280" r="24"/>
+<text class="s" x="620" y="277" text-anchor="middle">TIC</text>
+<text class="s" x="620" y="291" text-anchor="middle">301</text>
+<polyline class="thin" points="560,280 596,280"/>
+<polyline class="sig" points="644,280 680,280 680,313"/>
+<circle class="eq" cx="930" cy="285" r="24"/>
+<text class="s" x="930" y="282" text-anchor="middle">LI</text>
+<text class="s" x="930" y="296" text-anchor="middle">302</text>
+<polyline class="thin" points="875,285 906,285"/>
+<polyline class="pipe" points="530,765 530,820"/>
+<circle cx="530" cy="820" r="5" fill="#000"/>
+<polyline class="pipe" points="530,820 665,820 665,720"/>
+<path class="pipe" d="M670,732 L665,720 L660,732"/>
+<polyline class="pipe" points="665,600 665,580 560,580"/>
+<path class="pipe" d="M572,575 L560,580 L572,585"/>
+<path class="eq" d="M640,600 H690 V720 H640 Z M640,618 H690 M640,702 H690 M657,618 V702 M673,618 V702"/>
+<text class="t" x="628" y="665" text-anchor="end">W-301</text>
+<polyline class="pipe" points="850,635 690,635"/>
+<path class="pipe" d="M702,630 L690,635 L702,640"/>
+<polyline class="pipe" points="690,685 850,685"/>
+<path class="pipe" d="M838,690 L850,685 L838,680"/>
+<text class="s" x="860" y="640" text-anchor="start">Dampf 4 bar</text>
+<text class="s" x="860" y="690" text-anchor="start">Kondensat</text>
+<polyline class="pipe" points="530,820 465,820"/>
+<path class="pipe" d="M477,815 L465,820 L477,825"/>
+<circle class="eq" cx="440" cy="820" r="25"/><path class="eqn" d="M440,795 L415,820 L440,845"/>
+<text class="t" x="440" y="868" text-anchor="middle">P-302</text>
+<polyline class="pipe" points="415,820 350,820 350,530"/>
+<path class="pipe" d="M355,542 L350,530 L345,542"/>
+<polyline class="pipe" points="350,470 350,400 130,400"/>
+<path class="pipe" d="M142,395 L130,400 L142,405"/>
+<text class="t" x="120" y="405" text-anchor="end">Sumpf</text>
+<rect class="fr" x="10" y="10" width="1580" height="980"/><rect class="fr" x="30" y="30" width="1540" height="940"/><path class="fr" d="M1170,970 V850 H1570 M1170,890 H1570 M1370,890 V970 M1170,930 H1570"/>
+<text class="t" x="1185" y="877" text-anchor="start">Rektifikation Ethanol/Wasser</text>
+<text class="s" x="1185" y="915" text-anchor="start">Gez.: K. Lehner</text>
+<text class="s" x="1385" y="915" text-anchor="start">Blatt 1/1</text>
+<text class="s" x="1185" y="955" text-anchor="start">Zeichn.-Nr. 4711-01</text>
+<text class="s" x="1385" y="955" text-anchor="start">Rev. B</text>
+<text class="t" x="1185" y="640" text-anchor="start">Legende</text>
+<path class="eq" d="M1190.0,660 L1190.0,680 L1220.0,660 L1220.0,680 Z"/>
+<text class="s" x="1235" y="675" text-anchor="start">Regelventil / Absperrventil</text>
+<path class="eq" d="M1192,700 V720 L1218,700 V720"/><circle cx="1192" cy="700" r="3" fill="#000"/>
+<text class="s" x="1235" y="715" text-anchor="start">Rückschlagklappe</text>
+<rect class="fr" x="1170" y="615" width="300" height="120"/>
+</svg>
