@@ -60,6 +60,7 @@ export async function route() {
   }
 }
 
+addEventListener('scroll', () => bar.classList.toggle('solid', scrollY > 4), { passive: true });
 async function begin() { // not at the top level: the part for Supabase loads code from this file and would wait for it forever
   const home = location.origin + location.pathname; // where the links in our emails lead: this page, in whatever folder it lives
   const arrived = await connect(home).catch((e) => { console.error(e); return undefined; }); // the app works without an account

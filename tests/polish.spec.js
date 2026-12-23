@@ -24,12 +24,20 @@ test('in a crowded plant the labels stay near their machines, and none covers an
 test('the flat drawing frames the failed machine and shades the ones that stopped', async ({ page }) => {
   await page.goto('/#/plant/skid'); await ready(page);
   await page.getByRole('button', { name: 'Stop the weakest point' }).click();
-  await expect(page.locator('.stops i')).toHaveCount(0); // only on the drawing
+  await expect(page.locator('.stops polygon')).toHaveCount(0); // only on the drawing
   await flat(page);
   await expect(page.locator('.stops .failed')).toHaveAttribute('data-t', 'P-701');
   await expect(page.locator('.stops [data-t="E-701"]')).toBeVisible();
+  // the frame stays around its machine when the drawing is turned
+  const frame = page.locator('.stops .failed'), before = await frame.getAttribute('points'), at = await page.locator('canvas.view').boundingBox();
+  await page.mouse.move(at.x + at.width * 0.3, at.y + at.height * 0.42); await page.mouse.down(); await page.mouse.move(at.x + at.width * 0.45, at.y + at.height * 0.42, { steps: 4 }); await page.mouse.up();
+  await expect.poll(() => frame.getAttribute('points')).not.toBe(before);
+  await page.waitForTimeout(2000);
+  const p = (await frame.getAttribute('points')).split(' ').map((q) => q.split(',').map(Number)), side = (i) => Math.hypot(p[i][0] - p[(i + 1) % 4][0], p[i][1] - p[(i + 1) % 4][1]);
+  expect(Math.abs(side(0) - side(1)) / side(0)).toBeLessThan(0.1); // a pump is a square, turned or not
+  expect(Math.abs(p[0][1] - p[1][1])).toBeGreaterThan(side(0) * 0.06); // and it did turn
   await page.getByRole('button', { name: /^Start .*again/ }).click();
-  await expect(page.locator('.stops i')).toHaveCount(0);
+  await expect(page.locator('.stops polygon')).toHaveCount(0);
 });
 
 test('a drawing at rest is not drawn again and again, and still reacts', async ({ page }) => {
@@ -63,4 +71,21 @@ test('the published folder: everything loads below /redline-app/, and the first 
     await expect(page.getByRole('heading', { name: 'Check the drawing' })).toBeVisible();
     expect(missing).toEqual([]); expect(asked.length).toBeGreaterThan(10);
   } finally { server.closeAllConnections(); server.close(); }
+});
+
+test('text never runs through the logo when a page is scrolled', async ({ page }) => {
+  await page.goto('/#/drawings'); await expect(page.locator('.upl')).toBeVisible();
+  const colour = () => page.locator('#bar').evaluate((n) => getComputedStyle(n).backgroundColor);
+  await page.evaluate(() => scrollTo(0, 300)); await expect.poll(colour).toBe('rgb(255, 255, 255)');
+  await page.evaluate(() => scrollTo(0, 0)); await expect.poll(colour).toBe('rgba(0, 0, 0, 0)');
+});
+
+test('the buttons of a failure keep their words whole in every window', async ({ page }) => {
+  await page.goto('/#/plant/skid'); await ready(page);
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click();
+  await page.getByRole('button', { name: 'Add a standby feed pump' }).click(); await expect(page.locator('.tag.ok')).toBeAttached();
+  for (const [width, height] of [[1440, 900], [1240, 800], [1024, 768], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator('.actions .btn').evaluateAll((all) => Math.max(...all.map((b) => b.offsetHeight))), { message: `${width} x ${height}` }).toBeLessThanOrEqual(56);
+  }
 });

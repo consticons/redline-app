@@ -13,9 +13,10 @@ import { TYPES } from '../src/scene/types.js';
 import { SHEET, toGround } from '../src/plants/index.js';
 import { low } from '../src/names.js';
 
+const svg = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
-const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 3, SMALL_LABELS = 7, LABELS = 8, FLAT_LABELS = 6, LABEL_FAR = 88, TOP = 220; // pixels that the header and the text take on a phone
+const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 3, SMALL_LABELS = 7, LABELS = 8, FLAT_LABELS = 6, LABEL_FAR = 88, FLAT_FAR = 44, TOP = 220; // pixels that the header and the text take on a phone
 
 const LOW = matchMedia('(max-width:960px) and (max-height:500px) and (min-aspect-ratio:9/10)'), LOW_PANEL = 300; // a phone held sideways: the panel stands on the right, as in app.css
 
@@ -33,7 +34,7 @@ export class PlantView {
       el('div', { class: 'lab-b' }, this.answer));
     this.node = el('div', { class: 'lab' },
       el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a machine to stop it, or use the list.' }),
-      this.marks = el('div', { class: 'stops' }),
+      this.marks = svg('svg', { class: 'stops', 'aria-hidden': 'true' }),
       el('div', { class: 'tags' }),
       el('div', { class: 'tools' }, el('p', { class: 'hint' }, 'Drag to turn'), tool('zo', 'Zoom out', 'M4 10H16'), tool('zi', 'Zoom in', 'M4 10H16M10 4V16'), tool('zr', 'Reset the view', 'M4.5 8A6 6 0 1 1 4 11.5M4 4V8.4H8.4'), fold, el('button', { class: 'fs wide', 'aria-pressed': 'false' }, 'Full view')),
       this.ui);
@@ -288,10 +289,11 @@ export class PlantView {
     const tags = [], few = c && this.few(), shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
     if (c) for (const [rank, t] of [...few].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
     if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', must: true, a: 1 });
+    for (const q of tags) if (q.tag === this.hover) q.must = true; // whoever points at a machine wants its label
     if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', must: true, a: 1 });
     for (let i = 1; i < X.length; i++) X[i].hi += ((st.b.els[i].tag === this.hover ? 1 : 0) - X[i].hi) * 0.2;
     if (this.flat > 0) st.showFix(this.fixed);
-    st.render(calm ? 0 : Math.min(dt, 0.05)); v.tags.far = st.s.morph > 0 ? LABEL_FAR : 0; v.tags.set(tags);
+    st.render(calm ? 0 : Math.min(dt, 0.05)); v.tags.far = st.s.morph > 0 ? LABEL_FAR : 0; v.tags.flatFar = FLAT_FAR; v.tags.view = [...Object.values(v.goal).map((n) => n.toFixed(1)), st.w, st.h].join(); v.tags.set(tags);
     this.drawMarks(c && st.s.morph === 0 ? Object.keys(c.eq).filter((t) => shown(t) && X[st.b.ids[t]].fail > 0.5) : []);
   }
   // On the flat drawing every machine that stands still gets a red shade, a failed one a dashed frame.
@@ -300,8 +302,9 @@ export class PlantView {
     const P = this.plant, old = new Map([...this.marks.children].map((n) => [n.dataset.t, n]));
     for (const t of list) {
       const e = P.by[t] || P.valves.find((v) => v.tag === t); if (!e?.p2) continue;
-      const { x, y, w, h } = this.viewer.tags.symbol(e), n = old.get(t) ?? el('i', { 'data-t': t }), m = this.down.has(t) ? 7 : 2; old.delete(t);
-      n.className = this.down.has(t) ? 'failed' : ''; n.style.cssText = `transform:translate(${(x - m).toFixed(1)}px,${(y - m).toFixed(1)}px);width:${(w + 2 * m).toFixed(1)}px;height:${(h + 2 * m).toFixed(1)}px`;
+      const [w, h] = TYPES[e.type]?.size2(e.o) ?? [42, 42], n = old.get(t) ?? svg('polygon', { 'data-t': t }), m = this.down.has(t) ? 12 : 4; old.delete(t);
+      n.setAttribute('class', this.down.has(t) ? 'failed' : 'stopped'); // four corners, because the drawing can be turned
+      n.setAttribute('points', [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const [x, z] = toGround([e.p2[0] + i * (w / 2 + m), e.p2[1] + j * (h / 2 + m)]), q = this.stage.project([x, 0.09, z]); return `${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join(' '));
       if (!n.parentNode) this.marks.append(n);
     }
     for (const n of old.values()) n.remove();
