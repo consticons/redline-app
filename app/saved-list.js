@@ -18,7 +18,7 @@ export function savedList(signal) {
   const row = (x) => {
     const name = x.title || 'Plant';
     if (asking === x.id) return el('li', { class: 'sure', role: 'group', 'aria-label': name }, el('p', {}, `Delete “${name}” for good?`),
-      quiet('Cancel', () => { asking = null; draw(); }), el('button', { class: 'btn', onclick: () => { asking = null; attempt(() => keeping(`“${name}” is not deleted yet.`, () => remove(x.id), signal), 'This plant could not be deleted. Try again.'); } }, 'Delete'));
+      quiet('Cancel', () => { asking = null; draw(); }), el('button', { class: 'btn', onclick: () => { asking = null; attempt(() => keeping(x.id, `“${name}” is not deleted yet.`, () => remove(x.id)), 'This plant could not be deleted. Try again.'); } }, 'Delete'));
     return el('li', {}, el('a', { href: x.saved ? plantLink(x.id) : checkLink(x.id) }, el('b', {}, name), el('span', {}, x.saved ? (x.open ? 'Changed, not saved again yet' : `Saved ${when(x.at)}`) : `Not saved yet, ${when(x.at)}`)),
       el('button', { class: 'mine-b', 'aria-label': `Delete ${name}`, onclick: () => { asking = x.id; draw(); } }, 'Delete'));
   };
@@ -35,7 +35,7 @@ export function savedList(signal) {
     box.replaceChildren(el('div', { class: 'mine-h' }, el('h2', { id: 'mine-h' }, 'Your plants'), el('p', {}, sorry ? '' : user ? (rows.length ? 'Saved in your account.' : 'Nothing saved yet. Open a plant and press “Save”.') : account ? ['In this browser. ', el('a', { href: '#/sign-in' }, 'Sign in'), ' to have them on every device.'] : 'In this browser.')),
       ...[problem, sorry].filter(Boolean).map((t) => el('p', { role: 'alert' }, t)), sorry ? quiet('Try again', () => draw()) : '',
       rows.length ? el('ul', {}, rows.map(row)) : '',
-      here.length && !sorry ? quiet(`Move ${here.length} ${here.length === 1 ? 'plant' : 'plants'} from this browser to your account`, () => attempt(() => keeping('Not every plant has moved to your account yet. The others stay in this browser.', moveToAccount, signal), 'Not everything could be moved. Try again.')) : '');
+      here.length && !sorry ? quiet(`Move ${here.length} ${here.length === 1 ? 'plant' : 'plants'} from this browser to your account`, () => attempt(() => keeping('all', 'Not every plant has moved to your account yet. The others stay in this browser.', moveToAccount), 'Not everything could be moved. Try again.')) : '');
     if (had) (box.querySelector('.sure button') ?? box.querySelector('a, button'))?.focus();
   }
   account?.watch(draw, signal); draw();
