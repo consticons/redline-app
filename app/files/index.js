@@ -1,7 +1,7 @@
 // Opens a file that somebody brings along. What it is, is decided by its content
 // and not by its name. Everything happens in the browser, nothing is sent.
 // readFile(file) -> { graph, uncertain, picture }, or a FileError.
-import { FileError } from './error.js';
+import { FileError, PageChoice } from './error.js';
 import { aim } from './goal.js';
 import { fromJson } from './json.js';
 import { repair } from './repair.js';
@@ -19,8 +19,9 @@ export function kindOf(bytes) {
   return null;
 }
 
+// page: which one of a PDF. Without it a PDF with several pages ends in a PageChoice.
 // signal: to stop early. Errors may carry a picture, to build the plant by hand on top of it.
-export async function readFile(file, { signal } = {}) {
+export async function readFile(file, { signal, page } = {}) {
   if (!file.size) throw new FileError('This file is empty.');
   if (file.size > LARGEST) throw new FileError('This file is too large. Please use one with less than 40 MB.');
   const bytes = new Uint8Array(await file.arrayBuffer()), kind = kindOf(bytes); signal?.throwIfAborted();
@@ -28,7 +29,7 @@ export async function readFile(file, { signal } = {}) {
   if (kind === 'picture') throw new FileError('Automatic reading of pictures and scans is not available yet. You can build the plant in the editor, on top of the picture.', { draw: true, scan: true });
   if (!kind) throw new FileError('This kind of file cannot be read. Please use a PDF, an SVG file or a JSON file from Redline.');
   if (kind !== 'pdf' && file.size > LARGEST_TEXT) throw new FileError('This file is too large. Please use one with less than 12 MB.');
-  const name = (file.name || '').replace(/(\.(drawio|vsdx?|dwg))?\.[^.]*$/i, '').replace(/[_-]+/g, ' ').trim(), found = kind === 'pdf' ? await fromPdf(bytes, signal) : kind === 'svg' ? await fromSvg(new TextDecoder().decode(bytes), signal) : { ...fromJson(new TextDecoder().decode(bytes)), picture: null };
+  const name = (file.name || '').replace(/(\.(drawio|vsdx?|dwg))?\.[^.]*$/i, '').replace(/[_-]+/g, ' ').trim(), found = kind === 'pdf' ? await fromPdf(bytes, signal, page) : kind === 'svg' ? await fromSvg(new TextDecoder().decode(bytes), signal) : { ...fromJson(new TextDecoder().decode(bytes)), picture: null };
   signal?.throwIfAborted();
   if (found.graph.name === 'My plant' && name) found.graph.name = name.slice(0, 80);
   return { ...aim(found), kind, label: `Read from ${NAMES[kind]}` };
@@ -64,18 +65,24 @@ async function fromSvg(text, signal) {
   }, signal);
 }
 
-async function fromPdf(bytes, signal) {
+const SMALL = 12, WIDE = 320; // pages with a small picture, and its width
+async function small(page) {
+  const { width, height } = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: Math.min(WIDE / width, WIDE / height) }), canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height;
+  await page.render({ canvas, viewport, background: '#fff', annotationMode: 0 }).promise; return new Promise((done) => canvas.toBlob(done, 'image/png'));
+}
+async function fromPdf(bytes, signal, number) {
   const [pdfjs, { default: worker }, { openPdf, readPdf }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url'), import('./pdf.js')]); // large, so only when it is needed
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
-  const { page, pages, close } = await openPdf(bytes, pdfjs, { verbosity: 0 });
+  const { page, pages, close, other } = await openPdf(bytes, pdfjs, { verbosity: 0, number });
   try {
     signal?.throwIfAborted();
+    if (pages > 1 && !number) { const pictures = []; for (let n = 1; n <= Math.min(pages, SMALL); n++) { pictures.push(await other(n).then(small).catch(() => null)); signal?.throwIfAborted(); } throw new PageChoice(pages, pictures); }
     const found = await understand({ raw: await readPdf(page, pdfjs) }, async (view) => {
       const canvas = document.createElement('canvas'), scale = 2560 / view[2]; canvas.width = 2560; canvas.height = 1440;
       await page.render({ canvas, viewport: page.getViewport({ scale, offsetX: -view[0] * scale, offsetY: -view[1] * scale }), background: '#fff', annotationMode: 0 }).promise;
       return new Promise((done) => canvas.toBlob(done, 'image/png'));
     }, signal);
-    if (pages > 1) found.uncertain.push({ where: 'Plant', text: `This PDF has ${pages} pages. Only the first one was read.` });
+    if (pages > 1) found.uncertain.push({ where: 'Plant', text: `This PDF has ${pages} pages. Only page ${number} was read.` });
     return found;
   } finally { close(); }
 }

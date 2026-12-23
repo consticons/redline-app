@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1900" height="1050" viewBox="0 0 1900 1050"><style>.p{fill:none;stroke:#111;stroke-width:2}.e{fill:none;stroke:#111;stroke-width:1}.f{fill:#fff}text{font-family:Arial;fill:#111}</style><defs>
+<symbol id="pump" overflow="visible"><g class="e"><circle cx="0" cy="0" r="20"/><polyline points="-10,-17.3 20,0 -10,17.3"/></g></symbol>
+<symbol id="comp" overflow="visible"><g class="e"><circle cx="0" cy="0" r="24"/><polyline points="-14,-19.5 21,-11"/><polyline points="-14,19.5 21,11"/></g></symbol>
+<symbol id="valve" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/></g></symbol>
+<symbol id="cv" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/><polyline points="0,0 0,-16"/><path d="M-9 -16A9 9 0 0 1 9 -16Z" style="fill:#fff"/></g></symbol>
+<symbol id="check" overflow="visible"><g class="e"><polyline points="-8,-6 -8,6"/><polygon points="-8,-6 8,0 -8,6" style="fill:#fff"/><polyline points="8,-6 8,6"/></g></symbol>
+</defs><g transform="translate(10 5) scale(1)"><g transform="translate(-10 -5)">
+<text transform="translate(950 40) rotate(0)" font-size="16" text-anchor="middle">PHYSICAL REFINING OF PALM OIL</text>
+<g class="e" transform="matrix(1 0 0 1 30 250)"><polygon points="0,-11 128,-11 140,0 128,11 0,11"/></g>
+<text transform="translate(95.0 254) rotate(0)" font-size="8" text-anchor="middle">Crude oil from D-201</text>
+<g class="e" transform="matrix(1 0 0 1 260 200)"><path d="M0 16.2A45.0 16.2 0 0 1 90 16.2V123.8A45.0 16.2 0 0 1 0 123.8Z"/></g>
+<text transform="translate(305 265) rotate(0)" font-size="11" text-anchor="middle">T-1</text>
+<text transform="translate(305 277) rotate(0)" font-size="8" text-anchor="middle">Crude oil tank</text>
+<path class="p" d="M170,250L260,250" style="stroke-width:2"/>
+<path transform="translate(260 250) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(215.0 244.0) rotate(0)" font-size="8" text-anchor="middle">DN 80</text>
+<path class="p" d="M350,310L430,310" style="stroke-width:2"/>
+<path transform="translate(430 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(390.0 304.0) rotate(0)" font-size="8" text-anchor="middle">DN 80</text>
+<use xlink:href="#pump" transform="translate(450,310) rotate(0) scale(1,1)"/>
+<text transform="translate(450 348) rotate(0)" font-size="11" text-anchor="middle">P-1</text>
+<text transform="translate(450 360) rotate(0)" font-size="8" text-anchor="middle">Crude oil pump</text>
+<path class="p" d="M470,310L580,310" style="stroke-width:2"/>
+<path transform="translate(580 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(525.0 304.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<g class="e" transform="matrix(1 0 0 1 580 270)"><polygon points="0,0 110,0 110,80 0,80"/><polyline points="0,80 110,0"/></g>
+<text transform="translate(730 380) rotate(0)" font-size="11" text-anchor="middle">E-1</text>
+<text transform="translate(730 392) rotate(0)" font-size="8" text-anchor="middle">Oil/oil exchanger</text>
+<path class="p" d="M690,310L840,310" style="stroke-width:2"/>
+<path transform="translate(840 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(765.0 304.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<g class="e" transform="matrix(1 0 0 1 882 310)"><circle cx="0" cy="0" r="42"/><polyline points="-30,30 -12,-12 12,12 30,-30"/></g>
+<text transform="translate(945 360) rotate(0)" font-size="11" text-anchor="middle">E-2</text>
+<text transform="translate(945 372) rotate(0)" font-size="8" text-anchor="middle">Final heater</text>
+<path class="p" d="M882,170L882,268" style="stroke-width:2"/>
+<path transform="translate(882 268) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(906.0 219.0) rotate(0)" font-size="8" text-anchor="middle">DN 40</text>
+<use xlink:href="#cv" transform="translate(882,215) rotate(90) scale(1,1)"/>
+<text transform="translate(912 240) rotate(0)" font-size="8" text-anchor="start">TV-2</text>
+<text transform="translate(882 158) rotate(0)" font-size="9" text-anchor="middle">LP steam</text>
+<path class="p" d="M882,352L882,430" style="stroke-width:2"/>
+<path transform="translate(882 430) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(906.0 391.0) rotate(0)" font-size="8" text-anchor="middle">DN 25</text>
+<text transform="translate(882 446) rotate(0)" font-size="9" text-anchor="middle">Condensate</text>
+<g class="e" transform="matrix(1 0 0 1 1000 240)"><circle cx="0" cy="0" r="13"/></g>
+<text transform="translate(1000 239) rotate(0)" font-size="7" text-anchor="middle">TIC</text>
+<text transform="translate(1000 248) rotate(0)" font-size="6" text-anchor="middle">2</text>
+<path class="p" d="M1000,253L1000,310" style="stroke-width:0.6;stroke-dasharray:5 3"/>
+<path class="p" d="M987,240L960,240L960,215L898,215" style="stroke-width:0.6;stroke-dasharray:5 3"/>
+<path class="p" d="M924,310L1080,310" style="stroke-width:2"/>
+<path transform="translate(1080 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1040 304) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<g class="e" transform="matrix(1 0 0 1 1080 230)"><path d="M0 18A55.0 18 0 0 1 110 18V132A55.0 18 0 0 1 0 132Z"/></g>
+<text transform="translate(1135 300) rotate(0)" font-size="11" text-anchor="middle">R-1</text>
+<text transform="translate(1135 312) rotate(0)" font-size="8" text-anchor="middle">Bleaching reactor</text>
+<path class="p" d="M1135,140L1135,230" style="stroke-width:2"/>
+<path transform="translate(1135 230) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1159.0 185.0) rotate(0)" font-size="8" text-anchor="middle">DN 50</text>
+<text transform="translate(1135 130) rotate(0)" font-size="9" text-anchor="middle">Bleaching earth</text>
+<path class="p" d="M1190,340L1290,340" style="stroke-width:2"/>
+<path transform="translate(1290 340) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1240.0 334.0) rotate(0)" font-size="8" text-anchor="middle">DN 80</text>
+<use xlink:href="#pump" transform="translate(1310,340) rotate(0) scale(1,1)"/>
+<text transform="translate(1310 378) rotate(0)" font-size="11" text-anchor="middle">P-2</text>
+<text transform="translate(1310 390) rotate(0)" font-size="8" text-anchor="middle">Slurry pump</text>
+<path class="p" d="M1330,340L1440,340" style="stroke-width:2"/>
+<path transform="translate(1440 340) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1385.0 334.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<g class="e" transform="matrix(1 0 0 1 1440 300)"><polygon points="0,0 80,0 80,80 0,80"/></g>
+<text transform="translate(1480 338) rotate(0)" font-size="11" text-anchor="middle">F-1</text>
+<text transform="translate(1480 350) rotate(0)" font-size="8" text-anchor="middle">Leaf filter</text>
+<g class="e" transform="matrix(1 0 0 1 1660 220)"><path d="M0 14.399999999999999A40.0 14.399999999999999 0 0 1 80 14.399999999999999V345.6A40.0 14.399999999999999 0 0 1 0 345.6Z"/></g>
+<text transform="translate(1700 400) rotate(0)" font-size="11" text-anchor="middle">C-1</text>
+<text transform="translate(1700 412) rotate(0)" font-size="8" text-anchor="middle">Deodoriser column</text>
+<path class="p" d="M1520,340L1660,340" style="stroke-width:2"/>
+<path transform="translate(1660 340) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1590.0 334.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<path class="p" d="M1700,220L1700,120" style="stroke-width:2"/>
+<path transform="translate(1700 120) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1724.0 170.0) rotate(0)" font-size="8" text-anchor="middle">DN 200</text>
+<text transform="translate(1700 110) rotate(0)" font-size="9" text-anchor="middle">To vacuum system</text>
+<path class="p" d="M1850,540L1740,540" style="stroke-width:2"/>
+<path transform="translate(1740 540) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1795.0 534.0) rotate(0)" font-size="8" text-anchor="middle">DN 40</text>
+<text transform="translate(1850 526) rotate(0)" font-size="9" text-anchor="end">Stripping steam</text>
+<path class="p" d="M1700,580L1700,720L1420,720" style="stroke-width:2"/>
+<path transform="translate(1420 720) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1560.0 714.0) rotate(0)" font-size="8" text-anchor="middle">DN 80</text>
+<use xlink:href="#pump" transform="translate(1400,720) rotate(0) scale(-1,1)"/>
+<text transform="translate(1400 758) rotate(0)" font-size="11" text-anchor="middle">P-3</text>
+<text transform="translate(1400 770) rotate(0)" font-size="8" text-anchor="middle">Deodorised oil pump</text>
+<path class="p" d="M1380,720L635,720L635,350" style="stroke-width:2"/>
+<path transform="translate(635 350) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1150 714) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<path class="p" d="M635,270L635,190L530,190L530,860" style="stroke-width:2"/>
+<path transform="translate(530 860) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(560 600) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<g class="e" transform="matrix(1 0 0 1 475 860)"><polygon points="0,0 110,0 110,70 0,70"/></g>
+<text transform="translate(530 890) rotate(0)" font-size="11" text-anchor="middle">E-3</text>
+<text transform="translate(530 904) rotate(0)" font-size="8" text-anchor="middle">Product cooler</text>
+<path class="p" d="M720,880L585,880" style="stroke-width:2"/>
+<path transform="translate(585 880) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(652.5 874.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<text transform="translate(728 884) rotate(0)" font-size="9" text-anchor="start">Cooling water supply</text>
+<path class="p" d="M585,915L720,915" style="stroke-width:2"/>
+<path transform="translate(720 915) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(652.5 909.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<text transform="translate(728 919) rotate(0)" font-size="9" text-anchor="start">Cooling water return</text>
+<path class="p" d="M475,895L320,895" style="stroke-width:2"/>
+<path transform="translate(320 895) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(397.5 889.0) rotate(0)" font-size="8" text-anchor="middle">DN 65</text>
+<g class="e" transform="matrix(1 0 0 1 230 820)"><path d="M0 16.2A45.0 16.2 0 0 1 90 16.2V133.8A45.0 16.2 0 0 1 0 133.8Z"/></g>
+<text transform="translate(275 890) rotate(0)" font-size="11" text-anchor="middle">T-2</text>
+<text transform="translate(275 902) rotate(0)" font-size="8" text-anchor="middle">Refined oil tank</text>
+<path class="p" d="M230,900L180,900" style="stroke-width:2"/>
+<path transform="translate(180 900) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(205.0 894.0) rotate(0)" font-size="8" text-anchor="middle">DN 80</text>
+<g class="e" transform="matrix(1 0 0 1 40 900)"><polygon points="0,-11 128,-11 140,0 128,11 0,11"/></g>
+<text transform="translate(105.0 904) rotate(0)" font-size="8" text-anchor="middle">To filling D-305</text></g></g></svg>

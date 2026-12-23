@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1700" height="950" viewBox="0 0 1700 950"><style>.p{fill:none;stroke:#111;stroke-width:2.4}.e{fill:none;stroke:#111;stroke-width:1.2}.f{fill:#fff}text{font-family:Arial;fill:#111}</style><defs>
+<symbol id="pump" overflow="visible"><g class="e"><circle cx="0" cy="0" r="20"/><polyline points="-10,-17.3 20,0 -10,17.3"/></g></symbol>
+<symbol id="comp" overflow="visible"><g class="e"><circle cx="0" cy="0" r="24"/><polyline points="-14,-19.5 21,-11"/><polyline points="-14,19.5 21,11"/></g></symbol>
+<symbol id="valve" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/></g></symbol>
+<symbol id="cv" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/><polyline points="0,0 0,-16"/><path d="M-9 -16A9 9 0 0 1 9 -16Z" style="fill:#fff"/></g></symbol>
+<symbol id="check" overflow="visible"><g class="e"><polyline points="-8,-6 -8,6"/><polygon points="-8,-6 8,0 -8,6" style="fill:#fff"/><polyline points="8,-6 8,6"/></g></symbol>
+</defs><g transform="translate(10 5) scale(1)"><g transform="translate(-10 -5)">
+<text transform="translate(850 40) rotate(0)" font-size="16" text-anchor="middle">INDOOR POOL WATER TREATMENT</text>
+<g class="e" transform="matrix(1 0 0 1 150 250)"><path d="M0 18A55.0 18 0 0 1 110 18V152A55.0 18 0 0 1 0 152Z"/></g>
+<text transform="translate(205 330) rotate(0)" font-size="11" text-anchor="middle">T-1</text>
+<text transform="translate(205 342) rotate(0)" font-size="8" text-anchor="middle">Balance tank</text>
+<path class="p" d="M40,300L150,300" style="stroke-width:2.4"/>
+<path transform="translate(150 300) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(95.0 294.0) rotate(0)" font-size="8" text-anchor="middle">6&quot;</text>
+<text transform="translate(40 284) rotate(0)" font-size="9" text-anchor="start">Pool overflow</text>
+<path class="p" d="M205,140L205,250" style="stroke-width:2.4"/>
+<path transform="translate(205 250) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(229.0 195.0) rotate(0)" font-size="8" text-anchor="middle">2&quot;</text>
+<use xlink:href="#valve" transform="translate(205,190) rotate(90) scale(1,1)"/>
+<text transform="translate(205 130) rotate(0)" font-size="9" text-anchor="middle">Fresh water</text>
+<path class="p" d="M260,380L400,380" style="stroke-width:2.4"/>
+<path transform="translate(400 380) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(330.0 374.0) rotate(0)" font-size="8" text-anchor="middle">6&quot;</text>
+<use xlink:href="#pump" transform="translate(420,380) rotate(0) scale(1,1)"/>
+<text transform="translate(420 418) rotate(0)" font-size="11" text-anchor="middle">P-1A</text>
+<text transform="translate(420 430) rotate(0)" font-size="8" text-anchor="middle">Circulation pump</text>
+<circle cx="310" cy="380" r="3" fill="#111"/>
+<path class="p" d="M310,380L310,560L400,560" style="stroke-width:2.4"/>
+<path transform="translate(400 560) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(334.0 470.0) rotate(0)" font-size="8" text-anchor="middle">6&quot;</text>
+<use xlink:href="#pump" transform="translate(420,560) rotate(0) scale(1,1)"/>
+<text transform="translate(420 598) rotate(0)" font-size="11" text-anchor="middle">P-1B</text>
+<text transform="translate(420 610) rotate(0)" font-size="8" text-anchor="middle">Circulation pump</text>
+<path class="p" d="M440,380L720,380" style="stroke-width:2.4"/>
+<path transform="translate(720 380) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(680 374) rotate(0)" font-size="8" text-anchor="middle">4&quot;</text>
+<use xlink:href="#check" transform="translate(480,380) rotate(0) scale(1,1)"/>
+<use xlink:href="#valve" transform="translate(520,380) rotate(0) scale(1,1)"/>
+<path class="p" d="M440,560L570,560L570,380" style="stroke-width:2.4"/>
+<path transform="translate(570 380) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(594.0 470.0) rotate(0)" font-size="8" text-anchor="middle">4&quot;</text>
+<use xlink:href="#check" transform="translate(480,560) rotate(0) scale(1,1)"/>
+<use xlink:href="#valve" transform="translate(520,560) rotate(0) scale(1,1)"/>
+<circle cx="570" cy="380" r="3" fill="#111"/>
+<g class="e" transform="matrix(1 0 0 1 720 300)"><path d="M0 14.399999999999999A40.0 14.399999999999999 0 0 1 80 14.399999999999999V125.6A40.0 14.399999999999999 0 0 1 0 125.6Z"/></g>
+<text transform="translate(760 365) rotate(0)" font-size="11" text-anchor="middle">F-1</text>
+<text transform="translate(760 377) rotate(0)" font-size="8" text-anchor="middle">Sand filter</text>
+<g class="e" transform="matrix(1 0 0 1 720 560)"><path d="M0 14.399999999999999A40.0 14.399999999999999 0 0 1 80 14.399999999999999V125.6A40.0 14.399999999999999 0 0 1 0 125.6Z"/></g>
+<text transform="translate(760 625) rotate(0)" font-size="11" text-anchor="middle">F-2</text>
+<text transform="translate(760 637) rotate(0)" font-size="8" text-anchor="middle">Sand filter</text>
+<circle cx="640" cy="380" r="3" fill="#111"/>
+<path class="p" d="M640,380L640,630L720,630" style="stroke-width:2.4"/>
+<path transform="translate(720 630) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(664.0 505.0) rotate(0)" font-size="8" text-anchor="middle">4&quot;</text>
+<path class="p" d="M800,400L1050,400" style="stroke-width:2.4"/>
+<path transform="translate(1050 400) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(990 394) rotate(0)" font-size="8" text-anchor="middle">4&quot;</text>
+<path class="p" d="M800,630L900,630L900,400" style="stroke-width:2.4"/>
+<path transform="translate(900 400) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(924.0 515.0) rotate(0)" font-size="8" text-anchor="middle">4&quot;</text>
+<circle cx="900" cy="400" r="3" fill="#111"/>
+<g class="e" transform="matrix(1 0 0 1 1050 360)"><polygon points="0,0 110,0 110,80 0,80"/><polyline points="0,80 110,0"/></g>
+<text transform="translate(1200 470) rotate(0)" font-size="11" text-anchor="middle">E-1</text>
+<text transform="translate(1200 482) rotate(0)" font-size="8" text-anchor="middle">Pool water heater</text>
+<path class="p" d="M1105,220L1105,360" style="stroke-width:2.4"/>
+<path transform="translate(1105 360) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1129.0 290.0) rotate(0)" font-size="8" text-anchor="middle">2&quot;</text>
+<use xlink:href="#cv" transform="translate(1105,290) rotate(90) scale(1,1)"/>
+<text transform="translate(1140 320) rotate(0)" font-size="8" text-anchor="start">TV-1</text>
+<text transform="translate(1105 208) rotate(0)" font-size="9" text-anchor="middle">Hot water supply</text>
+<path class="p" d="M1105,440L1105,560" style="stroke-width:2.4"/>
+<path transform="translate(1105 560) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1129.0 500.0) rotate(0)" font-size="8" text-anchor="middle">2&quot;</text>
+<text transform="translate(1105 576) rotate(0)" font-size="9" text-anchor="middle">Hot water return</text>
+<path class="p" d="M1160,400L1560,400" style="stroke-width:2.4"/>
+<path transform="translate(1560 400) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1330 394) rotate(0)" font-size="8" text-anchor="middle">4&quot;</text>
+<text transform="translate(1568 404) rotate(0)" font-size="9" text-anchor="start">To pool</text>
+<g class="e" transform="matrix(1 0 0 1 1230 680)"><path d="M0 12.6A35.0 12.6 0 0 1 70 12.6V97.4A35.0 12.6 0 0 1 0 97.4Z"/></g>
+<text transform="translate(1265 735) rotate(0)" font-size="11" text-anchor="middle">T-2</text>
+<text transform="translate(1265 747) rotate(0)" font-size="8" text-anchor="middle">Chlorine tank</text>
+<path class="p" d="M1300,740L1400,740" style="stroke-width:2.4"/>
+<path transform="translate(1400 740) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1350.0 734.0) rotate(0)" font-size="8" text-anchor="middle">1&quot;</text>
+<use xlink:href="#pump" transform="translate(1420,740) rotate(0) scale(1,1)"/>
+<text transform="translate(1420 778) rotate(0)" font-size="11" text-anchor="middle">P-2</text>
+<text transform="translate(1420 790) rotate(0)" font-size="8" text-anchor="middle">Dosing pump</text>
+<path class="p" d="M1440,740L1490,740L1490,400" style="stroke-width:2.4"/>
+<path transform="translate(1490 400) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1514.0 570.0) rotate(0)" font-size="8" text-anchor="middle">1&quot;</text>
+<circle cx="1490" cy="400" r="3" fill="#111"/>
+<use xlink:href="#comp" transform="translate(600,190) rotate(0) scale(1,1)"/>
+<text transform="translate(600 232) rotate(0)" font-size="11" text-anchor="middle">K-1</text>
+<text transform="translate(600 244) rotate(0)" font-size="8" text-anchor="middle">Backwash blower</text>
+<path class="p" d="M624,190L760,190L760,300" style="stroke-width:2.4"/>
+<path transform="translate(760 300) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(692.0 184.0) rotate(0)" font-size="8" text-anchor="middle">2&quot;</text>
+<path class="p" d="M480,190L576,190" style="stroke-width:2.4"/>
+<path transform="translate(576 190) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(528.0 184.0) rotate(0)" font-size="8" text-anchor="middle">3&quot;</text>
+<text transform="translate(472 194) rotate(0)" font-size="9" text-anchor="end">Air</text></g></g></svg>

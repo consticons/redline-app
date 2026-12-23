@@ -40,16 +40,24 @@ export function upload(screen) {
     } catch (e) {
       if (signal.aborted) return;
       if (before.length) { screen.classList.remove('up-reading'); screen.replaceChildren(...before); before = []; }
+      if (e.name === 'PageChoice') return choosePage(input.file, e);
       const known = ['FileError', 'ReadError'].includes(e.name); if (!known) console.error(e);
       let { picture, scan } = e; if (input.picture) picture = input.picture; // reading it did not work, the picture is still good
       if (scan && !picture) try { picture = await toSheet(input.file); } catch (why) { if (signal.aborted) return; return fail(why.name === 'ReadError' ? why.message : 'This picture could not be opened. Please try another one.', {}); }
       const service = scan && (await canReadPictures()); if (signal.aborted) return;
-      if (service) askFirst(picture); else fail(known ? e.message : 'This file could not be read. Please try another one.', { draw: e.draw || !!input.picture, picture });
+      if (service) askFirst(picture); else fail(known ? e.message : 'This file could not be read. Please try another one.', { draw: e.draw || !!input.picture, picture, again: input.page && input.file });
     } finally { if (url) URL.revokeObjectURL(url); button.disabled = false; if (quit === mine) quit = null; }
   }
-  function fail(text, { draw, picture }) {
-    const box = el('div', { class: 'up-error', role: 'alert' }, el('p', {}, text), draw ? el('button', { class: 'btn ghost', onclick: () => byHand(picture) }, 'Build it in the editor') : null);
+  function fail(text, { draw, picture, again }) {
+    const box = el('div', { class: 'up-error', role: 'alert' }, el('p', {}, text), draw ? el('button', { class: 'btn ghost', onclick: () => byHand(picture) }, 'Build it in the editor') : null, again ? el('button', { class: 'btn ghost', onclick: () => start({ file: again }, 'Reading the file') }, 'Choose another page') : null);
     said.replaceChildren(box);
+  }
+  function choosePage(file, { message, pages, pictures }) {
+    const go = (page) => start({ file, page }, `Reading page ${page}`), rest = pages > pictures.length;
+    const field = rest ? el('input', { class: 'up-number', type: 'number', min: 1, max: pages, inputmode: 'numeric', 'aria-label': 'Page number', placeholder: `1 to ${pages}` }) : null;
+    const list = pictures.map((blob, i) => { const url = blob && URL.createObjectURL(blob), done = () => URL.revokeObjectURL(url); return el('button', { class: 'up-page', onclick: () => go(i + 1) }, url ? el('img', { src: url, alt: '', onload: done, onerror: done }) : null, `Page ${i + 1}`); });
+    said.replaceChildren(el('div', { class: 'up-ask', role: 'group', 'aria-label': 'Choose a page' }, el('p', { role: 'status' }, message), el('div', { class: 'up-pages' }, ...list),
+      rest ? el('form', { class: 'up-other', onsubmit: (e) => { e.preventDefault(); const n = Number(field.value); if (Number.isInteger(n) && n >= 1 && n <= pages) go(n); else field.focus(); } }, el('span', {}, 'Another page'), field, el('button', { class: 'btn ghost' }, 'Read this page')) : null));
   }
   function askFirst(picture) {
     said.replaceChildren(el('div', { class: 'up-ask', role: 'group', 'aria-label': 'Read this picture' }, el('p', { role: 'status' }, 'This is a photo or a scan. To read it, the picture is sent to an AI service. It can take a few minutes.'),

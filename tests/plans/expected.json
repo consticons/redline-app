@@ -4,7 +4,7 @@
   "machines": ["E-23 hx","E-24 hx","P-22 pump","T-21 tank","T-25 tank"],
   "lines": ["E-23.co > T-25.left 50","E-23.ho > E-24.hi 50","E-24.co > E-23.ci 50","Hot water > E-24.ci 40","P-22.out > E-23.hi 50","T-21.front > P-22.in 65"],
   "valves": ["TV-26 control","hand hand"],
-  "uncertain": ["E-24"],
+  "uncertain": ["E-23","E-24"],
   "stops": ["P-22","E-23","T-21","TV-26"],
   "spare": []
  },
@@ -13,7 +13,7 @@
   "machines": ["E-23 hx","E-24 hx","P-22 pump","T-21 tank","T-25 tank"],
   "lines": ["E-23.co > T-25.left 50","E-23.ho > E-24.hi 50","E-24.co > E-23.ci 50","Hot water > E-24.ci 40","P-22.out > E-23.hi 50","T-21.front > P-22.in 65"],
   "valves": ["TV-26 control","hand hand"],
-  "uncertain": ["E-24"],
+  "uncertain": ["E-23","E-24"],
   "stops": ["P-22","E-23","T-21","TV-26"],
   "spare": []
  },
@@ -29,9 +29,9 @@
  "boiler-cad.svg": {
   "name": "Heizzentrale",
   "machines": ["B-302 tank","P-303A pump","P-303B pump","P-305 pump","W-301 hx","W-304 hx"],
-  "lines": ["@R-1 > P-303A.in 80","B-302.gas > W-304.ci 80","P-303A.out > @R-2 80","P-303B.out > W-301.ci 80","P-305.out > Zum Netz 125","Vom Netz > W-304.hi 125","W-301.co > B-302.top 100","W-304.co > P-305.in 125","W-304.ho > P-303B.in 80"],
+  "lines": ["@R-1 > P-303A.in 80","B-302.gas > W-304.hi 80","P-303A.out > @R-2 80","P-303B.out > W-301.ci 80","P-305.out > Zum Netz 125","Vom Netz > W-304.ci 125","W-301.co > B-302.top 100","W-304.co > P-305.in 125","W-304.ho > P-303B.in 80"],
   "valves": ["hand hand"],
-  "uncertain": ["W-301","L-1","L-2","L-2"],
+  "uncertain": ["W-301","W-304","L-1","L-2","L-2"],
   "stops": ["W-304","P-305"],
   "spare": ["P-303A","P-303B"]
  },
@@ -58,7 +58,7 @@
   "machines": ["CF-101 filter","MF-101 filter","P-101 pump","P-102 pump","P-103 pump","P-104 pump","RO-101 filter","TK-101 tank","TK-102 tank","TK-103 tank"],
   "lines": ["@L-10 > @L-5 80","CF-101.out > P-102.in 80","MF-101.out > CF-101.in 80","P-101.out > MF-101.in 80","P-102.out > RO-101.in 80","P-103.out > @L-4 80","P-104.out > To network 80","RO-101.out > Brine to drain 80","RO-101.out > TK-102.left 80","TK-101.right > P-101.in 80","TK-102.right > P-104.in 80","TK-103.right > P-103.in 80","Well water > TK-101.top 80"],
   "valves": ["CV-107 hand","HV-105 hand","HV-106 hand"],
-  "uncertain": ["Plant"],
+  "uncertain": ["RO-101","Plant"],
   "stops": ["P-101","P-102","P-104"],
   "spare": []
  },
@@ -139,7 +139,7 @@
   "machines": ["B-2 tank","B-8 tank","P-3A pump","P-3B pump","P-9 pump","V-5 tank","W-4 hx","W-6 hx","W-7 hx","WT-1 filter"],
   "lines": ["@L-3 > P-3B.in 80","B-2.front > P-3A.in 80","B-8.front > P-9.in 80","Cold air > W-6.ci 80","Cold water > W-7.ci 80","P-3A.out > W-4.hi 50","P-3B.out > @L-5 80","P-9.out > B-2.top 80","Town water > WT-1.in 80","V-5.front > W-6.hi 80","V-5.right > W-7.hi 80","W-4.ho > V-5.left 100","W-6.co > Warm air 80","W-6.ho > B-8.gas 80","W-7.co > Hot water 80","W-7.ho > @L-10 80","WT-1.out > B-2.left 80"],
   "valves": ["hand hand","hand hand"],
-  "uncertain": ["W-4","Plant","L-6","L-11"],
+  "uncertain": ["WT-1","W-4","Plant","L-6","L-11"],
   "stops": ["B-2","P-9","V-5"],
   "spare": ["P-3A","P-3B"]
  },
@@ -148,7 +148,7 @@
   "machines": ["B-2 tank","B-8 tank","P-3A pump","P-3B pump","P-9 pump","V-5 tank","W-4 hx","W-6 hx","W-7 hx","WT-1 filter"],
   "lines": ["@L-3 > P-3B.in 80","B-2.front > P-3A.in 80","B-8.front > P-9.in 80","Cold air > W-6.ci 80","Cold water > W-7.ci 80","P-3A.out > W-4.hi 50","P-3B.out > @L-5 80","P-9.out > B-2.top 80","Town water > WT-1.in 80","V-5.front > W-6.hi 80","V-5.right > W-7.hi 80","W-4.ho > V-5.left 100","W-6.co > Warm air 80","W-6.ho > B-8.gas 80","W-7.co > Hot water 80","W-7.ho > @L-10 80","WT-1.out > B-2.left 80"],
   "valves": ["hand hand","hand hand"],
-  "uncertain": ["W-4","Plant","L-6","L-11"],
+  "uncertain": ["WT-1","W-4","Plant","L-6","L-11"],
   "stops": ["B-2","P-9","V-5"],
   "spare": ["P-3A","P-3B"]
  },
@@ -184,7 +184,7 @@
   "machines": ["C-401 column","C-402 column","E-403 hx","E-405 stx","E-406 stx","P-404 pump","V-407 tank"],
   "lines": ["@L-7 > E-406.ti 80","C-401.bot > V-407.left 150","C-401.vap > Sweet gas 80","C-402.bot > P-404.in 200","C-402.vap > Acid gas 80","E-403.co > C-402.reflux 150","E-403.ho > E-405.sb 150","E-405.st > C-401.feed 80","E-406.to > C-402.feed 80","P-404.out > E-403.hi 80","Sour gas > C-401.boil 80","V-407.right > E-403.ci 80"],
   "valves": ["LV-408 control"],
-  "uncertain": ["E-403","E-406","Plant"],
+  "uncertain": ["E-403","Plant"],
   "stops": ["P-404","V-407","C-401"],
   "spare": []
  },

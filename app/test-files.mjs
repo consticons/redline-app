@@ -97,7 +97,41 @@ for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // eac
   const named = (tag, name) => problems(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200"><g fill="none" stroke="#000"><path d="M20 60h80v80h-80zM300 60h100v80h-100zM100 100h200M400 100h200"/></g><path d="M300 100l-9-3v6zM600 100l-9-3v6z"/><g font-size="11" text-anchor="middle"><text x="60" y="100">TK-1</text><text x="350" y="95">${tag}</text><text x="350" y="110">${name}</text><text x="640" y="104">Outlet</text></g></svg>`));
   for (const [tag, name] of [['B-4', 'Burner'], ['P-9', 'Press'], ['E-6', 'Extruder'], ['F-5', 'Deaerator'], ['V-8', 'Granulator'], ['R-2', 'Tumbler'], ['F-1', 'Filter vessel'], ['S-1', 'Milk separator'], ['P-5', 'Sand filter']]) { const { said } = named(tag, name); say(said.some((t) => t.startsWith(`${tag}: `)), `${tag} ${name} is taken for something else and nobody says so`); }
   same(named('R-1', 'Reaction vessel').graph.equipment[1].type, 'reactor', 'a reaction vessel');
+  for (const [tag, name, type] of [['V-31', 'Reactor product separator', 'tank'], ['T-32', 'Reaktorvorlage', 'tank'], ['E-7', 'Kondensator Kältemaschine', 'hx'], ['F-5', 'Dryer dust collector', 'filter'], ['P-3', 'Pumpe Kühlturm', 'pump'], ['R-22', 'Rührkessel', 'reactor'], ['T-38', 'Reactor feed tank', 'tank'], ['P-7', 'Boiler feed pump', 'pump']]) { const r = named(tag, name); same([r.graph.equipment[1].type, r.said.some((t) => t.startsWith(`${tag}: `))], [type, false], `${tag} ${name}`); }
+  say(named('C-1', 'Compressor suction scrubber').said.some((t) => t.startsWith('C-1: ')), 'a name with two machines and a tag that does not decide');
   const { graph } = named('V-3', 'NH3 receiver'); same(graph.equipment.map((e) => `${e.tag} ${e.name}`), ['TK-1 Tank', 'V-3 NH3 receiver'], 'a formula is no tag');
+}
+
+{ // the tags stand in frames of their own beside the symbols
+  const { graph } = understand(readSvg(read('tests/plans/air-frames.svg'))); same(graph.equipment.map((e) => `${e.tag} ${e.type}`).sort(), ['D-201 dryer', 'E-201 hx', 'F-201 filter', 'F-202 filter', 'K-201A compressor', 'K-201B compressor', 'V-201 tank', 'V-202 tank'], 'framed tags'); same(graph.lines.length, 14, 'framed tags, lines');
+}
+{ // 65-PP-108 is a line of DN 65, check valves with two bars, and arrows to other sheets that name a machine there
+  const of = (file) => understand(readSvg(read(`tests/plans/${file}`))).graph, waste = of('waste-water.svg'), palm = of('palm-oil.svg');
+  same(waste.lines.map((l) => `${l.id} ${l.dn}`).slice(0, 4), ['PP-101 100', 'PP-102 100', 'PP-103 80', 'PP-113 25'], 'line numbers with a size'); same(waste.equipment.length, 10, 'line numbers are no machines');
+  same(of('pool.svg').valves.filter((v) => v.line === 'L-5').length, 2, 'a check valve beside a hand valve');
+  same([palm.equipment.length, palm.lines[0].from.label], [11, 'Crude oil from D-201'], 'a machine on another sheet');
+}
+same(understand(readSvg(read('tests/plans/small-pump.svg'))).graph.equipment.map((e) => e.tag).sort(), ['P-1', 'T-1', 'T-2'], 'a small pump drawn as a triangle with a bar is no check valve');
+{ // the check valves stand right below the tags of the pumps
+  const { graph } = understand(readSvg(read('tests/plans/ship.svg'))); same([graph.equipment.filter((e) => /^P-1[AB]$/.test(e.tag)).map((e) => e.type), graph.equipment.length, graph.lines.length], [['pump', 'pump'], 12, 22], 'ship');
+}
+{ // 150-W-103 is a line of DN 150, 150-P-201 a pump in area 150, and K-5 at a valve no compressor
+  const of = (file) => understand(readSvg(read(`tests/plans/${file}`))).graph, geo = of('geothermal.svg');
+  same([geo.equipment.length, new Set(geo.lines.map((l) => l.dn)).size > 3], [10, true], 'one-letter line numbers'); same(of('area-pumps.svg').equipment.map((e) => e.tag), ['100-P-101', '150-P-201', '200-P-301'], 'pumps with an area in front'); same(of('valve-k5.svg').equipment.some((e) => e.type === 'compressor'), false, 'a valve K-5');
+}
+{ // an exchanger with four lines: straight through, unless supply and return of the same medium say something else
+  const four = (top, right, bottom, [bx, by], tank) => understand(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420"><g fill="none" stroke="#000"><path d="M20 160h80v80h-80zM400 160h100v80h-100zM400 240l100-80M100 200h300M450 60v100M500 200h200M${bx} ${by}V340${tank ? '' : 'H640'}"/>${tank ? `<rect x="410" y="340" width="80" height="60"/>` : ''}</g><path d="M400 200l-9-3v6zM450 160l-3-9h6zM700 200l-9-3v6z${tank ? 'M450 340l-3-9h6z' : 'M640 340l-9-3v6z'}"/><g font-size="11" text-anchor="middle"><text x="60" y="205">T-1</text><text x="450" y="205">E-1</text><text x="450" y="50">${top}</text><text x="745" y="204">${right}</text><text x="${tank ? 450 : 690}" y="${tank ? 372 : 344}">${bottom}</text></g></svg>`)).graph.lines;
+  const half = (l, side) => ({ hi: 'h', ho: 'h', ci: 'c', co: 'c' })[l[side].port], of = (lines) => { const e = (side) => lines.find((l) => l[side].tag === 'E-1' && (side === 'to' ? l.from.tag === 'T-1' : true)), into = e('to'), outs = lines.filter((l) => l.from.tag === 'E-1'); return outs.find((l) => half(l, 'from') === half(into, 'to')); };
+  same(of(four('Steam', 'Hot water', 'T-2', [450, 240], true)).to.label, 'Hot water', 'steam heats water'); same(of(four('Glycol supply', 'Chilled water', 'T-2', [450, 240], true)).to.label, 'Chilled water', 'glycol cools water');
+  // Each stream enters and leaves on the same side: the position alone does not say it, so the names decide or the check step asks.
+  const turned = (a, b, c, d) => { const { graph, uncertain } = understand(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400"><g fill="none" stroke="#000"><path d="M400 120h100v160h-100zM400 280l100-160M200 150h200M400 250h-200M700 250h-200M500 150h200"/></g><path d="M400 150l-9-3v6zM200 250l9-3v6zM500 250l9-3v6zM700 150l-9-3v6z"/><g font-size="12"><text x="435" y="312">E-1</text><text x="195" y="154" text-anchor="end">${a}</text><text x="195" y="254" text-anchor="end">${b}</text><text x="705" y="254">${c}</text><text x="705" y="154">${d}</text></g></svg>`)), port = (name) => { const l = graph.lines.find((x) => x.from.label === name || x.to.label === name); return (l.from.port ?? l.to.port)[0]; }; return { together: port(a) === port(b), asked: uncertain.some((u) => u.where === 'E-1' && /belong together/.test(u.text)) }; };
+  same(turned('Primary supply', 'Primary return', 'Network A', 'Network B').together, true, 'primary supply and return'); same(turned('Eiswasser', 'Eiswasser Rücklauf', 'Milch', 'Milch zum Füller').together, true, 'ice water');
+  { // feed and product of a reactor: what goes in and what comes out are two streams, although both lines lead to the same machine
+    const { uncertain } = understand(readSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400"><g fill="none" stroke="#000"><path d="M400 120h100v160h-100zM400 280l100-160M720 100h80v200h-80zM200 150h200M400 250h-200M720 250h-220M500 150h220"/></g><path d="M400 150l-9-3v6zM200 250l9-3v6zM500 250l9-3v6zM720 150l-9-3v6z"/><g font-size="12"><text x="435" y="312">E-1</text><text x="745" y="332">R-1</text><text x="195" y="154" text-anchor="end">Naphtha</text><text x="195" y="254" text-anchor="end">To product separator</text></g></svg>')); say(uncertain.some((u) => u.where === 'E-1' && /belong together/.test(u.text)), 'feed and product of a reactor: nobody asks');
+  }
+  same(turned('Gas hot', 'Gas cold', 'Air in', 'Air out').together, true, 'short names'); same(turned('Flash steam', 'Condensate to boiler', 'Makeup', 'Drain').asked, true, 'steam that does not become this condensate');
+  same(turned('Thermal fluid', 'Fluid 7', 'Juice', 'Beer').asked, true, 'two streams that only the names could tell apart');
+  same(of(four('Cooling water', 'CW return', 'Product', [450, 240], false)).to.label, 'Product', 'cooling water leaves beside the product');
 }
 
 // --- files that are no plan ---
