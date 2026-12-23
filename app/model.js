@@ -3,7 +3,7 @@
 import { TYPES } from '../src/scene/types.js';
 
 export function model(graph) {
-  const eq = graph.equipment.map((e) => ({ tag: e.tag, name: e.name, type: e.type, cat: TYPES[e.type], fix: !!e.standby }));
+  const eq = graph.equipment.map((e) => ({ tag: e.tag, name: e.name, type: e.type, cat: TYPES[e.type], fix: !!e.standby, mtbf: e.mtbf }));
   return {
     eq, by: Object.fromEntries(eq.map((e) => [e.tag, e])),
     valves: (graph.valves || []).map((v) => ({ tag: v.tag, name: v.name || v.tag, listed: !!v.tag })),
