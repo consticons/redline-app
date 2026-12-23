@@ -99,7 +99,7 @@ export async function save(src, graph, { corrected, withDrawing }) {
   const put = async (drawing) => { const kept = { ...(opened ?? { base: src.base }), graph, uncertain: opened?.uncertain ?? [], corrected, drawing }; await store.put(key, JSON.stringify(kept), (graph.name || src.name).replace(/\0/g, '').slice(0, 200)); record = kept; };
   // The account must never hold a drawing without saying so: it is announced before it goes there, and taken back after it is gone.
   let record, drawing = true; await put(had || want);
-  if (cloud && want !== had) {
+  if (cloud && withDrawing !== undefined) { // also if the account says so already: an earlier try may have ended halfway
     try { if (want) await store.putPicture(key, await (await fetch(src.image)).blob()); else { await store.removePicture(key); await put(false); } } catch (e) {
       console.warn(e); drawing = false; if (want) { await store.removePicture(key).then(() => put(false)).catch(() => {}); record = { ...record, drawing: false }; } // it may have arrived although no answer came back
     }

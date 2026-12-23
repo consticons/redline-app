@@ -46,7 +46,7 @@ class Editor {
       pick: (hit) => this.select(hit), nudge: (dx, dy) => { const e = this.item; this.change((g, x) => edit.moveMachine(g, x, e.x + dx, e.y + dy)); },
       move: (i, x, y, done) => this.move(i, x, y, done), place: (p, hit) => this.place(p, hit),
     } });
-    const tool = (text, d, onclick) => el('button', { class: 'ed-tool', onclick }, icon(d), el('span', {}, text));
+    const tool = (text, d, onclick) => el('button', { class: 'ed-tool', 'aria-label': text, onclick }, icon(d), el('span', {}, text));
     this.undoB = tool('Undo', 'M7 4L3 8L7 12M3 8H12A5 4.5 0 0 1 12 17H8', () => this.undo()); this.redoB = tool('Redo', 'M13 4L17 8L13 12M17 8H8A5 4.5 0 0 0 8 17H12', () => this.redo());
     this.kind = el('select', { 'aria-label': 'Which machine', onchange: () => { this.hint = null; this.draw(); } }, edit.KINDS.map((k) => el('option', { value: k.type, ...(k.type === 'pump' ? { selected: true } : {}) }, k.label)));
     this.addM = tool('Add a machine', 'M10 4V16M4 10H16', () => this.setMode(this.mode === 'machine' ? null : 'machine')); this.addL = tool('Add a line', 'M3 14H9V6H17', () => this.setMode(this.mode === 'line' ? null : 'line'));

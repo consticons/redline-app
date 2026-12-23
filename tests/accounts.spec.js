@@ -65,14 +65,14 @@ test('from an empty account to a plant that is saved in it', async ({ page, brow
   await expect(page.getByRole('checkbox')).toBeHidden(); await press(page, 'Save'); await expect(page.locator('.keep')).toContainText('Saved in this browser. Sign in to have it on every device.');
   await page.locator('.keep').getByRole('link', { name: 'Sign in' }).click(); await expect(h1(page)).toHaveText('Welcome back'); await shot(page, info, '1-sign-in');
 
-  await follow(page, 'Create account'); const alert = page.getByRole('alert');
+  await follow(page, 'Create account'); await expect(h1(page)).toHaveText('Keep your plants'); const alert = page.getByRole('alert');
   await press(page, 'Create account'); await expect(alert).toHaveText('Type your email address.');
   await fill(page, 'anna', LONG); await press(page, 'Create account'); await expect(alert).toHaveText('Check the email address.');
   await fill(page, email, 'short'); await press(page, 'Create account'); await expect(alert).toHaveText('The password needs at least 8 characters.'); await shot(page, info, '2-sign-up');
   await fill(page, email, LONG); await press(page, 'Create account'); await expect(h1(page)).toHaveText('Check your email'); await shot(page, info, '3-check-mail');
   if (REAL) await page.waitForTimeout(1100); // the limit between two emails
   await press(page, 'Send it again'); await expect(page.getByText('Sent again.')).toBeVisible();
-  await follow(page, 'Back to sign in'); await expect(page.getByLabel('Email')).toHaveValue(email);
+  await follow(page, 'Back to sign in'); await expect(h1(page)).toHaveText('Welcome back'); await expect(page.getByLabel('Email')).toHaveValue(email);
   await fill(page, undefined, 'wrong password'); await press(page, 'Sign in'); await expect(alert).toHaveText('Email and password do not fit together.');
   await fill(page, undefined, LONG); await press(page, 'Sign in'); await expect(h1(page)).toHaveText('Check your email'); // not confirmed yet
 
@@ -95,21 +95,21 @@ test('from an empty account to a plant that is saved in it', async ({ page, brow
   await me(page, email).click(); await shot(page, info, '7-account'); await press(page, 'Sign out'); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
   await follow(page, 'Try it without an account'); await expect(h1(page)).toHaveText('Pick a drawing'); await expect(mine(page)).toBeHidden();
   await page.goto(`${CONNECTED}#/plant/${OWN}`); await expect(page.getByRole('alert')).toContainText('It may be saved in your account.');
-  await page.getByRole('alert').getByRole('link', { name: 'Sign in' }).click(); await fill(page, email, LONG); await press(page, 'Sign in'); await expect(page).toHaveURL(new RegExp(OWN)); await ready(page);
+  await page.getByRole('alert').getByRole('link', { name: 'Sign in' }).click(); await expect(h1(page)).toHaveText('Welcome back'); await fill(page, email, LONG); await press(page, 'Sign in'); await expect(page).toHaveURL(new RegExp(OWN)); await ready(page);
   await expect(page.getByRole('checkbox')).toBeHidden(); // its drawing was not kept, a clean one is drawn instead
 });
 
 test('a forgotten password', async ({ page }, info) => {
   allowed.push(/status of 4(00|22)/); const email = someone(), alert = page.getByRole('alert');
   await page.goto(`${CONNECTED}#/sign-up`); await fill(page, email, LONG); await press(page, 'Create account'); await expect(h1(page)).toHaveText('Check your email');
-  await page.goto(await service.link(email)); await me(page, email).click(); await press(page, 'Sign out'); await follow(page, 'Sign in'); await follow(page, 'Forgot your password?');
+  await page.goto(await service.link(email)); await me(page, email).click(); await press(page, 'Sign out'); await follow(page, 'Sign in'); await follow(page, 'Forgot your password?'); await expect(h1(page)).toHaveText('A new password');
   await fill(page, email); if (REAL) await page.waitForTimeout(1100);
   await press(page, 'Send the link'); await expect(page.getByText('If there is an account with this address')).toBeVisible();
   await page.goto(await service.link(email)); await expect(h1(page)).toHaveText('Choose a new password'); await expect(page).toHaveURL(`${CONNECTED}#/new-password`);
   await page.reload(); await expect(h1(page)).toHaveText('Choose a new password');
   await fill(page, undefined, LONG); await press(page, 'Save password'); await expect(alert).toHaveText('This is your old password. Choose another one.'); await shot(page, info, 'new-password');
   await fill(page, undefined, 'long enough 2'); await press(page, 'Save password'); await expect(h1(page)).toHaveText('Pick a drawing');
-  await me(page, email).click(); await press(page, 'Sign out'); await follow(page, 'Sign in');
+  await me(page, email).click(); await press(page, 'Sign out'); await follow(page, 'Sign in'); await expect(h1(page)).toHaveText('Welcome back');
   await fill(page, email, LONG); await press(page, 'Sign in'); await expect(alert).toHaveText('Email and password do not fit together.');
   await fill(page, undefined, 'long enough 2'); await press(page, 'Sign in'); await expect(h1(page)).toHaveText('Pick a drawing');
 });
@@ -157,7 +157,7 @@ test('signing in from a plant that was just saved leads back to it, and nothing 
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible(); expect(fake.rows).toEqual([]);
   await other.goto(`${CONNECTED}#/account`); await other.getByRole('button', { name: 'Sign out' }).click(); await expect(other.getByRole('link', { name: 'Create account' })).toBeVisible(); await other.close(); // a question of this tab may still be on its way then, and is refused
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible(); await ready(page);
-  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
+  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await expect(h1(page)).toHaveText('Welcome back'); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
   await expect(page).toHaveURL(at); await ready(page); await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.rows).toHaveLength(1);
   await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page).getByRole('listitem')).toHaveCount(1); await expect(mine(page).getByRole('button', { name: /^Move/ })).toHaveCount(0);
 });
