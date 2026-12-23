@@ -30,7 +30,7 @@ export async function readFile(file, { signal } = {}) {
   if (kind === 'picture') throw new FileError('Automatic reading of pictures and scans is not available yet. You can build the plant in the editor, on top of the picture.', { draw: true, scan: true });
   if (!kind) throw new FileError('This kind of file cannot be read. Please use a PDF, an SVG file or a JSON file from Redline.');
   if (kind !== 'pdf' && file.size > LARGEST_TEXT) throw new FileError('This file is too large. Please use one with less than 12 MB.');
-  const name = (file.name || '').replace(/\.[^.]*$/, '').replace(/[_-]+/g, ' ').trim(), found = kind === 'pdf' ? await fromPdf(bytes, signal) : kind === 'svg' ? await fromSvg(new TextDecoder().decode(bytes)) : { ...fromJson(new TextDecoder().decode(bytes)), picture: null };
+  const name = (file.name || '').replace(/(\.(drawio|vsdx?|dwg))?\.[^.]*$/i, '').replace(/[_-]+/g, ' ').trim(), found = kind === 'pdf' ? await fromPdf(bytes, signal) : kind === 'svg' ? await fromSvg(new TextDecoder().decode(bytes)) : { ...fromJson(new TextDecoder().decode(bytes)), picture: null };
   signal?.throwIfAborted();
   if (found.graph.name === 'My plant' && name) found.graph.name = name.slice(0, 80);
   return { ...aim(found), kind, label: `Read from ${NAMES[kind]}` };

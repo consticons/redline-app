@@ -67,7 +67,7 @@
   "machines": ["HK1 generic","HW1 tank","K1 hx","K2 hx","MAG1 tank","P1 pump","P2 pump","P3 pump","P4 pump","WS1 tank"],
   "lines": ["@L-10 > @L-8 80","@L-3 > P2.in 80","@L-8 > P4.in 80","HK1.top > HW1.right 80","HW1.gas > P3.in 80","HW1.left > P1.in 80","K1.co > HW1.top 80","K2.co > @L-1 80","Kaltwasser > WS1.right 80","MAG1.top > @L-3 80","P1.out > K1.ci 80","P2.out > K2.ci 80","P3.out > HK1.left 80","P4.out > WS1.top 80","WS1.gas > Warmwasser 80","WS1.left > @L-10 80"],
   "valves": ["MV1 control","V1 hand","V2 hand","V3 hand"],
-  "uncertain": ["Plant","Plant","K1","K2","HK1","L-7","L-11"],
+  "uncertain": ["Plant","Plant","K1","K2","L-7","L-11"],
   "stops": [],
   "spare": []
  },

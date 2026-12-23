@@ -36,7 +36,7 @@ export function guessType(m, { lines, ins }) {
   const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';
   if (word === 'hx' && s.tall && s.curved && !s.round && TAGS[letters] === 'tank') type = 'tank'; // "Pasteurizer feed tank" is no exchanger
-  else if (word === 'generic') { type = word; note = 'This symbol was not recognised. Which machine is it?'; }
+  else if (word === 'generic') { type = word; note = ''; }
   else if (word) { type = word === 'hx' ? exchanger() : vessel(word); if (/boiler|kessel/i.test(m.name) && type !== 'tank' && word === 'hx') note = 'Redline has no boiler yet. It is treated as a heat exchanger.'; }
   else {
     let said = TAGS[letters]; const open = said?.endsWith('?'); if (open) said = said.slice(0, -1);
@@ -50,11 +50,11 @@ export function guessType(m, { lines, ins }) {
     if (type && (open || ['C', 'D', 'S'].includes(letters)) && type !== 'column') note = `Is this a ${NAMES[type]}? The tag does not say it clearly.`;
     else if (type === 'tank' && s.round && s.w < 80) note = 'Is this a tank? It is drawn as a small circle.';
     else if (['pump', 'compressor'].includes(type) && s.tall && s.curved && !s.round) note = `Is this a ${NAMES[type]}? It is drawn like a vessel.`;
-    if (!type) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
+    if (!type) { type = 'generic'; note = ''; }
   }
   if (type === 'demin' && ins) type = 'filter'; // in Redline water treatment has no way in, it is where the water comes from
   // Some types have no way in or out, because they are the start or the end of the examples.
-  if (type === 'transformer' && lines > 1) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
+  if (type === 'transformer' && lines > 1) { type = 'generic'; note = ''; }
   return { type, note };
 }
 const NAMES = { pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', demin: 'water treatment unit', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
