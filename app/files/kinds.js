@@ -13,7 +13,7 @@ const WORDS = [
 // Tag letters. '?' behind a type: other things are written like this as well.
 const TAGS = {
   P: 'pump', PU: 'pump', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
-  E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
+  E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', WA: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
 };
 
 function shapeOf(m) {
@@ -21,7 +21,8 @@ function shapeOf(m) {
   return { w, h, ratio: h / w, round: !!main.round, curved, tall: h > 1.25 * w, flat: w > 1.35 * h, parts: m.parts.length };
 }
 
-export function guessType(m, { out }) {
+// ins: how many lines lead in, as far as arrows say so. lines: how many there are.
+export function guessType(m, { lines, ins }) {
   const s = shapeOf(m), letters = /^[A-Z]+/.exec(m.tag ?? '')?.[0] ?? '', word = WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
   const exchanger = () => (s.round || (s.flat && s.curved) ? 'stx' : 'hx');
@@ -33,18 +34,19 @@ export function guessType(m, { out }) {
     if (letters === 'D') said = s.curved && !s.round ? 'tank' : 'dryer';
     if (letters === 'S') said = s.round ? 'centrifuge' : s.curved ? 'tank' : 'filter';
     if (said === 'tank' && s.ratio > 4.5) said = 'column';
+    if (letters === 'WT' && !ins) said = 'demin'; // water starts here
     type = said === 'hx' ? exchanger() : said && vessel(said);
     // circles are pumps, compressors or exchangers, vessels are not round
-    if (type && (open || ['C', 'D', 'S'].includes(letters))) note = `Is this a ${NAMES[type]}? The tag does not say it clearly.`;
+    if (type && (open || ['C', 'D', 'S'].includes(letters)) && type !== 'column') note = `Is this a ${NAMES[type]}? The tag does not say it clearly.`;
     else if (type === 'tank' && s.round && s.w < 80) note = 'Is this a tank? It is drawn as a small circle.';
     else if (['pump', 'compressor'].includes(type) && s.tall && s.curved && !s.round) note = `Is this a ${NAMES[type]}? It is drawn like a vessel.`;
     if (!type) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
   }
   // Some types have no way in or out, because they are the start or the end of the examples.
-  if (type === 'transformer' && out > 1) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
+  if (type === 'transformer' && lines > 1) { type = 'generic'; note = 'This symbol was not recognised. Which machine is it?'; }
   return { type, note };
 }
-const NAMES = { pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
+const NAMES = { pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', demin: 'water treatment unit', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
 
 // Which way the flow goes at this place of a machine, if the type says it.
 export function wayOf(m, p) {

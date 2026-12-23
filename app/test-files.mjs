@@ -6,6 +6,13 @@ import { check, prepare } from './edit.js';
 import { layout, lint } from './adapter.js';
 import { model } from './model.js';
 import { rank, solve } from '../src/engine/sim.js';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { kindOf } from './files/index.js';
+import { aim } from './files/goal.js';
+import { openPdf, readPdf } from './files/pdf.js';
+import { readPlan } from './files/plan.js';
+import { repair } from './files/repair.js';
+import { readSvg } from './files/svg.js';
 
 let bad = 0;
 const say = (ok, text) => { if (!ok) { bad++; console.log('  !', text); } }, same = (a, b, text) => say(JSON.stringify(a) === JSON.stringify(b), `${text}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`);
@@ -51,6 +58,27 @@ refuses(() => fromJson(JSON.stringify({ equipment: Array.from({ length: 200 }, (
   }
   console.log(`  1500 damaged files, ${refused} refused`);
 }
+
+// --- plans: own drawings in the habits of different programs ---
+const end = (E) => (E.tag ? `${E.tag}.${E.port}` : E.line ? `@${E.line}` : E.label), short = (g) => ({ machines: g.equipment.map((e) => `${e.tag} ${e.type}`).sort(), lines: g.lines.map((l) => `${end(l.from)} > ${end(l.to)} ${l.dn}`).sort(), valves: g.valves.map((v) => `${v.tag ?? 'hand'} ${v.kind}`).sort() });
+const PLANS = JSON.parse(read('tests/plans/expected.json')), understand = (raw) => { const { plant, uncertain } = readPlan(raw); return aim(repair(plant, uncertain)); };
+for (const [file, want] of Object.entries(PLANS)) {
+  console.log(file); let r;
+  try { if (file.endsWith('.pdf')) { const { page, close } = await openPdf(new Uint8Array(fs.readFileSync(`tests/plans/${file}`)), pdfjs, { verbosity: 0 }); r = understand(await readPdf(page, pdfjs)); await close(); } else r = understand(readSvg(read(`tests/plans/${file}`))); } catch (e) { say(false, `${file}: ${e.stack}`); continue; }
+  const got = short(r.graph), g = derive(prepare(r.graph)).graph; for (const k in got) for (const [x, y, text] of [[want[k], got[k], 'missing'], [got[k], want[k], 'invented']]) { const rest = y.slice(); for (const v of x) { const i = rest.indexOf(v); if (i < 0) say(false, `${file}: ${text} ${v}`); else rest.splice(i, 1); } }
+  same(r.graph.name, want.name, `${file} name`); same(r.uncertain.map((u) => u.where), want.uncertain, `${file} uncertain`);
+  const wrong = check(g, []).filter((p) => p.level === 'error'); same(wrong, [], `${file} errors`); const now = rank(model(g)); say(solve(model(g)).out > 0.99, `${file} does not run`);
+  for (const t of want.stops) say(now.find((x) => x.tag === t)?.lost > 0.99, `${file}: runs without ${t}`); for (const t of want.spare) say(now.find((x) => x.tag === t)?.lost < 0.01, `${file}: stops without ${t}`);
+  say(layout(g, { gaps: [2.3] }).raw.eq.length === want.machines.length, `${file}: no plant`);
+}
+
+// --- files that are no plan ---
+const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">${body}</svg>`, plan = (body) => () => understand(readSvg(svg(body))), kind = (s) => kindOf(typeof s === 'string' ? new TextEncoder().encode(s) : new Uint8Array(s));
+refuses(plan(''), 'No lines', 'an empty SVG'); refuses(plan('<path d="M10 10H100" stroke="#000"/>'), 'No texts', 'an SVG without text'); refuses(plan('<text x="9" y="50">Hello world</text><path d="M10 10H100" stroke="#000"/>'), 'No machines', 'an SVG without machines');
+refuses(() => readSvg('<svg><g></svg>'), 'damaged', 'an open tag'); refuses(() => readSvg('<svg viewBox="0 0 1 1"><g'), 'damaged', 'half an SVG'); refuses(() => readSvg('<html></html>'), 'not an SVG', 'a web page');
+refuses(() => readSvg(svg(`<g id="a"><circle r="1"/></g>${Array.from({ length: 12 }, (_, i) => `<g id="b${i}">${`<use href="#${i ? `b${i - 1}` : 'a'}"/>`.repeat(10)}</g>`).join('')}`)), 'too large', 'an SVG that multiplies itself'); refuses(() => readSvg(svg('<g id="a"><use href="#a"/></g>')), 'too large', 'an SVG in a circle');
+for (const bytes of ['%PDF-1.7 nothing', '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj']) try { await openPdf(new TextEncoder().encode(bytes), pdfjs, { verbosity: 0 }); say(false, 'a damaged PDF was accepted'); } catch (e) { say(e.name === 'FileError', `damaged PDF: ${e}`); }
+same([kind('{"a":1}'), kind('\uFEFF <?xml version="1.0"?><!-- x --><svg:svg >'), kind('%PDF-1.7'), kind([0x89, 0x50, 0x4e, 0x47]), kind([0xff, 0xd8, 0xff]), kind('AC1032'), kind('<html>'), kind('PK')], ['json', 'svg', 'pdf', 'picture', 'picture', 'cad', null, null], 'kinds of files');
 
 console.log(bad ? `${bad} problems with files` : 'all files pass');
 process.exit(bad ? 1 : 0);

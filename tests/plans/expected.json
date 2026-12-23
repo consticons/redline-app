@@ -1,0 +1,47 @@
+{
+ "dairy.svg": {
+  "name": "Milk pasteuriser",
+  "machines": ["E-23 hx","E-24 hx","P-22 pump","T-21 tank","T-25 tank"],
+  "lines": ["E-23.co > T-25.left 50","E-23.ho > E-24.hi 50","E-24.co > E-23.ci 50","Hot water > E-24.ci 40","P-22.out > E-23.hi 50","T-21.front > P-22.in 65"],
+  "valves": ["TV-26 control","hand hand"],
+  "uncertain": ["E-24"],
+  "stops": ["P-22","E-23","T-21","TV-26"],
+  "spare": []
+ },
+ "dairy.pdf": {
+  "name": "Milk pasteuriser",
+  "machines": ["E-23 hx","E-24 hx","P-22 pump","T-21 tank","T-25 tank"],
+  "lines": ["E-23.co > T-25.left 50","E-23.ho > E-24.hi 50","E-24.co > E-23.ci 50","Hot water > E-24.ci 40","P-22.out > E-23.hi 50","T-21.front > P-22.in 65"],
+  "valves": ["TV-26 control","hand hand"],
+  "uncertain": ["E-24"],
+  "stops": ["P-22","E-23","T-21","TV-26"],
+  "spare": []
+ },
+ "air.drawio.svg": {
+  "name": "My plant",
+  "machines": ["D-102 dryer","F-104 filter","K-101A compressor","K-101B compressor","V-103 tank"],
+  "lines": ["D-102.out > V-103.left 80","F-104.out > To the workshop 80","K-101A.out > D-102.in 80","K-101B.out > @L-1 80","V-103.right > F-104.in 80"],
+  "valves": [],
+  "uncertain": ["Plant"],
+  "stops": ["D-102","V-103","F-104"],
+  "spare": ["K-101A","K-101B"]
+ },
+ "boiler-cad.svg": {
+  "name": "Heizzentrale",
+  "machines": ["B-302 tank","P-303A pump","P-303B pump","P-305 pump","W-301 hx","W-304 hx"],
+  "lines": ["@R-1 > P-303A.in 80","B-302.gas > W-304.ci 80","P-303A.out > @R-2 80","P-303B.out > W-301.hi 80","P-305.out > Zum Netz 125","Vom Netz > W-304.hi 125","W-301.co > B-302.top 100","W-304.co > P-305.in 125","W-304.ho > P-303B.in 80"],
+  "valves": ["hand hand"],
+  "uncertain": ["L-1","L-2","L-2"],
+  "stops": ["W-304","P-305"],
+  "spare": ["P-303A","P-303B"]
+ },
+ "lube-oil.pdf": {
+  "name": "Lube oil supply",
+  "machines": ["E-604 stx","F-603 filter","K-605 compressor","P-602A pump","P-602B pump","V-601 hdrum"],
+  "lines": ["@O-1 > P-602B.in 150","Cooling water > E-604.ti 80","E-604.sb > K-605.in 100","E-604.to > Cooling water return 80","F-603.out > E-604.st 100","K-605.out > V-601.top 150","P-602A.out > F-603.in 100","P-602B.out > @O-3 100","V-601.bot > P-602A.in 150"],
+  "valves": ["PV-606 control","hand hand","hand hand"],
+  "uncertain": ["L-1","L-2","Plant"],
+  "stops": ["V-601","F-603","E-604","K-605","PV-606"],
+  "spare": ["P-602A","P-602B"]
+ }
+}
