@@ -53,10 +53,10 @@ function netsOf(g, valves) {
   for (const l of g.lines) for (let i = 0; i <= cuts[l.id].length; i++) up.set(`${l.id}#${i}`, `${l.id}#${i}`);
   for (const l of g.lines) for (const [E, mine, p] of [[l.from, `${l.id}#0`, l.path[0]], [l.to, `${l.id}#${cuts[l.id].length}`, l.path.at(-1)]]) {
     const on = E.line && g.lines.find((x) => x.id === E.line);
-    if (on) up.set(root(mine), root(piece(on.id, along(on.path, p))));
+    if (on && !(E === l.to && g.recycles?.has(l))) up.set(root(mine), root(piece(on.id, along(on.path, p))));
   }
   const port = new Map(); // two pipes at the same port of a machine hang together too
-  for (const l of g.lines) for (const [E, mine, way] of [[l.from, `${l.id}#0`, 'out'], [l.to, `${l.id}#${cuts[l.id].length}`, 'in']]) if (E.tag) {
+  for (const l of g.lines) for (const [E, mine, way] of [[l.from, `${l.id}#0`, 'out'], [l.to, `${l.id}#${cuts[l.id].length}`, 'in']]) if (E.tag && !(way === 'in' && g.recycles?.has(l))) {
     const key = `${way} ${E.port} ${E.tag}`; if (port.has(key)) up.set(root(mine), root(port.get(key))); else port.set(key, mine);
   }
   const at = {}; // valve tag -> [net before, net after]
@@ -69,8 +69,42 @@ function portsOf(g, nets) {
   const known = new Set(g.equipment.map((e) => e.tag));
   return g.lines.flatMap((l) => [
     ...(known.has(l.from.tag) ? [{ tag: l.from.tag, port: l.from.port, out: true, net: nets.start(l), l }] : []),
-    ...(known.has(l.to.tag) ? [{ tag: l.to.tag, port: l.to.port, out: false, net: nets.end(l), l }] : []),
+    ...(known.has(l.to.tag) && !g.recycles?.has(l) ? [{ tag: l.to.tag, port: l.to.port, out: false, net: nets.end(l), l }] : []),
   ]);
+}
+
+// A pump often has a pipe that leads part of its flow back to its own inlet. That
+// is no way around the pump: without it nothing flows there. Such a pipe joins what
+// lies before and behind the machine, so its end must not count as a connection.
+// Returns these lines. A pipe the other way, from inlet to outlet, is a real bypass.
+function recyclesOf(g) {
+  const nets = netsOf(g, []), ports = portsOf(g, nets), found = new Set(), type = new Map(g.equipment.map((e) => [e.tag, e.type]));
+  const sideOf = (tag, port) => (SIDES[type.get(tag)] || []).findIndex((names) => names.includes(port));
+  const loops = new Map(); // machines whose inlet and outlet hang together: "tag side" -> { tag, side, net }
+  for (const p of ports) if (p.out) for (const q of ports) if (!q.out && q.tag === p.tag && q.net === p.net && sideOf(q.tag, q.port) === sideOf(p.tag, p.port)) { const side = sideOf(p.tag, p.port); loops.set(`${p.tag} ${side}`, { tag: p.tag, side, net: p.net }); }
+  if (!loops.size) return found;
+  const lineOf = new Map(g.lines.map((l) => [l.id, l])), key = (E) => (type.has(E.tag) ? `${E.tag} ${sideOf(E.tag, E.port)}` : null);
+  // Everything the flow reaches without passing a machine. from: [line, how far along it].
+  const walk = (from) => {
+    const seen = new Map(), joins = [], reached = new Set(), todo = [...from];
+    while (todo.length) {
+      const [l, at] = todo.pop(); if (seen.has(l) && seen.get(l) <= at) continue; seen.set(l, at);
+      for (const c of g.lines) if (c !== l && c.from.line === l.id && along(l.path, c.path[0]) >= at - 0.5) todo.push([c, 0]);
+      if (found.has(l)) continue;
+      joins.push(l); todo.push(...next(l)); if (key(l.to)) reached.add(key(l.to)); else if (!l.to.line && !l.to.tag) reached.add('open');
+    }
+    return { joins, reached };
+  };
+  const next = (l) => { const on = lineOf.get(l.to.line); return on && on !== l ? [[on, along(on.path, l.path.at(-1))]] : []; };
+  for (const [me, { tag, side, net }] of loops) {
+    const [outs, ins] = [true, false].map((out) => ports.filter((p) => p.out === out && p.tag === tag && sideOf(tag, p.port) === side).map((p) => p.l)), start = outs.map((l) => [l, 0]);
+    for (const l of walk(start).joins) {
+      const to = key(l.to) ? new Set([key(l.to)]) : walk(next(l)).reached; if (!to.has(me) || (key(l.to) === me && ins.every((x) => x === l || found.has(x)))) continue;
+      if ([...to].some((k) => loops.get(k)?.net !== net)) continue; // it also leads on, so it is the way out
+      found.add(l); if (![...walk(start).reached].some((k) => k !== me)) found.delete(l); // the only way out of the machine
+    }
+  }
+  return found;
 }
 
 // --- 2. What the plant is for -------------------------------------------------
@@ -139,6 +173,7 @@ export function derive(input) {
 function work(input, must) {
   const g = structuredClone(input), questions = [];
   if (!g.derived) adopt(g);
+  g.recycles = recyclesOf(g);
   const by = plain(g.equipment.map((e) => [e.tag, e])), listed = (g.valves || []).filter((v) => v.tag && !v.standby), valve = plain(listed.map((v) => [v.tag, v]));
   const whole = netsOf(g, []), classes = twins(g, portsOf(g, whole));
 
@@ -355,6 +390,7 @@ function work(input, must) {
   function auxPort(l) { const s = SIDES[by[l.from.tag]?.type]; if (!s) return false; const e = els.find((x) => x.items.some((i) => !i.aux && i.tags?.includes(l.from.tag))); return !!e && !e.out.includes(nets.start(l)) && !lineService[nets.start(l)] && s[1].includes(l.from.port); }
 
   const target = goalLine ? goalLine.service : home(goal)[0];
+  delete g.recycles;
   Object.assign(g, { services: S, needs: { ...needs }, stops: { ...stops }, product: target ?? '', derived: true, ...(goal ? { goal } : {}) });
   return { graph: g, questions };
 }
@@ -369,7 +405,8 @@ export function answerAlone(graph, tags, yes) {
 // --- 5. The check ----------------------------------------------------------------
 // Walks the drawing itself, without services: does anything still reach the goal
 // when these parts are gone? Deliberately simple and separate from derive().
-export function reaches(g, down) {
+export function reaches(graph, down) {
+  const g = { ...graph, recycles: recyclesOf(graph) };
   const nets = netsOf(g, (g.valves || []).filter((v) => down.has(v.tag) && !v.bypass)), real = { ...g, lines: g.lines.filter((l) => !l.standby) }, ports = portsOf(real, nets).filter((p) => !down.has(p.tag));
   const goals = (twins(real, portsOf(real, netsOf(g, []))).find((c) => c.some((e) => e.tag === g.goal)) || []).map((e) => e.tag).filter((t) => !down.has(t));
   const goalLine = real.lines.find((l) => l.id === g.goal), seen = new Set();

@@ -106,3 +106,4 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Independent check (23 December 2026)
 
 - **An open line end counts as leading outside the drawing,** also without a text at it. So a plant can show 100 % although a machine was deleted, for example the condenser pump in "Data center cooling". The editor lists every such end with this assumption. To change: `opens()` and `reaches()` in `app/dependencies.js`.
+- **A pipe that leads back to the inlet of the same machine is no way around it.** A pump with such a return line stops the plant when it fails, a closed valve in the return line does not. Only a pipe from inlet to outlet is a bypass, so the direction of the flow counts. A return line that runs around several machines in a row is still treated as a loop: a valve in it counts as needed. To change: `recyclesOf()` in `app/dependencies.js`.
