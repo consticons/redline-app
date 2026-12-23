@@ -363,6 +363,7 @@ export function prepare(input) {
   return g;
 }
 
+const NAMELESS = /not known here\.$|not recognised/; // what a reader says about a symbol it has no type for
 const THROUGH = ['pump', 'compressor', 'filter', 'centrifuge', 'dryer'];
 // lint() plus what it does not see. Each: { level, where, text, at: { kind, i } }
 export function check(g, uncertain = []) {
@@ -373,7 +374,7 @@ export function check(g, uncertain = []) {
   g.equipment.forEach((e, i) => {
     const at = { kind: 'machine', i };
     if (!e.tag || e.tag.includes('.') || e.tag in Object.prototype) say('error', e.tag || e.name || 'Machine', badName(g, e.tag), at);
-    if (e.type === 'generic') say('warn', e.tag, 'Unknown symbol. Which machine is it?', at);
+    if (e.type === 'generic' && !uncertain.some((u) => u.where === e.tag && NAMELESS.test(u.text))) say('warn', e.tag, 'Unknown symbol. Which machine is it?', at);
     const mine = connected(g, e); // a compressor may draw air from the room
     if (THROUGH.includes(e.type) && mine.length) for (const [side, text] of [['to', 'Nothing flows in.'], ['from', 'Nothing flows out.']]) if (!mine.some((x) => x.side === side) && !(side === 'to' && e.type === 'compressor')) say('warn', e.tag, text, at);
   });
@@ -422,10 +423,10 @@ export function answers(p, g) {
   if (/Is it a hand valve\?$/.test(T)) return r('It is a hand valve', fix('A control valve', 'control'));
   if (/Is it really a pipe\?$/.test(T)) return r('It is a pipe', fix('Delete it', 'delete'));
   const open = /^(?:The|Its) (start|end) is open\./.exec(T); if (open) return { ok: 'It goes on outside', fix: fix('Connect it', null, open[1] === 'start' ? 'from' : 'to') };
-  const flows = /^Nothing flows (in|out)\.$/.exec(T); if (flows) return r(null, fix('Add a line', flows[1]));
-  if (/^No line is connected/.test(T)) return r(null, fix('Add a line', (PORTS[g.equipment[p.at.i]?.type] && Object.values(PORTS[g.equipment[p.at.i].type]).some(([way]) => way === 'in')) ? 'in' : 'out'));
+  const flows = /^Nothing flows (in|out)\.$/.exec(T); if (flows) return r(null, fix('Connect it', flows[1]));
+  if (/^No line is connected/.test(T)) return r(null, fix('Connect it', (PORTS[g.equipment[p.at.i]?.type] && Object.values(PORTS[g.equipment[p.at.i].type]).some(([way]) => way === 'in')) ? 'in' : 'out'));
   if (/made up\.$|appears twice|found twice|more than once|needs a tag|cannot (be used|contain)|another tag/.test(T)) return r('Keep it', fix(p.at.kind === 'line' ? 'Change the name' : 'Change the tag', null, p.at.kind === 'line' ? 'id' : 'tag'));
-  if (/^Unknown symbol|Unknown machine type/.test(T)) return r(null, fix('Choose the type', null, 'type'));
+  if (/^Unknown symbol|Unknown machine type/.test(T) || (NAMELESS.test(T) && machine && g.equipment[p.at.i].type === 'generic')) return r(null, fix('Choose the type', null, 'type'));
   if (machine && /treated as|not known here|not recognised|^Is this a /.test(T)) return r('It is right', fix('Choose another type', null, 'type'));
   if (p.at.kind === 'line' && /DN \d|pipe size/.test(T)) return r('It is right', fix('Change the size', null, 'dn'));
   if (/can carry only/.test(T)) return r(null, fix('Change it', null, 'capacity'));

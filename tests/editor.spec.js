@@ -182,3 +182,20 @@ test('a phone comes closer to what is selected, and has room for the list when h
   expect(sheet.x + sheet.width).toBeLessThanOrEqual(panel.x); expect(sheet.y + sheet.height).toBeLessThanOrEqual(390); expect(panel.height).toBeGreaterThan(240); expect(build.y + build.height).toBeLessThanOrEqual(390);
   await page.getByRole('button', { name: 'Add a machine' }).click(); await expect(page.getByRole('button', { name: 'Find a free spot' })).toBeInViewport({ ratio: 1 });
 });
+
+test('taking back while a line is held only lets go of it', async ({ page, hasTouch }) => {
+  test.skip(hasTouch); await open(page); await page.locator('[data-k="list-line"]').click(); await row(page, 'W-703').click();
+  const pull = async (by) => { const b = await page.locator('.ed-pull:not([hidden])').first().boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + by, b.y + b.height / 2 + by, { steps: 4 }); };
+  const path = async () => String((await saved(page)).lines.find((l) => l.id === 'W-703').path);
+  await pull(25); await page.mouse.up(); await expect(page.locator('.ed-said')).toContainText('new way'); const first = await path();
+  await pull(25); await page.keyboard.press('Control+z'); await page.mouse.up(); expect(await path()).toBe(first);
+  await page.keyboard.press('Control+z'); await expect(page.locator('.ed-bar').getByRole('button', { name: 'Redo' })).toBeEnabled(); await expect(page.locator('.ed-bar').getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+
+test('a plan built by hand delivers where it ends', async ({ page }) => {
+  await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles('fixtures/skid/drawing-scan.jpg'); await page.getByRole('button', { name: 'Build it in the editor' }).click();
+  await expect(page.locator('.ed-problems h2')).toHaveText('Start with a machine'); await expect(page.locator('.ed-left')).toContainText('must be corrected first');
+  for (const [type, x, y] of [['tank', 200, 400], ['pump', 600, 600], ['tank', 1200, 400]]) { await page.getByRole('button', { name: 'Add a machine' }).click(); await page.getByLabel('Which machine').selectOption(type); await page.waitForTimeout(350); await click(page, x, y); }
+  for (const pair of [[[200, 400], [600, 600]], [[600, 600], [1200, 400]]]) { await page.getByRole('button', { name: 'Add a line', exact: true }).click(); await page.waitForTimeout(350); for (const p of pair) await click(page, ...p); }
+  await page.locator('.ed-back').click(); await expect(field(page, 'goal')).toHaveValue('T-102'); await expect(page.locator('.ed-problems h2')).toHaveText('Nothing left to look at');
+});

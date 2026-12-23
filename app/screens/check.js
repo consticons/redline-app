@@ -14,6 +14,7 @@ import { message, missing } from './message.js';
 
 const LISTS = { machine: 'equipment', line: 'lines', valve: 'valves' };
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const CLOSER = 'M13.5 13.5L17.5 17.5M9 3.5A5.5 5.5 0 1 1 9 14.5A5.5 5.5 0 1 1 9 3.5M6.5 9H11.5M9 6.5V11.5'; // a magnifying glass with a plus
 const LIFE = 8; // years, for parts without a value of their own in sim.js
 
 export async function check({ id }) {
@@ -51,7 +52,7 @@ class Editor {
     this.undoB = tool('Undo', 'M7 4L3 8L7 12M3 8H12A5 4.5 0 0 1 12 17H8', () => this.undo()); this.redoB = tool('Redo', 'M13 4L17 8L13 12M17 8H8A5 4.5 0 0 0 8 17H12', () => this.redo());
     this.kind = el('select', { 'aria-label': 'Which machine', onchange: () => { this.draw(); } }, edit.KINDS.map((k) => el('option', { value: k.type, ...(k.type === 'pump' ? { selected: true } : {}) }, k.label)));
     this.addM = tool('Add a machine', 'M10 4V16M4 10H16', () => this.setMode(this.mode === 'machine' ? null : 'machine'), 'Machine'); this.addL = tool('Add a line', 'M3 14H9V6H17', () => this.setMode(this.mode === 'line' ? null : 'line'), 'Line');
-    this.zoomB = tool('Zoom in', 'M13.5 13.5L17.5 17.5M9 3.5A5.5 5.5 0 1 1 9 14.5A5.5 5.5 0 1 1 9 3.5M6.5 9H11.5M9 6.5V11.5', () => { if (this.view.z.k > 1) this.view.look(1, 0, 0); else this.view.zoom(2.2); }); this.zoomB.classList.add('ed-only');
+    this.zoomB = tool('Zoom in', CLOSER, () => { if (this.view.z.k > 1) this.view.look(1, 0, 0); else this.view.zoom(2.2); }); this.zoomB.classList.add('ed-only');
     this.look = ['Original', 'Corrected'].map((t, i) => el('button', { onclick: () => { this.clean = !!i; this.draw(); } }, t));
     this.hintBox = el('div', { class: 'ed-hint' }); this.said = el('p', { class: 'ed-said', role: 'status' }); this.again = el('button', { onclick: () => this.undo() }, 'Undo');
     this.panel = el('div', { class: 'ed-panel' }); this.left = el('p', { class: 'ed-left' });
@@ -75,6 +76,7 @@ class Editor {
   change(fn, { select, settled = true, aim = false } = {}) {
     const graph = structuredClone(this.graph), item = this.item && graph[LISTS[this.sel.kind]][this.sel.i], name = item && (item.tag ?? item.id);
     let uncertain = this.now.uncertain; const said = fn(graph, item);
+    if (aim) graph.goalBy = 'you'; else if (!this.printed.equipment.length && !graph.goalBy) delete graph.goal; // a plan that is being built by hand: the end is where it ends now
     if (item && settled) uncertain = uncertain.filter((u) => u.where !== name); // whoever corrects it has looked at it
     if (aim) uncertain = uncertain.filter((u) => !/what the plant is for/.test(u.text));
     uncertain = edit.doubtsLeft(this.graph, graph, uncertain);
@@ -103,24 +105,25 @@ class Editor {
   select(sel) { if (!this.sel) this.was = this.scroll; this.sel = sel?.i === undefined ? null : { kind: sel.kind, i: sel.i }; this.say(''); this.fresh = true; this.draw(); }
   get pageScrolls() { return getComputedStyle(this.panel).overflowY === 'visible'; } // on an upright phone
   get scroll() { return this.pageScrolls ? scrollY : this.panel.scrollTop; }
-  zoomed(k) { const text = k > 1 ? 'Show the whole drawing' : 'Zoom in'; this.zoomB.setAttribute('aria-pressed', k > 1); this.zoomB.setAttribute('aria-label', text); this.zoomB.title = text; }
+  zoomed(k) { const text = k > 1 ? 'Show the whole drawing' : 'Zoom in'; this.zoomB.setAttribute('aria-pressed', k > 1); this.zoomB.setAttribute('aria-label', text); this.zoomB.title = text; this.zoomB.querySelector('path').setAttribute('d', k > 1 ? CLOSER.replace('M9 6.5V11.5', '') : CLOSER); }
   setMode(mode) { this.mode = mode; this.first = this.nag = null; this.say(''); this.draw(); }
   key(e) {
-    if (e.key === 'Escape' && this.view?.start?.moving) return this.view.cancel();
+    const back = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z';
+    if ((e.key === 'Escape' || back) && this.view?.start?.moving) { e.preventDefault(); return this.view.cancel(); } // lets go of what is held, no more
     if (e.key === 'Escape' && (this.mode || this.sel) && !e.target.closest?.('select')) { if (this.mode) this.setMode(null); else this.select(null); return; }
     if (e.target.matches?.('input,select')) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && this.now) { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); }
+    if (back && this.now) { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); }
   }
 
   // --- on the drawing ---
   move(i, x, y, done) {
     this.sel = { kind: 'machine', i };
-    if (done === null) { this.preview = null; return this.draw(); }
+    if (done === null) { this.preview = null; this.drawSheet(); return this.draw(); }
     if (done) return this.change((g, e) => edit.moveMachine(g, e, x, y), { settled: false });
     this.preview = structuredClone(this.graph); edit.moveMachine(this.preview, this.preview.equipment[i], x, y); this.drawSheet();
   }
   bend(i, piece, p, done) {
-    if (done === null || (done && !this.bent)) { this.preview = this.bent = null; return this.draw(); }
+    if (done === null || (done && !this.bent)) { this.preview = this.bent = null; this.drawSheet(); return this.draw(); }
     const { onPrint } = this.view;
     if (done) { const to = this.bent; this.bent = null; return this.change((g, l) => { edit.bend(g, l, piece, to, onPrint); return `${l.id} has a new way. Its connections stay.`; }, { settled: false }); }
     const g = structuredClone(this.graph); if (!edit.bend(g, g.lines[i], piece, p, onPrint)) return; // no way there, it stays where it was
