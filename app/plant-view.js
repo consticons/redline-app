@@ -171,6 +171,7 @@ export class PlantView {
     for (const e of P.eq) if (e.fix && this.fixed && sol.eq[e.tag] < 0.05) c.eq[e.tag] ??= -0.5;
     this.before = this.solution.out; this.solution = sol; this.failure = c; this.comeback = sim.revive(P, this.down, c, undefined, { from, sol });
     Object.assign(this, { T: 0, H: 0, direction: 1 });
+    if (c.eq[from] !== undefined && sol.eq[from] < 0.05) this.first.add(from); // it started, but has to wait: a phone shows that too
   }
 
   oneFailed() {
