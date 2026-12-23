@@ -8,6 +8,7 @@ import { endAt, nearest, pickPort, portsOf, settle, sizeOf } from '../edit.js';
 import { FileError } from './error.js';
 import { typeOfWord } from './kinds.js';
 
+const ROLES = ['must', 'one', 'share', 'extra']; // answers about streams that meet
 const DN = 80; // assumed where no pipe size is known
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const list = (x, what) => { if (x === undefined || x === null) return []; if (!Array.isArray(x) || !x.every(isObject)) throw new FileError(`This file is damaged: "${what}" is not a list.`); return x; };
@@ -46,6 +47,8 @@ export function repair(input, doubts = []) {
     for (const [k, v] of Object.entries(isObject(m.options) ? m.options : {})) { if (OPTIONS[k] && number(v) !== null) options[k] = within(k === 'n' ? Math.round(v) : v, ...OPTIONS[k]); else if (['flip', 'rail'].includes(k) && typeof v === 'boolean') options[k] = v; }
     if (Object.keys(options).length) e.options = options;
     if (m.reserve === true) e.reserve = true;
+    for (const k of ['bypass', 'needed', 'output']) if (typeof m[k] === 'boolean') e[k] = m[k]; // answers given in the check step
+    if (number(m.bypass) > 0) e.bypass = within(m.bypass, 0.001, 1);
     const [w, h] = sizeOf(e); e.x = within(m.x, w / 2, SHEET.w - w / 2); e.y = within(m.y, h / 2, SHEET.h - h / 2);
     if (m.x < 0 || m.y < 0 || m.x > SHEET.w || m.y > SHEET.h) doubt(tag, 'It lay outside the sheet.');
     if (T.vessel) e.reliefValve = m.reliefValve === true;
@@ -119,12 +122,15 @@ export function repair(input, doubts = []) {
     if (tag) { doubt(where, tag.note); renamed.set(r, tag.name); }
     const kind = r.kind ?? r.type, control = /^(control|regel)/i.test(kind);
     if (tag && !control && !/^(hand|manual)/i.test(kind) && /^(?:\d{1,3}-)?[FLTPQX]C?V-?\d/.test(tag.name)) doubt(tag.name, 'Its tag says control valve, but the file does not. Is it a hand valve?');
-    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
+    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : number(r.bypass) > 0 ? { bypass: within(r.bypass, 0.001, 1) } : {}) }];
   });
   g.instruments = (Array.isArray(input.instruments) ? input.instruments : []).filter(isObject).slice(0, 200).flatMap((n) => { const a = point([n.x, n.y]), b = point([n.tx, n.ty]); return a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 1 ? [{ letters: clean(n.letters, 6), number: clean(n.number, 10), x: a[0], y: a[1], tx: b[0], ty: b[1] }] : []; });
 
   // --- what a saved plant knows besides the drawing ---
   const goal = by.get(key(input.goal))?.tag ?? lineBy.get(key(input.goal))?.id; if (goal) g.goal = goal;
+  const partOf = (t) => by.get(key(t))?.tag ?? g.valves.find((v) => key(v.tag) === key(t))?.tag ?? lineBy.get(key(t))?.id;
+  const answers = (Array.isArray(input.answers) ? input.answers : []).filter((a) => isObject(a) && Array.isArray(a.tags) && a.tags.every((t) => partOf(t)) && (a.kind === 'alone' ? Array.isArray(a.loads) && a.loads.every((x) => number(x) > 0) && a.loads.length === a.tags.length : a.kind === 'streams' ? Array.isArray(a.roles) && a.roles.every((r) => ROLES.includes(r)) && a.roles.length === a.tags.length : a.kind === 'outlet' && ['one', 'share', 'only'].includes(a.value))).slice(0, 200);
+  if (answers.length) g.answers = answers.map((a) => ({ kind: a.kind, tags: a.tags.map(partOf), ...(a.kind === 'alone' ? { loads: a.loads.map((x) => within(x, 0.001, 100)) } : a.kind === 'streams' ? { roles: [...a.roles] } : { value: a.value }) }));
   if (isObject(input.media)) { g.media = {}; for (const [k, m] of Object.entries(input.media)) if (clean(k, 40) === k && !(k in {}) && isObject(m) && clean(m.name, 80)) g.media[k] = media(m); }
   // Hand-made services carry names, flows and shares. derive() takes those over and works out the rest.
   const same = [...renamed].every(([raw, name]) => clean(raw.tag ?? raw.id, 40) === name || !clean(raw.tag ?? raw.id, 40));

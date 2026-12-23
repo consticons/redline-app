@@ -158,11 +158,26 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **On the flat drawing a label is left out rather than put on another machine.** To change: `onSheet()` in `src/tags.js`.
 - **On a phone the second row of the ranking makes room for "Why"** during a failure. To change: `drawWhy()` in `app/plant-view.js`.
 
+## What the drawing does not say, asked in the check step (23 December 2026)
+
+- **Every question brings its answers,** and `answer(graph, question, value)` in `app/dependencies.js` writes one into the graph. An assumed answer has a frame, a given one is filled, a click on the framed one confirms it without changing a number. To change: `questions()` in `app/screens/check.js`.
+- **Three or more equal machines:** "How many of these 3 does the plant need?". Without an answer all are needed, except P-101A, P-101B, P-101C, where one is spare. If two are enough, the loss of one costs nothing.
+- **Machines with pipes of different sizes** share the work by the area of their pipes, with nothing to spare. Equal ones carry 120 % together, as before. To change: `bySize()`.
+- **Different streams that meet** (in a pipe, a tank or at the inlets of a machine) are all needed until someone says otherwise: both, one is enough, each brings a part (by pipe size), or only one of them. The prepared examples count as answered, all are needed there.
+- **Water that is added to a closed loop** counts as needed until the question is answered. That shows too much loss rather than too little.
+- **A drawn way around a machine or a row of machines** lets the plant run without them, with a question. A thinner pipe carries only a part, below 5 % it counts as none. A valve with a full pipe around it stays harmless without a question.
+- **A pipe that only brings a part of the flow back into a tank** does not stop the plant, with a question. If there is another tank on that way it is not decided like this, because that tank may be the source.
+- **Several product tanks or outlets with the same name and another number** ("Product tank 1", "Truck 2") share the output, with a question. Tanks with different names that both say product, storage or output are asked about, but only the goal counts until then.
+- **Answers about ways and streams** are kept in `answers` in the graph, by the tags of their machines. They follow a new name and are asked again when one of the machines is gone.
+- **Not solved: return pipes inside other pipes around.** Two cases still show too little loss. A return pipe that ends in the feed pipe of a tank with two inlets makes the pump before it look harmless. A return pipe together with a pipe around the machines before the pump makes the pump look bypassed, the question about it names a pipe that is none. Both were like that before. A first attempt for the second case made other parts look harmless, so it was taken back. To change: `recyclesOf()` in `app/dependencies.js`.
+- **Not solved: steam or cooling water that runs through several heat exchangers in a row.** If the first one fails, the next one keeps its steam.
+
 ## Look of the plant in 3D (23 December 2026)
 
 - **Posts under high pipes are not on the drawing.** They are only there so that no pipe floats, nobody can stop them and they do not count. To change: `supports()` in `app/adapter.js`.
 - **High pipes come down to about 5 metres before they cross the plant,** as in a real one. That also took away the triangle over the distillation column. To change: `RACK` and `BEND` in `app/adapter.js`.
 - **The plant always fills the free part of the screen,** so a small plant looks as large as a big one. To change: `frame()` in `app/plant-view.js`.
+
 ## Check the drawing, second round (23 December 2026)
 
 - **Each uncertain point has its own answers,** for example "Turn it around" instead of only "It is right". The app recognises them by the text of the point. To change: `answers()` in `app/edit.js`. A new text without an entry there gets "It is right" and "Change it".

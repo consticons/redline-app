@@ -252,14 +252,17 @@ function retype(g, e, type) {
   changed(g);
   return rest.length > 0 && mine.length > 2 && Object.values(ways).some(([, , half]) => half === 2);
 }
+// Answers name the machines or valves they are about.
+const renameAnswers = (g, old, tag) => { for (const a of g.answers || []) a.tags = a.tags.map((t) => (t === old ? tag : t)); };
+const dropAnswers = (g, tag) => { if (g.answers) g.answers = g.answers.filter((a) => !a.tags.includes(tag)); };
 export function renameMachine(g, e, tag) {
   const old = e.tag, mine = connected(g, e), only = g.equipment.filter((x) => x.tag === old).length === 1;
   e.tag = tag; for (const { l, side } of mine) l[side].tag = tag;
-  if (only) { if (g.goal === old) g.goal = tag; if (g.why?.[old]) { g.why[tag] = g.why[old]; delete g.why[old]; } }
+  if (only) { renameAnswers(g, old, tag); if (g.goal === old) g.goal = tag; if (g.why?.[old]) { g.why[tag] = g.why[old]; delete g.why[old]; } }
 }
 export function removeMachine(g, e) { // its lines stay, with an open end
   for (const { l, side } of connected(g, e)) { l[side] = {}; again(l); }
-  g.equipment.splice(g.equipment.indexOf(e), 1); if (g.goal === e.tag) delete g.goal; changed(g);
+  g.equipment.splice(g.equipment.indexOf(e), 1); if (g.goal === e.tag) delete g.goal; dropAnswers(g, e.tag); changed(g);
 }
 
 // How much a machine carries was assumed for the group it stood in. When machines
@@ -338,7 +341,7 @@ export function renameLine(g, l, id) {
   const old = l.id, twin = g.lines.find((x) => x !== l && x.id === old), mine = (p) => !twin || nearest(l.path, p).d <= nearest(twin.path, p).d;
   for (const v of g.valves) if (v.line === old && mine([v.x, v.y])) v.line = id;
   for (const x of g.lines) for (const side of ['from', 'to']) if (x[side].line === old && mine(tip(x, side))) x[side].line = id;
-  l.id = id; if (!twin && g.goal === old) g.goal = id;
+  l.id = id; if (!twin) { renameAnswers(g, old, id); if (g.goal === old) g.goal = id; }
 }
 export function removeLine(g, l) { // its valves go with it, branches stay with an open end
   if (g.lines.filter((x) => x.id === l.id).length === 1) {
@@ -355,7 +358,7 @@ export function addValve(g, l) {
   g.valves.push(v); changed(g); return v;
 }
 export function moveValve(g, v, l) { const all = segs(l.path).sort((a, b) => gapTo(...b) - gapTo(...a))[0]; v.line = l.id; v.x = (all[0][0] + all[1][0]) / 2; v.y = (all[0][1] + all[1][1]) / 2; changed(g); }
-export function renameValve(g, v, tag) { const old = v.tag; if (tag) v.tag = tag; else delete v.tag; if (old && tag && g.why?.[old]) { g.why[tag] = g.why[old]; delete g.why[old]; } }
+export function renameValve(g, v, tag) { const old = v.tag; if (tag) v.tag = tag; else delete v.tag; if (old && tag) renameAnswers(g, old, tag); if (old && tag && g.why?.[old]) { g.why[tag] = g.why[old]; delete g.why[old]; } }
 export function removeValve(g, v) { g.valves.splice(g.valves.indexOf(v), 1); changed(g); }
 
 // --- 5. What to look at --------------------------------------------------------------
