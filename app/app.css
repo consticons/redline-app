@@ -20,7 +20,7 @@
 .cards img{display:block;width:100%;height:auto;box-shadow:0 0 0 1.5px var(--line);margin-bottom:14px;transition:box-shadow .2s}
 .cards a:hover img{box-shadow:0 0 0 2px var(--cob)}
 .cards b{display:block;font-size:21px;font-weight:600;letter-spacing:-.025em}
-.cards span{color:var(--soft);font-size:16px}
+.cards p{margin:4px 0 6px;color:var(--ink);font-size:16px;line-height:1.4}.cards span{color:var(--soft);font-size:15px}
 
 .plain{min-height:100vh;display:grid;align-content:center;justify-items:start;gap:24px;padding-top:90px;padding-bottom:60px}
 .plain h1{font-size:clamp(36px,4.6vw,76px)}
