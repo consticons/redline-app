@@ -126,6 +126,10 @@ const cases = [
   ['machines called like words of the language', plant(['Tconstructor > P1', 'P1 > T2']), { P1: 1 }],
   ['a day tank that runs over into the supply tank', plant(['T1 > P1', 'P1 > F1', 'F1 > T2', 'T2.front > K1', 'T2.top > T1.top > 50', '"Tanker" > T1.left'], [], { goal: 'K1' }), { T1: 1, P1: 1, F1: 1, T2: 1 }],
   ['the same without a tanker', plant(['T1 > P1', 'P1 > F1', 'F1 > T2', 'T2.front > K1', 'T2.top > T1.top > 50'], [], { goal: 'K1' }), { T1: 1, P1: 1, F1: 1, T2: 1 }],
+  ['two pumps into a tank with two inlets and a pipe back', plant(['T1 > P1', '@1 > P2', 'P1 > T2.left', 'P2 > T2.front', '@4:50 > T1.top > 50']), { P1: 0.4, P2: 0.4, 'P1 P2': 1, T1: 1 }],
+  ['a day tank with two inlets and a pipe back', plant(['T1 > P2', 'T1 > P4', 'P2 > T5.left', 'P4 > T5.front', 'T5 > P6', 'P6 > T7', '@6:50 > T5.top > 50'], [], { goal: 'T7' }), { T1: 1, P2: 0.4, P4: 0.4, T5: 1, P6: 1 }],
+  ['a closed loop with two heaters into a tank', plant(['T1 > P1', 'P1 > H1', 'H1 > E1', '@3:50 > E2', 'E1 > T1.left', 'E2 > T1.front'], [], { goal: 'H1' }), { P1: 1, E1: 0.4, E2: 0.4, 'E1 E2': 1 }],
+  ['a loop where the pumps meet again', plant(['P1 > H1', 'H1 > C1', 'C1 > P1', '@3:50 > P2', 'P2 > @1'], [], { goal: 'H1' }), { P1: 0.4, P2: 0.4, C1: 1, 'P1 P2': 1 }],
   ['an output that leaves the sheet', plant(['T1 > P1', 'P1 > "Product"']), { P1: 1, T1: 1 }],
 ];
 for (const [name, raw, want] of cases) {
@@ -160,6 +164,8 @@ for (const [name, raw, want] of cases) {
   const loopT = plant(['T1 > P1', 'P1 > H1', 'H1 > C1', 'C1 > T1', '"Make-up" > P9 > 40', 'P9 > T1.top > 40'], [], { goal: 'H1' }), loopP = plant(['P1 > H1', 'H1 > C1', 'C1 > P1', 'T7 > P9 > 25', 'P9 > @3 > 25'], [], { goal: 'H1' });
   const call = (g, names) => { for (const e of g.equipment) if (names[e.tag]) e.name = names[e.tag]; return g; }, prod = call(plant(['T1 > P1', '@1 > P2', 'P1 > T2', 'P2 > T3'], [], { goal: 'T2' }), { T2: 'Product tank 1', T3: 'Product tank 2' }), store = call(plant(['T1 > P1', 'P1 > T2', '@2 > T3']), { T2: 'Product tank', T3: 'Storage tank' });
   const truck = plant(['T1 > P1', 'P1 > T2', '@2:50 > T3', 'P2 > "Truck 1"', 'P3 > "Truck 2"', 'T2 > P2', 'T3 > P3']), big = plant(['T1 > P1 > 150', '@1 > P2 > 50', 'P1 > T2 > 150', 'P2 > @3 > 50']), thin = plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > @3 > 15']), part = plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > @3 > 60']);
+  const beside = plant(['T1 > P1', 'P1 > H1', 'H1 > T1', '@2:30 > F5 > 40', 'F5 > T1.top > 40'], [], { goal: 'H1' }), beside2 = plant(['T1 > P1', 'P1 > H1', 'H1 > T1', 'T1.front > P5 > 40', 'P5 > F5 > 40', 'F5 > T1.top > 40'], [], { goal: 'H1' }), hot = plant(['T1 > P1', 'P1 > "Hot water 1"', '@2:10 > T4', 'T4 > "Hot water 2"'], ['V1 L2 50'], { goal: 'L2' });
+  const hot3 = plant(['"Water" > E1.ci', 'E1.co > "Hot water 1"', '"Water" > E2.ci', 'E2.co > "Hot water 2"', '"Steam" > E1.hi', 'E1.ho > E2.hi', 'E2.ho > "Condensate"', '"Water" > P3', 'P3 > "Hot water 3"'], [], { goal: 'L2' });
   const cooler = plant(['T1 > P1', 'P1 > T2', '@2:30 > E1 > 25', 'E1 > T1.top > 25']), sizes = plant(['T1 > P1 > 200', '@1 > P2 > 150', '@1 > P3 > 80', 'P1 > T2 > 200', 'P2 > @4 > 150', 'P3 > @4 > 80']), row = plant(['T1 > P1', 'P1 > F2', 'F2 > T3', '@2:20 > @3:80'], ['V2 L3 40']), row2 = plant(['T1 > P1', 'P1 > F2', 'F2 > F3', 'F3 > T4', '@2:20 > @4:80']), thinV = plant(['T1 > P1', 'P1 > T2', '@2:20 > @2:80 > 15'], ['V1 L2 50']), doses = plant(['T1 > P1', 'P1 > T2', 'T3 > P3 > 15', 'P3 > @2 > 15']);
   for (const [name, raw, kind, tags, value, want] of [
     ['three pumps', three, 'alone', 'P1,P2,P3', null, { P1: 0.2, 'P1 P2': 0.6 }], ['three pumps', three, 'alone', 'P1,P2,P3', 3, { P1: 0.2 }], ['three pumps', three, 'alone', 'P1,P2,P3', 2, { P1: 0, P2: 0, P3: 0, 'P1 P2': 0.45, 'P1 P2 P3': 1 }], ['three pumps', three, 'alone', 'P1,P2,P3', 1, { P1: 0, 'P1 P2': 0, 'P1 P2 P3': 1 }],
@@ -181,6 +187,10 @@ for (const [name, raw, want] of cases) {
     ['a pipe around two filters', row2, 'around', 'F2,F3', null, { F2: 0, F3: 0, P1: 1 }], ['a pipe around two filters', row2, 'around', 'F2,F3', false, { F2: 1, F3: 1, P1: 1 }],
     ['a thin pipe around a valve', thinV, 'around', 'V1', null, { V1: 1, P1: 1 }], ['a thin pipe around a valve', thinV, 'around', 'V1', true, { V1: 0, P1: 1 }], ['a thin pipe around a valve', thinV, 'around', 'V1', 'half', { V1: 0.5, P1: 1 }],
     ['a cooler in the pipe back to the tank', cooler, 'side', 'E1', null, { E1: 0, P1: 1, T1: 1 }], ['a cooler in the pipe back to the tank', cooler, 'side', 'E1', true, { E1: 1, P1: 1 }],
+    ['a filter beside a closed loop', beside, 'side', 'F5', null, { F5: 0, P1: 1, H1: 1 }], ['a filter beside a closed loop', beside, 'side', 'F5', true, { F5: 1, P1: 1 }],
+    ['a filter with a pump beside a closed loop', beside2, 'side', 'F5,P5', null, { F5: 0, P5: 0, P1: 1 }], ['a filter with a pump beside a closed loop', beside2, 'side', 'F5,P5', true, { F5: 1, P5: 1, P1: 1 }],
+    ['two outlets, a valve in the first', hot, 'outlet', 'L2,L4', null, { V1: 0.5, T4: 0.5, P1: 1 }], ['two outlets, a valve in the first', hot, 'outlet', 'L2,L4', 'only', { V1: 1, T4: 0 }],
+    ['three outlets, two of them in a row', hot3, 'outlet', 'L2,L4,L9', null, { P3: 0.333, E1: 0.333, E2: 0.333 }],
     ['a thin second stream', doses, 'streams', 'P1,P3', 'share', { P1: 1, P3: 0.022 }],
     ['a thin pipe around a heater', thin, 'around', 'E1', null, { E1: 1 }], ['a thin pipe around a heater', thin, 'around', 'E1', 'half', { E1: 0.5 }], ['a thin pipe around a heater', thin, 'around', 'E1', true, { E1: 0 }], ['half a pipe around a heater', part, 'around', 'E1', null, { E1: 0.604 }], ['half a pipe around a heater', part, 'around', 'E1', 'half', { E1: 0.604 }],
     ['a small dosing tank', dose, 'side', 'T3', null, { T3: 0 }], ['a small dosing tank', dose, 'side', 'T3', false, { T3: 0 }], ['a small dosing tank', dose, 'side', 'T3', true, { T3: 1, P1: 1 }],
@@ -206,8 +216,8 @@ for (const [name, raw, want] of cases) {
   for (const [raw, ways] of [[plant(['T1 > P1', '@1 > P2 > 80', 'P1 > T2', 'P2 > @3 > 80']), [[false], [true, false]]], [plant(['T1 > P1 > 150', '@1 > P2 > 50', 'P1 > T2 > 150', 'P2 > @3 > 50']), [['only P1'], [true, 'only P1']]], [plant(['T1 > P1 > 200', '@1 > P2 > 150', '@1 > P3 > 80', 'P1 > T2 > 200', 'P2 > @4 > 150', 'P3 > @4 > 80']), [[3], [3, 1, 3], ['not P3', 2, 3]]]]) {
     const ends = ways.map((list) => { const g = list.reduce((x, v) => said(x, 'alone', v), raw); return ['P1', 'P2'].map((t) => lost(g, t).toFixed(3)).join(); }); check(new Set(ends).size === 1, `the way to an answer changes it: ${ends.join(' or ')}`);
   }
-  // two outlets with names alike that hang on one row of machines: only the goal counts, nothing is lost silently
-  const two = derive(plant(['"Water" > E1.ci', 'E1.co > "Hot water 1"', '"Water" > E2.ci', 'E2.co > "Hot water 2"', '"Steam" > E1.hi', 'E1.ho > E2.hi', 'E2.ho > "Condensate"'], [], { goal: 'L2' })); check(near(lost(two.graph, 'E1'), 1) && (near(lost(two.graph, 'E2'), 1) || two.questions.some((q) => q.kind === 'outlet')), `two outlets with names alike: E2 loses ${lost(two.graph, 'E2')}`);
+  // two outlets with names alike that hang on one row of machines: nothing is lost silently
+  const two = derive(plant(['"Water" > E1.ci', 'E1.co > "Hot water 1"', '"Water" > E2.ci', 'E2.co > "Hot water 2"', '"Steam" > E1.hi', 'E1.ho > E2.hi', 'E2.ho > "Condensate"'], [], { goal: 'L2' })); check(two.questions.some((q) => q.kind === 'outlet' && q.assumed) && near(lost(two.graph, 'E2'), 0.5), `two outlets with names alike: E2 loses ${lost(two.graph, 'E2')}`);
   check(near(lost(derive(plant(['T1 > P1', 'P1 > F1', 'F1 > T2', '@3:70 > @1:30 > 50'])).graph, 'P1'), 1), 'a pipe back around a pump and a filter is no way around them');
   check(!derive(plant(['T1 > R1', 'R1 > T2', 'R1.vent > @2'], ['V1 L2 10', 'V2 L3'])).questions.some((q) => q.kind === 'streams'), 'a question about two outlets that are both needed');
 }
