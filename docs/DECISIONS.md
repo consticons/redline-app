@@ -146,5 +146,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Task 5, reading own drawings, second part (23 December 2026)
 
 - **Heat exchangers are asked about rather than guessed.** The way through is taken without a question only if position and labels do not contradict each other, or if both labels name supply and return of one medium. A few right readings are asked about too. To change: `portsFor()` and `sameStream()` in `app/files/plan.js`.
-- **65-PP-108 is a line of DN 65** if at least three numbers with the same letters and different sizes stand on the drawing. With a single letter like P or W one of the sizes has to be 65, 80, 125 or 150, because 10-P-101 is mostly pump 101 in area 10. To change: `coded` and `isLine` in `sort()` in `app/files/plan.js`.
+- **65-PP-108 is a line of DN 65** if at least three numbers with the same letters and different sizes stand on the drawing. With a single letter like P or W one of the sizes has to be 65, 80, 125 or 150, and a machine with the same letter and no number in front has to be on the drawing, except for W like water, because 10-P-101 is mostly pump 101 in area 10. To change: `coded` and `isLine` in `sort()` in `app/files/plan.js`.
 - **Water treatment with a way in is calculated as a filter,** and the check step says so. To change: the end of `guessType()` in `app/files/kinds.js`.
+
+- **In a drawing of your own a stopped machine says what it waits for,** "Waits for feed pump", because the flows there have no names. The examples keep their prepared names, such as "No condenser water". To change: `reasons()` in `src/failure.js`.

@@ -19,7 +19,7 @@ const MIXED = /(faul|gär|ferment\w*|digest\w*|reakt\w*|react\w*|stirred|rühr|b
 // What a word alone says, for files written by hand: "heat exchanger" -> hx
 export const typeOfWord = (s) => (MIXED.test(s) ? 'reactor' : LAST.test(s) ? 'tank' : ENDS.find(([, re]) => re.test(s))?.[0] ?? WORDS.find(([, re]) => re.test(s))?.[0] ?? 'generic');
 export const TAGS = {
-  P: 'pump', PU: 'pump', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
+  P: 'pump', PU: 'pump?', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
   E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', WA: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
 };
 

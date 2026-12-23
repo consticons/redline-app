@@ -77,10 +77,11 @@ function sizeIn(s) {
 function sort(texts) {
   const out = [], coded = (s) => { const m = /^(\d{2,4})-([A-Z]{1,4}-?\d{2,5}(?:-[A-Z0-9]{1,5})?)$/.exec(s.trim()); return m && STEPS.includes(Number(m[1])) ? { dn: Number(m[1]), id: m[2], kind: /[A-Z]+/.exec(m[2])[0] } : null; };
   // 65-PP-108 can be a line of DN 65 or machine PP-108 in area 65. Several sizes with the same letters are lines.
-  const codes = texts.map((t) => coded(t.s)).filter(Boolean), isLine = (c) => c && new Set(codes.filter((o) => o.kind === c.kind).map((o) => o.dn)).size > 1 && codes.filter((o) => o.kind === c.kind).length > 2 && (!(c.kind in TAGS) || codes.some((o) => o.kind === c.kind && (c.kind.length > 1 ? [15, 25, 32, 65, 80, 125, 150] : [65, 80, 125, 150]).includes(o.dn)));
+  const plain = texts.map((t) => /^([A-Z]{1,4})-?\d{1,5}[A-H]?(?=\s|$)/.exec(t.s.trim())?.[1]).filter((k) => k in TAGS); // tags of machines without an area in front
+  const codes = texts.map((t) => coded(t.s)).filter(Boolean), isLine = (c) => c && new Set(codes.filter((o) => o.kind === c.kind).map((o) => o.dn)).size > 1 && codes.filter((o) => o.kind === c.kind).length > 2 && (!(c.kind in TAGS) || (c.kind.length > 1 || plain.includes(c.kind) || (c.kind === 'W' && plain.length > 1 && codes.length > 3)) && codes.some((o) => o.kind === c.kind && (c.kind.length > 1 ? [15, 25, 32, 65, 80, 125, 150] : [65, 80, 125, 150]).includes(o.dn)));
   for (const t of texts) {
     const s = t.s.trim(), size = sizeIn(s); if (!s) continue;
-    const code = coded(s); if (isLine(code)) { out.push({ ...t, kind: 'size', dn: code.dn, id: norm(code.id) }); continue; }
+    const code = coded(s); if (isLine(code) || (code && !(code.kind in TAGS) && codes.some(isLine))) { out.push({ ...t, kind: 'size', dn: code.dn, id: norm(code.id) }); continue; }
     if (size) { const id = size.rest.split(/[\s,;/|()]+/).map((x) => x.replace(/^-+|-+$/g, '')).find((x) => /\d/.test(x) && /[A-Z]/.test(x)); out.push({ ...t, kind: 'size', dn: size.dn, id: id && norm(id) }); continue; }
     if (/^\d{1,3}-[A-Z]{1,3}-?\d{4,}/.test(s)) { out.push({ ...t, kind: 'text' }); continue; } // 80-P-1003 is the number of a line
     if (TAG.test(s) && !FORMULA.test(s)) { out.push({ ...t, kind: 'tag', s: norm(s) }); continue; }
@@ -320,7 +321,7 @@ export function readPlan(input) {
 
   // Each machine gets the closest tag that is not clearly a line number.
   const tags = words.filter((t) => t.kind === 'tag' && !t.used), pairs = [], pipeNear = (t) => Math.min(...open.map((q) => onPath(q.pts, [t.x, t.y]).d));
-  for (const t of tags) { const b = textBox(t), touching = pipeNear(t); for (const m of found) { const d = has(m.b, [t.x, t.y]) ? 0 : gapOf(b, m.b); if (d < 4.5 * T) pairs.push({ t, m, d: d + (d > 1.2 * T && touching < 1.3 * T ? 2 * T : 0) + (gapOf(b, m.b) ? 0 : longest(m.b) * 0.01) }); } for (const v of valves) { const d = gapOf(b, v.b2); if (d < 3 * T) pairs.push({ t, v, d: d + (/^(pump|compressor)/.test(TAGS[/[A-Z]+/.exec(t.s)[0]] ?? '') ? 3 : 0.2) * T }); /* P-1 is the pump beside it */ } }
+  for (const t of tags) { const b = textBox(t), touching = pipeNear(t); for (const m of found) { const d = has(m.b, [t.x, t.y]) ? 0 : gapOf(b, m.b); if (d < 4.5 * T) pairs.push({ t, m, d: d + (d > 1.2 * T && touching < 1.3 * T ? 2 * T : 0) + (gapOf(b, m.b) ? 0 : longest(m.b) * 0.01) }); } for (const v of valves) { const d = gapOf(b, v.b2); if (d < 3 * T) pairs.push({ t, v, d: d + (/^(pump|compressor)/.test(TAGS[/[A-Z]+/.exec(t.s)[0]] ?? '') && found.some((m) => m.parts.some((f) => f.round) && gapOf(b, m.b) < 4.5 * T) ? 3 : 0.2) * T }); /* P-1 is the pump beside it */ } }
   for (const { t, m, v } of pairs.sort((a, b) => a.d - b.d)) { const o = m || v; if (t.used || o.tag) continue; o.tag = t.s; o.tagAt = t; if (t.name) o.name = t.name; t.used = true; }
 
   // American plans often list the tags in a row along the edge, each one above or below its machine.
