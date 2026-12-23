@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import { answerFor } from '../app/fake-ai.mjs';
-import { CONNECTED, SUPABASE } from './fake-supabase.js';
+import { CONNECTED, SUPABASE, FakeSupabase } from './fake-supabase.js';
 
 let problems;
 test.beforeEach(({ page }) => { problems = []; page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|KHR_parallel/.test(m.text()) && problems.push(m.text())); page.on('pageerror', (e) => problems.push(e.message)); });
@@ -58,4 +58,14 @@ test('a scan is sent to the AI service only after somebody agreed', async ({ pag
   await press(page, 'Send and read'); await expect(page.locator('.upl').getByRole('alert')).toContainText('limit of drawings for today'); expect(sent.length).toBe(1);
   const { derived, ...graph } = skid; answer = { graph: { ...graph, equipment: graph.equipment.filter((e) => !e.standby), lines: graph.lines.filter((l) => !l.standby) }, uncertain: [] };
   await choose(page, 'fixtures/skid/drawing-scan.jpg'); await press(page, 'Send and read'); await expect(page.locator('.read')).toContainText('Read from your picture by AI'); await checking(page); expect(sent.length).toBe(2);
+});
+
+test('with an account an uploaded drawing is stored only with the tick', async ({ page, context }, info) => {
+  const fake = new FakeSupabase(); fake.add('anna@example.com'); await fake.serve(context);
+  await page.goto(`${CONNECTED}#/sign-in`); await page.getByLabel('Email').fill('anna@example.com'); await page.getByLabel('Password').fill('long enough 1'); await press(page, 'Sign in'); await expect(page.getByLabel('Choose a drawing')).toBeAttached();
+  await choose(page, 'tests/plans/osmosis.pdf'); await press(page, 'Skip'); await checking(page); await press(page, 'Build the plant'); await ready(page);
+  const tick = page.getByRole('checkbox', { name: /Store my drawing/ }); await expect(tick).not.toBeChecked();
+  await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.drawings.size).toBe(0);
+  await tick.check(); await press(page, 'Save'); await expect.poll(() => fake.drawings.size).toBe(1); await expect(page.getByText('Saved in your account.')).toBeVisible(); await shot(page, info, '1-saved');
+  const [stored] = fake.drawings.values(); expect(stored.type).toBe('image/png'); expect(stored.body.subarray(1, 4).toString()).toBe('PNG');
 });

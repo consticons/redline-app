@@ -25,7 +25,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The fix for the weakest machine is built in from the start** and hidden, so it appears at once. For any other machine the plant is built once more, which can take several seconds and may move machines a little.
 - **An accepted standby stays** when another machine gets one too. Only the latest can be taken out again.
 - **A standby machine is assumed to be as strong as the one it replaces** and to need the same supplies. To change: `suggestStandby()` in `app/standby.js`.
-- **A standby counts as available for its whole group.** With a third chiller, for example, the plant also gets by with one cooling tower less, so those leave the ranking. That comes from the simple model in `src/engine/sim.js` and is generous. To change: count `fix` there only while its partner is down.
+- **A standby only counts for a partner that is down** (changed in task 9, see there).
 - **Red bars only for the machine that is down,** not for the top of the ranking as on the website, because the specification keeps red for failures.
 - **No automatic fix** for valves, and none where a second machine does not fit on the sheet (the distillation column). The app says so.
 - **Three spacings are tried side by side** in separate workers on devices with four or more processor cores, one after the other on smaller ones. To change: `GAPS` in `app/build.js`.
@@ -93,3 +93,12 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Photos and scans** are recognised by content. If AI reading is switched on, the app first says that the picture goes to an AI service, and sends it only after "Send and read". Otherwise the plant can be built by hand on top of the picture.
 - **JSON export** is a link on the plant screen. It holds the plant without the proposed standby machine and without the drawing.
 - **Names keep their capital letter inside a sentence** if they are not English ("Add a standby Rohwasserpumpe"). `src/names.js` holds the list of English words.
+
+## Task 9, several failures (23 December 2026)
+
+- **One failure stays as simple as before:** the next click on another machine still replaces the failed one. "Stop another one too" makes the next click add to it. From two failures on, every further click adds one, and a click on a failed part starts only that part again. To change: `toggle()` in `app/plant-view.js`.
+- **A standby only steps in for a partner that is down or runs worse than the standby could,** and only as much as it can carry. Before, it added its capacity to the whole group, so a third chiller seemed to make up for a missing cooling tower. That gave wrong results with several failures. An accepted standby keeps this role (new field `reserve` on the machine, `spare` on the group). To change: `delivers()` in `src/engine/sim.js`.
+- **Several fixes come one after the other.** One button always offers the standby that helps next. If the output stays low, the text names what is still down. Parts without a second machine (valves) are named as well. Which one is next: `app/repair.js`.
+- **"Take the standby out" takes out only the latest one,** also after several failures.
+- **The ranking still looks at every part alone,** not at pairs. All failed parts are kept in the list so that they can be started again.
+- **A standby is never placed on top of another machine on the sheet.** If there is no free spot, there is no automatic fix. That is the case for V-502 in "Hydrogen electrolysis" once V-501 has a standby. To change: `suggestStandby()` in `app/standby.js`.

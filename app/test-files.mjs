@@ -31,6 +31,7 @@ for (const id of fs.readdirSync('fixtures')) {
   say(again.graph.id !== graph.id && graph.id !== g.id, `${id} keeps its id`);
 }
 {
+  same(fromJson(JSON.stringify({ equipment: [{ tag: 'P-1', type: 'pump', x: 200, y: 300, reserve: true }] })).graph.equipment[0].reserve, true, 'an accepted standby keeps its role');
   const { graph, uncertain } = fromJson(read('tests/plans/well.json')), g = derive(prepare(graph)).graph;
   same(errors(graph), [], 'well'); same(uncertain, [{ where: 'UV-13', text: 'The machine type "uv lamp" is not known here.' }, { where: 'W-6', text: 'No pipe size was found. DN 80 is assumed.' }], 'well, uncertain');
   same(graph.lines.at(-1).to, { label: 'To the village' }, 'well, open end'); same([graph.valves[1].x, graph.valves[1].y], [1400, 700], 'well, valve on its line');

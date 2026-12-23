@@ -44,6 +44,7 @@ export function repair(input, doubts = []) {
     const e = { tag, type, name: clean(m.name, 80) || T.label, x: 0, y: 0 }, options = {};
     for (const [k, v] of Object.entries(isObject(m.options) ? m.options : {})) { if (OPTIONS[k] && number(v) !== null) options[k] = within(k === 'n' ? Math.round(v) : v, ...OPTIONS[k]); else if (['flip', 'rail'].includes(k) && typeof v === 'boolean') options[k] = v; }
     if (Object.keys(options).length) e.options = options;
+    if (m.reserve === true) e.reserve = true;
     const [w, h] = sizeOf(e); e.x = within(m.x, w / 2, SHEET.w - w / 2); e.y = within(m.y, h / 2, SHEET.h - h / 2);
     if (m.x < 0 || m.y < 0 || m.x > SHEET.w || m.y > SHEET.h) doubt(tag, 'It lay outside the sheet.');
     if (T.vessel) e.reliefValve = m.reliefValve === true;

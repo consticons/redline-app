@@ -15,9 +15,13 @@
 - **Task 6, accounts and saving** (23 December 2026): corrections and saved plants outlast a closed tab. "Save" on the plant screen, the list "Your plants" beside the examples. With Supabase connected: sign-up, confirmation, sign-in, password reset, sign-out, plants in the account, the drawing only with a tick. One storage module (`app/storage/`) with two implementations that pass the same tests. Tables, bucket and policies in `supabase/migrations/`, tested with several accounts against a local Supabase that really runs (`supabase start`, no stand-in): `npm run test:db`. `tests/accounts.spec.js` runs against a made-up service, and with `TEST_SUPABASE_URL` against the local Supabase, with real emails and links.
 - **Task 5, machine-readable files** (23 December 2026): "Upload your drawing" takes JSON, SVG and vector PDF, by button or by dropping a file anywhere on the page. The file is read in the browser, what was found is marked on the own drawing, then the check step opens. A plant can be downloaded as JSON and opened again. Photos and scans get a clear message, or a question before they are sent to the AI service. Tests: `app/test-files.mjs` (ten own plans with known content, 1500 damaged files), `tests/files.spec.js` at 1440 × 900 and 390 × 844. Blind tests with 14 invented plans written by two subagents that did not write the reader: the last five at first gave 66 of 68 connections and 47 of 53 machine types right (counting plate and tube heat exchangers as the same), after fixes all connections. They are invented and simple, real plans will do worse. The second subagent was cut off by the usage limit before its report: its plans, stress files and browser script were run to the end by the author, who also looked at the pictures.
 
+- **Task 9, several failures** (23 December 2026): "Stop another one too" stops more parts while the first stays down. Red spreads from the new one, each part can start again alone, and standby machines are offered one after the other until the output is back or a part without a fix is named. A standby now only replaces a partner that is down. New tests: `app/test-several.mjs` (30,000 random sets of failures, every step on screen compared with the calculation, all 462 pairs of parts in the examples repaired) and `tests/several.spec.js`. Checked by a subagent that did not write it, at 1440 × 900, 1280 × 720 and 390 × 844, its five findings are fixed.
+
 ## Open
 
-Tasks 8 to 10, see TASKS.md.
+Tasks 8 and 10, see TASKS.md.
+
+- Several failures: the ranking does not show dangerous pairs, for example two pumps that back each other up. On a phone the list shows only two parts, the others are tapped in the plant or on the drawing.
 
 - Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed.
 - Editor on a phone: machines cannot be dragged with a finger, and the switch between original and corrected drawing is missing.
@@ -37,7 +41,7 @@ Tasks 8 to 10, see TASKS.md.
 - Files from real companies and straight from AutoCAD, Visio or draw.io. All test plans are invented and imitate the style of these programs.
 
 - Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
-
+- Several failures: choosing the second machine on the flat drawing was not clicked through, and only one failure at a time was tried in the browser for pharma, and for distillation and hydrogen on a phone. The calculation is tested for all five.
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.
