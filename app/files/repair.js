@@ -95,8 +95,8 @@ export function repair(input, doubts = []) {
   const spot = (E, seen = 0) => { const e = equipment.find((x) => x.tag === E.tag), on = lines.find((x) => x.id === E.line); return e ? [e.x, e.y] : on && seen < 9 ? on.path[0] ?? spot(on.from, seen + 1) ?? spot(on.to, seen + 1) : null; };
   const bare = lines.filter((l) => l.path.length < 2);
   for (const l of bare) { const a = spot(l.from) ?? spot(l.to) ?? [800, 450], b = spot(l.to); l.path = b && b !== a ? [a, b] : [a, [within(a[0] + 140, 0, SHEET.w), a[1]]]; if (l.from.label !== undefined && spot(l.to)) l.path = [[within(a[0] - 140, 0, SHEET.w), a[1]], a]; }
+  const drawn = new Map(input.drawn === true ? lines.map((l) => [l, l.path.map((p) => p.slice())]) : []); // app/drawn.js, with its slanted pieces
   for (const l of lines) l.path = square(l.path);
-  const drawn = new Map(input.drawn === true ? lines.map((l) => [l, l.path.map((p) => p.slice())]) : []); // app/drawn.js
   for (const l of lines) settle(g, l, { fresh: bare.includes(l) });
   for (const l of lines) for (const [side, i] of [['from', 0], ['to', -1]]) if (l[side].line) { const on = lines.find((x) => x.id === l[side].line); if (nearest(on.path, l.path.at(i)).d > TIDY) settle(g, l, { fresh: true }); }
 
