@@ -33,7 +33,7 @@ const add = (list, x) => { if (!list.includes(x)) list.push(x); };
 
 // --- 1. Nets: pipes that hang together -----------------------------------------
 // How far along its line a point lies. Points from a reader are only roughly right.
-function along(path, [x, y]) {
+function along(path, [x, y] = [0, 0]) {
   let best = [Infinity, 0], run = 0;
   for (let i = 1; i < path.length; i++) {
     const [ax, ay] = path[i - 1], [bx, by] = path[i], L = Math.hypot(bx - ax, by - ay);
@@ -89,7 +89,7 @@ function recyclesOf(g) {
     const seen = new Map(), joins = [], reached = new Set(), todo = [...from];
     while (todo.length) {
       const [l, at] = todo.pop(); if (seen.has(l) && seen.get(l) <= at) continue; seen.set(l, at);
-      for (const c of g.lines) if (c !== l && c.from.line === l.id && along(l.path, c.path[0]) >= at - 0.5) todo.push([c, 0]);
+      for (const c of g.lines) if (c !== l && c.from.line && c.from.line === l.id && along(l.path, c.path[0]) >= at - 0.5) todo.push([c, 0]);
       if (found.has(l)) continue;
       joins.push(l); todo.push(...next(l)); if (key(l.to)) reached.add(key(l.to)); else if (!l.to.line && !l.to.tag) reached.add('open');
     }
@@ -98,11 +98,13 @@ function recyclesOf(g) {
   const next = (l) => { const on = lineOf.get(l.to.line); return on && on !== l ? [[on, along(on.path, l.path.at(-1))]] : []; };
   for (const [me, { tag, side, net }] of loops) {
     const [outs, ins] = [true, false].map((out) => ports.filter((p) => p.out === out && p.tag === tag && sideOf(tag, p.port) === side).map((p) => p.l)), start = outs.map((l) => [l, 0]);
-    for (const l of walk(start).joins) {
-      const to = key(l.to) ? new Set([key(l.to)]) : walk(next(l)).reached; if (!to.has(me) || (key(l.to) === me && ins.every((x) => x === l || found.has(x)))) continue;
-      if ([...to].some((k) => loops.get(k)?.net !== net)) continue; // it also leads on, so it is the way out
-      found.add(l); if (![...walk(start).reached].some((k) => k !== me)) found.delete(l); // the only way out of the machine
-    }
+    const back = (l) => {
+      if (l.from.tag && key(l.from) !== me) return false; // brings something from another machine
+      const to = key(l.to) ? new Set([key(l.to)]) : walk(next(l)).reached; if (!to.has(me) || (key(l.to) === me && ins.every((x) => x === l || found.has(x)))) return false;
+      if ([...to].some((k) => loops.get(k)?.net !== net)) return false; // it also leads on, so it is the way out
+      found.add(l); const out = [...walk(start).reached].some((k) => k !== me); found.delete(l); return out; // unless it is the only way out of the machine
+    };
+    for (let l; (l = walk(start).joins.find(back));) found.add(l); // one after the other: what lies behind a return line belongs to other machines
   }
   return found;
 }
@@ -207,7 +209,7 @@ function work(input, must) {
     const crossed = !through && mine.some((p) => p.out) && mine.some((p) => !p.out);
     if (sides.length < 2 || crossed || (oneOut && sides.every((s) => s.some((p) => !p.out)) && !(through && fed(through)))) sides = [mine]; // the outlet was drawn on the other side
     else sides[0].push(...loose);
-    for (const s of sides) els.push({ items: [{ tags, type }], in: uniq(s.filter((p) => !p.out).map((p) => p.net)), out: uniq(s.filter((p) => p.out).map((p) => p.net)), sides: sides.length });
+    for (const s of sides) els.push({ items: [{ tags, type, lines: s.map((p) => p.l) }], in: uniq(s.filter((p) => !p.out).map((p) => p.net)), out: uniq(s.filter((p) => p.out).map((p) => p.net)), sides: sides.length });
   }
   for (const v of inRow) els.push({ items: [{ valve: v, tags: [v.tag] }], in: [nets.at[v.tag][0]], out: [nets.at[v.tag][1]], sides: 1 });
 
@@ -387,7 +389,7 @@ function work(input, must) {
     l.service = aside?.key ?? lineService[n] ?? lineService[last] ?? (b && single(b) ? b.key : one ? one.key : a ? at(a, n) : from[0] ? at(from[0], n) : makers(last)[0] ? at(makers(last)[0], last) : l.from.tag && only && !auxPort(l) ? only.key : takers(n)[0]?.key ?? '');
     l.main = !!l.service && (l.main ?? !S[l.service].side);
   }
-  function auxPort(l) { const s = SIDES[by[l.from.tag]?.type]; if (!s) return false; const e = els.find((x) => x.items.some((i) => !i.aux && i.tags?.includes(l.from.tag))); return !!e && !e.out.includes(nets.start(l)) && !lineService[nets.start(l)] && s[1].includes(l.from.port); }
+  function auxPort(l) { const own = [...els, ...apart].flatMap((x) => x.items).filter((i) => !i.aux && i.lines && i.tags.includes(l.from.tag)); return own.length > 0 && !own.some((i) => i.lines.includes(l)); } // the side that only cools or heats
 
   const target = goalLine ? goalLine.service : home(goal)[0];
   delete g.recycles;
