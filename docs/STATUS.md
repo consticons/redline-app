@@ -8,6 +8,8 @@
 - **Task 2, whole story** (23 December 2026): pick an example, the drawing is marked with running counters, it folds up into the plant, a slider goes back and forth, the weakest point fails, a standby machine brings the output back to 100 %. All five examples, at 1440 × 900 and 390 × 844. Standby machines also work for every other machine that costs output, except the distillation column. New tests: `tests/story.spec.js` and `app/test-fixes.mjs`, which also compares the ranking with `expected.json`.
 - **Task 3, dependencies** (23 December 2026): `app/dependencies.js` derives services, groups, `needs`, `stops` and the output from machines, lines and valves alone. The app uses it for all five examples. All losses in `expected.json` are met, except for eleven tanks and drums that count now (see DECISIONS.md). A second, separate walk through the drawing checks that every part without which nothing reaches the output also brings the calculation to zero, `lint()` reports a difference. New tests: `app/test-dependencies.mjs` (examples, 17 small plants, 600 damaged drawings). Every machine that stops now says why.
 
+- **Task 2, independent check** (23 December 2026): all five examples clicked through again at 1440 × 900 and 390 × 844, every machine and valve stopped once, by someone who did not write the code. Fixed after it: the label of a standby machine no longer hides the failed machine on the flat drawing, label lines no longer run through the text of other labels, long names in the ranking are shown in full, the tag of P-402B is no longer cut off at the sheet edge.
+
 ## Open
 
 Tasks 4 to 10, see TASKS.md.
@@ -15,6 +17,9 @@ Tasks 4 to 10, see TASKS.md.
 - `derive()` also returns the questions for the check step ("Can P-101A run the plant alone?", "Is there a way around FV-101?", "What is the output of the plant?"). Nothing shows them yet, that belongs to task 4.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
 - In "Distillation column" the vapour pipe looks like a triangle above the column. The route is correct (up, back, across, down behind the column), it only looks odd from this side.
+- On the flat drawing a label can still cover machines next to it, for example the electrolyser stacks at 1024 × 768. Labels only make room for other labelled machines, and only where there is a free spot.
+- On the flat drawing a failed machine is marked by its label and red pipes, its symbol stays grey.
+- In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
 - `app/read.js` is the one way in for drawings, but only knows examples so far.
 
 ## Not verified

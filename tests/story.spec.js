@@ -65,7 +65,10 @@ test('stopping the standby itself is explained correctly', async ({ page }) => {
   await page.getByRole('button', { name: 'Drawing', exact: true }).click();
   await expect(page.locator('.fold input')).toHaveValue('0');
   await page.waitForTimeout(1500); // the camera comes to rest
-  const at = await pointedAt(page.locator('.tag.ok'));
+  // both pumps stay visible: the label of the standby sits beside it, not on the failed one above
+  const [ok, bad] = [await page.locator('.tag.ok').boundingBox(), await page.locator('.tag.bad').boundingBox()];
+  expect(ok.y).toBeGreaterThan(bad.y + bad.height + 20);
+  const at = { x: ok.x - 14, y: ok.y + ok.height / 2 };
   await page.mouse.click(at.x, at.y);
   await expect(page.locator('#answer')).toContainText('Standby feed pump stopped. Nothing else changes');
 });

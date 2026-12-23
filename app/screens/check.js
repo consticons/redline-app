@@ -130,6 +130,7 @@ class Editor {
   drawSheet() { this.view.show(this.preview || this.graph, this.printed, { sel: this.sel, first: this.first, problems: this.problems, clean: this.clean, mode: this.mode }); }
   draw() {
     if (this.quit) return;
+    if (this.typing) { setTimeout(() => this.draw(), 0); return; } // after Tab has moved the focus on
     if (this.pressed) { this.waiting = true; return; } // a click is under way: its button must not be replaced before it ends
     this.waiting = false;
     this.problems = edit.check(this.graph, this.now.uncertain); if (this.now.failed) this.problems.unshift({ level: 'error', where: 'Plant', text: 'What depends on what could not be worked out. Undo the last change.' });
@@ -198,8 +199,8 @@ class Editor {
   text(label, k, value, save, max = 40, type = 'text', after) {
     const id = `ed-${k}`, err = el('small', { class: 'ed-err', id: `${id}-e`, role: 'alert' });
     const input = el('input', { id, 'data-k': k, value, maxlength: max, type, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': `${id}-e`, inputmode: type === 'number' ? 'decimal' : null, step: type === 'number' ? 'any' : null,
-      onkeydown: (e) => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { e.stopPropagation(); input.value = value; input.blur(); } },
-      onchange: () => { const v = input.value.trim(); if (v === String(value)) return; const wrong = save(v); if (typeof wrong === 'string') { err.textContent = wrong; input.setAttribute('aria-invalid', 'true'); } } });
+      onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); input.value = value; input.blur(); } },
+      onchange: () => { const v = input.value.trim(); if (v === String(value)) return; this.typing = true; const wrong = save(v); this.typing = false; if (typeof wrong === 'string') { err.textContent = wrong; input.setAttribute('aria-invalid', 'true'); } } });
     return el('div', { class: 'ed-field' }, el('label', { for: id }, label), el('div', {}, input, after ? el('span', {}, after) : null), err);
   }
   number(label, k, value, save, after, [min, max]) { return this.text(label, k, String(value), (v) => { const n = Number(v.replace(',', '.')); if (!v || !(n >= min && n <= max)) return `Between ${min} and ${max}.`; save(n); }, 8, 'number', after); }
