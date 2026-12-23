@@ -109,3 +109,10 @@ test('the tools of the editor stay beside the list in a low window', async ({ pa
     await expect.poll(async () => { const a = await page.locator('.ed-look').boundingBox(), b = await page.locator('.ed-r').boundingBox(), s = await page.locator('.ed-look').evaluate((n) => n.scrollWidth - n.clientWidth); return a.x + a.width <= b.x && s <= 1; }, { message: `${width} x ${height}` }).toBe(true);
   }
 });
+
+test('a phone held sideways can build the plant from the editor', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch);
+  await page.setViewportSize({ width: 844, height: 390 }); await page.goto('/#/check/skid');
+  await page.locator('.ed-foot .btn').tap(); // fails if something covers it
+  await ready(page);
+});
