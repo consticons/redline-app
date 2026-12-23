@@ -4,7 +4,7 @@
   "machines": ["E-23 hx","E-24 hx","P-22 pump","T-21 tank","T-25 tank"],
   "lines": ["E-23.co > T-25.left 50","E-23.ho > E-24.hi 50","E-24.co > E-23.ci 50","Hot water > E-24.ci 40","P-22.out > E-23.hi 50","T-21.front > P-22.in 65"],
   "valves": ["TV-26 control","hand hand"],
-  "uncertain": ["E-24"],
+  "uncertain": ["E-23","E-24"],
   "stops": ["P-22","E-23","T-21","TV-26"],
   "spare": []
  },
@@ -13,7 +13,7 @@
   "machines": ["E-23 hx","E-24 hx","P-22 pump","T-21 tank","T-25 tank"],
   "lines": ["E-23.co > T-25.left 50","E-23.ho > E-24.hi 50","E-24.co > E-23.ci 50","Hot water > E-24.ci 40","P-22.out > E-23.hi 50","T-21.front > P-22.in 65"],
   "valves": ["TV-26 control","hand hand"],
-  "uncertain": ["E-24"],
+  "uncertain": ["E-23","E-24"],
   "stops": ["P-22","E-23","T-21","TV-26"],
   "spare": []
  },

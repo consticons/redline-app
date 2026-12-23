@@ -115,6 +115,7 @@ for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // eac
   { // feed and product of a reactor: what goes in and what comes out are two streams, although both lines lead to the same machine
     const { uncertain } = understand(readSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400"><g fill="none" stroke="#000"><path d="M400 120h100v160h-100zM400 280l100-160M720 100h80v200h-80zM200 150h200M400 250h-200M720 250h-220M500 150h220"/></g><path d="M400 150l-9-3v6zM200 250l9-3v6zM500 250l9-3v6zM720 150l-9-3v6z"/><g font-size="12"><text x="435" y="312">E-1</text><text x="745" y="332">R-1</text><text x="195" y="154" text-anchor="end">Naphtha</text><text x="195" y="254" text-anchor="end">To product separator</text></g></svg>')); say(uncertain.some((u) => u.where === 'E-1' && /belong together/.test(u.text)), 'feed and product of a reactor: nobody asks');
   }
+  same(turned('Gas hot', 'Gas cold', 'Air in', 'Air out').together, true, 'short names'); same(turned('Flash steam', 'Condensate to boiler', 'Makeup', 'Drain').asked, true, 'steam that does not become this condensate');
   same(turned('Thermal fluid', 'Fluid 7', 'Juice', 'Beer').asked, true, 'two streams that only the names could tell apart');
   same(of(four('Cooling water', 'CW return', 'Product', [450, 240], false)).to.label, 'Product', 'cooling water leaves beside the product');
 }
