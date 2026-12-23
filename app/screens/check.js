@@ -165,7 +165,7 @@ class Editor {
     const active = document.activeElement, key = active?.dataset?.k, inside = this.panel.contains(active) || this.hintBox.contains(active), scroll = this.panel.scrollTop;
     this.panel.replaceChildren(...(this.item ? this.detail() : this.overview()).flat(Infinity).filter(Boolean));
     if (this.fresh) { const to = this.item ? 0 : this.was ?? 0; if (inside) this.panel.querySelector('.ed-back, h1')?.focus({ preventScroll: true }); if (this.pageScrolls) scrollTo(0, to); else this.panel.scrollTop = to; } // back in the list, one is where one was
-    else { this.panel.scrollTop = scroll; if (key) [...this.panel.querySelectorAll('[data-k]')].find((n) => n.dataset.k === key)?.focus({ preventScroll: true }); }
+    else { this.panel.scrollTop = scroll; const n = key && [...this.panel.querySelectorAll('[data-k]')]; if (n) (n.find((x) => x.dataset.k === key) ?? (/^(ok|fix)\d/.test(key) ? this.panel.querySelector('h1') : null))?.focus({ preventScroll: true }); }
     this.fresh = false;
     this.undoB.disabled = !this.past.length; this.redoB.disabled = !this.future.length;
     this.addM.setAttribute('aria-pressed', this.mode === 'machine'); this.addL.setAttribute('aria-pressed', this.mode === 'line'); this.look.forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.clean));
@@ -228,7 +228,7 @@ class Editor {
       if (how === 'swap') { edit.swapStreams(g, x); return `${name}: ${this.pairs(edit.streamsOf(g, x))}.`; }
       if (how === 'control') { x.kind = 'control'; if (x.name === 'Valve') x.name = 'Control valve'; return `${name} is a control valve now.`; }
       edit.removeLine(g, x); return `${name} deleted.`;
-    }, { select: how === 'delete' ? null : inside });
+    }, { select: how === 'delete' ? null : inside }); this.past.at(-1).sel = inside; // undo leads back to where one was
   }
   goTo(field) { const n = this.panel.querySelector(`[data-k="${field}"]`); if (!n) return; n.focus({ preventScroll: true }); n.scrollIntoView({ block: this.pageScrolls ? 'nearest' : 'center' }); n.classList.add('ed-here'); }
   stream([a, b]) { const [from, to] = [this.end(a.from), this.end(b.to)]; return from === to ? `${from} and back` : `${from} to ${to}`; }
@@ -286,7 +286,7 @@ class Editor {
     const here = (p) => p.at?.kind === kind && p.at.i === this.sel.i, mine = this.problems.filter(here), all = this.problems.filter((p) => p.at?.i !== undefined && !here(p)), last = this.problems.findIndex(here);
     const next = this.problems.slice(last + 1).find((p) => all.includes(p)) ?? all[0];
     return [el('div', { class: 'ed-way' }, el('button', { class: 'ed-back', onclick: () => this.select(null) }, icon('M12 4L6 10L12 16'), 'All parts'), next ? el('button', { class: 'ed-next', 'data-k': 'next', 'aria-label': `Next to look at: ${next.where}`, onclick: () => this.select(next.at) }, `Next: ${next.where}`, icon('M8 4L14 10L8 16')) : null),
-      el('h1', {}, title), extra ? el('p', { class: 'ed-label' }, extra) : null, mine.map((p, i) => el('div', { class: `ed-problem ${p.level}` }, el('p', {}, p.text), this.answer(p, i)))];
+      el('h1', { tabindex: -1 }, title), extra ? el('p', { class: 'ed-label' }, extra) : null, mine.map((p, i) => el('div', { class: `ed-problem ${p.level}` }, el('p', {}, p.text), this.answer(p, i)))];
   }
   remove(text, fn) { return el('button', { class: 'ed-del', onclick: () => { this.fresh = true; this.change(fn, { select: null }); } }, text); }
 

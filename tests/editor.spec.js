@@ -38,7 +38,7 @@ test('a deliberately wrong drawing is repaired, built and still tells the story'
   await page.locator('.ed-problem button', { hasText: 'Unknown symbol' }).click();
   await field(page, 'type').selectOption('hx'); await page.locator('.ed-back').click();
   await expect(page.locator('.ed-problem', { hasText: 'E-701' })).toContainText('They were guessed'); // two circuits, so it asks
-  for (const tag of ['E-701', 'T-702']) await page.locator('.ed-problem', { hasText: tag }).getByRole('button', { name: 'It is right' }).click();
+  for (const tag of ['E-701', 'T-702']) await page.locator('.ed-problem', { hasText: tag }).locator('.ed-ok').click();
   await expect(page.locator('.ed-problems h2')).toHaveText('Nothing left to look at');
 
   await built(page);
@@ -137,4 +137,48 @@ test('the last correction counts even if you build at once, and lists work with 
   await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(field(page, 'tag')).toBeFocused(); // refused, and it says why
   await expect(page.locator('.ed-err').first()).toHaveText('F-701A is already taken.');
   await field(page, 'tag').fill('F-709'); await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(page).toHaveURL(/plant\/my-skid$/);
+});
+
+const own = async (page, plan) => { await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles(`tests/plans/${plan}`); await expect(page.locator('.ed-sheet')).toBeVisible({ timeout: 60_000 }); };
+const point = (page, where) => page.locator('.ed-problem').filter({ has: page.locator('b', { hasText: new RegExp(`^${where}$`) }) });
+
+test('an own plan is checked point by point, each with its own answers', async ({ page }) => {
+  await own(page, 'steam.svg');
+  await expect(page.locator('.ed-problems h2')).toHaveText('5 things to look at'); await expect(point(page, 'W-4')).toContainText('Steam boiler');
+  await expect(page.locator('.ed-goal')).toContainText('The drawing shows 2 places'); // two open ends, it does not say which
+  await point(page, 'L-11').getByRole('button', { name: 'Turn it around' }).click();
+  await expect(page.locator('.ed-said')).toHaveText('L-11 now runs from L-10 to W-7.'); await expect(point(page, 'L-11')).toHaveCount(0);
+  await page.locator('.ed-toast').getByRole('button', { name: 'Undo' }).click(); await expect(point(page, 'L-11')).toHaveCount(1);
+  await point(page, 'L-11').locator('button').first().click(); await expect(page.locator('.ed-label')).toHaveText('Line from W-7 to L-10');
+  await page.getByRole('button', { name: 'It is right' }).click(); await page.getByRole('button', { name: /^Next to look at/ }).click(); await expect(page.locator('.ed-panel h1')).toHaveText('WT-1');
+  await page.getByRole('button', { name: 'Choose another type' }).click(); await expect(field(page, 'type')).toBeFocused();
+  await page.locator('.ed-back').click(); for (let left = 4; left; left--) await page.locator('.ed-ok').first().click();
+  await expect(page.locator('.ed-problems h2')).toHaveText('Nothing left to look at');
+  await field(page, 'goal').selectOption({ label: 'Hot water, end of L-17' }); await expect(page.locator('.ed-goal')).toContainText('counts as lost output');
+});
+
+test('two streams of a heat exchanger are paired the other way', async ({ page }) => {
+  await own(page, 'dairy.pdf'); await point(page, 'E-23').getByRole('button', { name: 'Pair them the other way' }).click();
+  await expect(page.locator('.ed-said')).toHaveText('E-23: P-22 to T-25, and E-24 and back.'); await expect(point(page, 'E-23')).toHaveCount(0);
+});
+
+test('a line is pulled to another place, by mouse or finger', async ({ page, hasTouch }) => {
+  await open(page); await page.locator('[data-k="list-line"]').click(); await row(page, 'W-706').click();
+  const path = async () => (await saved(page))?.lines.find((l) => l.id === 'W-706').path, was = skid().lines.find((l) => l.id === 'W-706').path;
+  await page.waitForTimeout(400); const b = await page.locator('.ed-pull').nth(1).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2, by = 60 * (await page.locator('.ed-paper').boundingBox()).width / 1600;
+  if (hasTouch) { const cdp = await page.context().newCDPSession(page), send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }); await send('touchStart', { x, y }); for (let i = 1; i < 6; i++) await send('touchMove', { x: x - (by * i) / 5, y }); await send('touchEnd'); }
+  else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - by, y, { steps: 5 }); await page.mouse.up(); }
+  await expect(page.locator('.ed-said')).toContainText('W-706 has a new way'); const now = await path();
+  expect(now[1][0]).toBe(was[1][0] - 60); expect([now[0], now.at(-1)]).toEqual([was[0], was.at(-1)]); // still connected
+  await page.locator('.ed-toast').getByRole('button', { name: 'Undo' }).click(); await expect(page.locator('.ed-toast')).toBeHidden();
+});
+
+test('a phone comes closer to what is selected, and has room for the list when held sideways', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch); const wide = async () => (await page.locator('.ed-paper').boundingBox()).width;
+  await open(page); const all = await wide(); await row(page, 'P-701').click(); await expect.poll(wide).toBeGreaterThan(all * 2);
+  await page.getByRole('button', { name: 'Show the whole drawing' }).click(); await expect.poll(wide).toBeCloseTo(all, 0);
+  await page.setViewportSize({ width: 844, height: 390 }); await open(page, 'cooling');
+  const [sheet, panel, build] = await Promise.all(['.ed-sheet', '.ed-panel', '.ed-foot .btn'].map((s) => page.locator(s).boundingBox()));
+  expect(sheet.x + sheet.width).toBeLessThanOrEqual(panel.x); expect(sheet.y + sheet.height).toBeLessThanOrEqual(390); expect(panel.height).toBeGreaterThan(240); expect(build.y + build.height).toBeLessThanOrEqual(390);
+  await page.getByRole('button', { name: 'Add a machine' }).click(); await expect(page.getByRole('button', { name: 'Find a free spot' })).toBeInViewport({ ratio: 1 });
 });
