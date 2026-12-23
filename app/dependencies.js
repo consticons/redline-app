@@ -19,6 +19,7 @@ import { model } from './model.js';
 const ALONE = 1.1; // carries the plant alone, with a little to spare
 const SHARED = 1.2; // what machines that are all needed carry together
 const GAS = /^(gas|h2|o2|air|vent|vap)$/;
+const SHEET = /sheet|page|drawing|dwg|p&?id|blatt|seite|zeichnung/i; // a pipe from another drawing: its number is no count
 // Two media flow through these machines without mixing. The first one listed is
 // the product side if the drawing does not decide it.
 const SIDES = {
@@ -233,13 +234,13 @@ function work(input, must) {
     const other = els.find((x) => x !== e && x.items[0].tags === e.items[0].tags), links = (x) => [...x.in, ...x.out].filter((n) => alive(n, x)).length;
     if (other.on || other.goal || links(other) > links(e) || (links(other) === links(e) && els.indexOf(other) < els.indexOf(e))) e.items[0].aux = true; // only cools or heats
   }
-  // Several ways that meet in the pipe that is the goal: the end of this pipe takes what they bring.
+  // Several ways that meet in the pipe that is the goal, or something that branches off there: the end of this pipe takes what they bring.
   const last = goalLine && !goalLine.to.tag && !goalLine.to.line ? nets.end(goalLine) : null;
-  if (last && els.filter((e) => e.out.includes(last)).length > 1) els.push({ items: [{ end: true, tags: [] }], in: [last], out: [], sides: 1, goal: true });
-  // A machine that takes its flow straight from outside: remember from where. Two wells are one kind of source.
-  const sourceOf = (n) => g.lines.filter((l) => !l.from.tag && !l.from.line && nets.start(l) === n).map((l) => (l.from.label || '').replace(/[\s\d]+$/, '').toLowerCase()).sort().join('+');
+  if (last && els.some((e) => e.out.includes(last)) && els.filter((e) => e.out.includes(last) || e.in.includes(last)).length > 1) els.push({ items: [{ end: true, tags: [] }], in: [last], out: [], sides: 1, goal: true });
+  // A machine that takes its flow straight from outside: remember from where. Two wells are one kind of source, two tanks can hold different things.
+  const sourceOf = (n) => g.lines.filter((l) => !l.from.tag && !l.from.line && nets.start(l) === n).map((l) => (SHEET.test(l.from.label) ? l.from.label : (l.from.label || '').replace(/\s+\d{1,2}$/, '')).trim().toLowerCase()).sort().join('+');
   const isOpen = (n) => g.lines.some((l) => !l.from.tag && !l.from.line && nets.start(l) === n) && !els.some((x) => x.out.includes(n));
-  for (const e of els) if (e.in.length && e.in.every(isOpen)) e.source = uniq(e.in.map(sourceOf)).sort().join('|');
+  for (const e of els) if (e.in.length && e.in.every(isOpen) && !(e.items[0].type && vessel(e.items[0]))) e.source = uniq(e.in.map(sourceOf)).sort().join('|');
   // Nets that end in the open need nobody and stop nobody.
   for (const e of els) { e.in = e.in.filter((n) => els.some((x) => x.out.includes(n))); e.out = e.out.filter((n) => els.some((x) => x.in.includes(n))); }
   els = els.filter((e) => !(e.items[0].aux && !e.in.length && !e.out.length));
@@ -346,8 +347,9 @@ function work(input, must) {
     const seen = new Set(), exits = new Map(), walk = (x) => { for (const k of x.in) if (k !== end && !seen.has(k)) { seen.add(k); for (const m of makers(k)) { if (!exits.has(m)) exits.set(m, new Set()); exits.get(m).add(k); if (!stop.includes(m)) walk(m); } } };
     walk(e); return { seen, exits };
   };
+  const sortOf = (e) => { const t = typesOf(e.items); return t.find((x) => x === 'pump' || x === 'compressor') || t.sort().join(); }; // what moves the flow, else all of it
   const alike = (a, b, n) => {
-    if (a.source !== undefined && a.source === b.source && typesOf(a.items).some((t) => typesOf(b.items).includes(t))) return true; // the same machines, each with its own inlet from outside
+    if (a.source !== undefined && a.source === b.source && sortOf(a) === sortOf(b)) return true; // the same machines, each with its own inlet from outside
     const [x, y] = [back(a, n), back(b, n)], split = [...x.exits.keys()].filter((m) => y.exits.has(m) && ![...x.exits.get(m)].some((k) => y.exits.get(m).has(k)));
     const [p, q] = split.length ? [back(a, n, split), back(b, n, split)] : [x, y];
     return [...p.seen].some((k) => q.seen.has(k));
@@ -411,7 +413,7 @@ function work(input, must) {
   }
   function auxPort(l) { const own = [...els, ...apart].flatMap((x) => x.items).filter((i) => !i.aux && i.lines && i.tags.includes(l.from.tag)); return own.length > 0 && !own.some((i) => i.lines.includes(l)); } // the side that only cools or heats
 
-  const target = goalLine ? goalLine.service : home(goal)[0];
+  const target = goalLine ? els.find((e) => e.items.some((i) => i.end))?.key ?? goalLine.service : home(goal)[0];
   delete g.recycles;
   Object.assign(g, { services: S, needs: { ...needs }, stops: { ...stops }, product: target ?? '', derived: true, ...(goal ? { goal } : {}) });
   return { graph: g, questions };
