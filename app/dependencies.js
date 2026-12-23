@@ -484,9 +484,11 @@ function work(input, must, lone) {
     const sets = [];
     for (const x of list) { const like = sets.filter((s) => s.some((o) => alike(o[0], x[0], o[1], x[1]))); sets.splice(0, sets.length, ...sets.filter((s) => !like.includes(s)), [...like.flat(), x]); }
     return sets.map((s) => {
-      const names = s.map(([m]) => nameOf(m)).filter(Boolean), from = uniq(s.flatMap(([m]) => { const l = named(m).at(-1), t = l ? machines(l) : []; return t.length ? t.filter((x) => by[x].type === by[t[0]].type) : tagsOf(m.items).slice(-1); })).join('/');
+      // A way that ends with nothing but a valve: what counts is the machine before it, unless the other ways come from there too.
+      const before = (m) => (!machines({ tags: tagsOf(m.items) }).length && m.in.length === 1 && makers(m.in[0]).length === 1 ? makers(m.in[0])[0] : null), last = s.map(([m]) => before(m)), body = s.map(([m], i) => (last[i] && !vessel(last[i].items[0]) && !s.some(([x], j) => j !== i && (x === last[i] || last[j] === last[i])) ? last[i] : m));
+      const names = body.map(nameOf).filter(Boolean), from = uniq(s.flatMap(([m]) => { const l = named(m).at(-1), t = l ? machines(l) : []; return t.length ? t.filter((x) => by[x].type === by[t[0]].type) : tagsOf(m.items).slice(-1); })).join('/');
       if (s.length === 1) return { key: at(...s[0]), names, from, ways: s };
-      const kinds = s.map(([m]) => typesOf(m.items)), kind = kinds[0].find((t) => kinds.every((k) => k.includes(t))), reps = s.map(([m]) => tagsOf(m.items).find((t) => kind && by[t]?.type === kind && !by[t].standby) ?? nameOf(m));
+      const kinds = body.map((m) => typesOf(m.items)), kind = kinds[0].find((t) => kinds.every((k) => k.includes(t))), reps = body.map((m) => tagsOf(m.items).find((t) => kind && by[t]?.type === kind && !by[t].standby) ?? nameOf(m));
       const loop = circles(s), m = {}, told = said('alone', reps), sizes = s.map(([m]) => dnOf(m)), usual = kind && share(reps, kind, sizes), loads = []
       s.forEach(([e, n], i) => {
         const x = by[reps[i]], load = carries(reps[i], told) ?? (kind ? usual[i] : ALONE); loads.push(load); Object.assign(m, bring(at(e, n), reps[i], load, loop));
@@ -572,7 +574,8 @@ function work(input, must, lone) {
   for (const l of g.lines) {
     const n = nets.start(l), last = nets.end(l), into = takers(last), from = makers(n), of = (list, tag) => list.find((e) => tagsOf(e.items).includes(tag));
     const a = of(from, l.from.tag), b = of(into, l.to.tag), one = into.length === 1 && single(into[0]) ? into[0] : null;
-    const only = [...els, ...apart].find((e) => e.items.some((i) => !i.aux && i.tags?.includes(l.from.tag) && i.lines?.includes(l))) ?? [...els, ...apart].find((e) => tagsOf(e.items).includes(l.from.tag) && !(e.items.length === 1 && e.items[0].aux)), aside = apart.find((e) => tagsOf(e.items).includes(l.from.tag) || (e.items[0].bypass && tagsOf(e.items).includes(l.to.tag)));
+    const only = [...els, ...apart].find((e) => e.items.some((i) => !i.aux && i.tags?.includes(l.from.tag) && i.lines?.includes(l))) ?? [...els, ...apart].find((e) => tagsOf(e.items).includes(l.from.tag) && !(e.items.length === 1 && e.items[0].aux)), elsewhere = (e) => els.some((x) => x !== e && x.items.some((i) => !i.aux && i.tags?.includes(l.from.tag) && i.lines?.includes(l))), // the pipe of the other side, which has no way around it
+      aside = apart.find((e) => (tagsOf(e.items).includes(l.from.tag) && !elsewhere(e)) || (e.items[0].bypass && tagsOf(e.items).includes(l.to.tag)));
     l.service = aside?.key ?? lineService[n] ?? lineService[last] ?? (b && single(b) ? b.key : one ? one.key : a ? at(a, n) : from[0] ? at(from[0], n) : makers(last)[0] ? at(makers(last)[0], last) : l.from.tag && only && !auxPort(l) ? only.key : takers(n)[0]?.key ?? '');
     l.main = !!l.service && (l.main ?? !S[l.service].side);
   }

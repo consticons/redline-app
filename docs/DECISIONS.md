@@ -169,6 +169,8 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **A pipe that only brings a part of the flow back into a tank** does not stop the plant, with a question. If there is another tank on that way it is not decided like this, because that tank may be the source.
 - **Several product tanks or outlets with the same name and another number** ("Product tank 1", "Truck 2") share the output, with a question. Tanks with different names that both say product, storage or output are asked about, but only the goal counts until then.
 - **Answers about ways and streams** are kept in `answers` in the graph, by the tags of their machines. They follow a new name and are asked again when one of the machines is gone.
+- **Not solved: return pipes inside other pipes around.** Two cases still show too little loss. A return pipe that ends in the feed pipe of a tank with two inlets makes the pump before it look harmless. A return pipe together with a pipe around the machines before the pump makes the pump look bypassed, the question about it names a pipe that is none. Both were like that before. A first attempt for the second case made other parts look harmless, so it was taken back. To change: `recyclesOf()` in `app/dependencies.js`.
+- **Not solved: steam or cooling water that runs through several heat exchangers in a row.** If the first one fails, the next one keeps its steam.
 
 ## Look of the plant in 3D (23 December 2026)
 

@@ -96,6 +96,8 @@ const cases = [
   ['two gases whose names end in a number', plant(['"CO" > K1', '"CO2" > K2', 'K1 > T2', 'K2 > @3']), { K1: 1, K2: 1 }],
   ['cooling water from outside through a valve', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '"Water" > E1.ci', 'E1.co > "Return"'], ['V1 L4']), { V1: 1, E1: 1 }],
   ['an exchanger that warms the feed with the product', plant(['T1 > E1', 'E1 > R1', 'R1 > P1', 'P1 > E1.ci', 'E1.co > T2']), { E1: 1, P1: 1, T1: 1 }],
+  ['two pumps into a tank, one with a valve behind it and a second outlet', plant(['T1 > P6', 'T1 > P7', 'P6 > T8.left', 'P7 > T8.front', 'P7 > T9'], ['V7 L4'], { goal: 'T8' }), { P6: 0.4, P7: 0.4, V7: 0.4, 'P6 P7': 1 }],
+  ['a pipe around one side of a heater, both sides are outputs', plant(['T1 > E4', 'E4 > "Hot water 1"', 'E4.co > "Hot water 2"', '"Water" > E4.ci', '@1:60 > @2:20'], ['V5 L2'], { goal: 'L2' }), { E4: 0.5, V5: 0.5, 'E4 V5': 1 }],
   ['an outlet that must stay open', plant(['T1 > R1', 'R1 > T2', 'R1.vent > P1', 'P1 > T3'], [], { goal: 'T2' }), { P1: 1, T3: 1 }],
   ['a tank that feeds two places', plant(['P1 > T1', 'T1 > P2', 'T1.front > P3', 'P2 > T2', 'P3 > T3'], [], { goal: 'T2' }), { P2: 1, P3: 0, P1: 1 }],
   ['a pipe that feeds two places', plant(['T1 > P1', 'P1 > F1', '@2 > F2', 'F1 > T2', 'F2 > T3'], [], { goal: 'T2' }), { F1: 1, F2: 0, T3: 0, P1: 1 }],
