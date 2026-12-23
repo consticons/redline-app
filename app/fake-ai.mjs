@@ -16,8 +16,8 @@ export function answerFor(graph, { width = 2560 } = {}) {
 }
 
 // The answer as the API streams it.
-export function stream(text, { stop = 'end_turn' } = {}) {
-  const usage = { input_tokens: 1, output_tokens: 1 }, events = [
+export function stream(text, { stop = 'end_turn', usage = { input_tokens: 1, output_tokens: 1 } } = {}) {
+  const events = [
     { type: 'message_start', message: { id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, stop_sequence: null, usage } },
     { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } }, { type: 'content_block_stop', index: 0 },
     { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text } }, { type: 'content_block_stop', index: 1 },

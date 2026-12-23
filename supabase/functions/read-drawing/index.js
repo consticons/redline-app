@@ -10,12 +10,13 @@ const env = (name) => Deno.env.get(name)?.trim() || undefined;
 const limit = (name, normal) => (/^\d{1,9}$/.test(env(name) ?? '') ? Number(env(name)) : normal);
 
 const url = env('SUPABASE_URL') ?? '', secret = JSON.parse(env('SUPABASE_SECRET_KEYS') ?? '{}').default ?? env('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const limits = { perVisitor: limit('AI_READINGS_PER_VISITOR', 5), perDay: limit('AI_READINGS_PER_DAY', 30) };
+const limits = { perVisitor: limit('AI_READINGS_PER_VISITOR', 5), perDay: limit('AI_READINGS_PER_DAY', 10) };
 const apiKey = env('ANTHROPIC_API_KEY'), model = env('AI_MODEL') ?? MODEL;
 const client = apiKey ? new Anthropic({ apiKey, maxRetries: 1 }) : undefined;
 
 Deno.serve(handler({
-  read: client && ((type, data, signal) => ask(client, type, data, { model, signal })),
+  model,
+  read: client && ((type, data, signal, used) => ask(client, type, data, { model, signal, used })),
   take: async (headers) => take(url, secret, await visitorOf(headers, secret), limits),
   seconds: Math.min(limit('AI_SECONDS', 130), 390), // Supabase stops a function after 150 on the free plan, after 400 on the paid one
 }));
