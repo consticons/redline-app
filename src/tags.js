@@ -24,17 +24,17 @@ export class Tags {
             const n = covers(at); if (n < least - 1) { least = n; x = X; y = Y; line = 0; }
           } }
       }
-      if (b.sym && b.a && this.flatFar && !b.must) { const s = b.sym, dx = Math.max(s.x - x - b.d.w, x - s.x - s.w, 0), dy = Math.max(s.y - y - b.d.h, y - s.y - s.h, 0); symbols ??= this.symbols(boxes); const hides = symbols.some((o) => o.tag !== b.tag && shared({ x, y, w: b.d.w, h: b.d.h }, o) > 0.3 * o.w * o.h); if (hides || (dx && dy) || Math.max(dx, dy) > this.flatFar) { b.d.style.opacity = 0; continue; } } // it would hide another machine, or seem to belong to it
+      if (b.sym && b.a && this.flatFar && !b.must) { const s = b.sym, dx = Math.max(s.x - x - b.d.w, x - s.x - s.w, 0), dy = Math.max(s.y - y - b.d.h, y - s.y - s.h, 0); symbols ??= this.symbols(boxes); const hides = symbols.some((o) => o.tag !== b.tag && shared({ x, y, w: b.d.w, h: b.d.h }, o) > 0.3 * o.w * o.h); const beside = !line && symbols.some((o) => o.tag !== b.tag && hit({ x: x - 10, y: y - 10, w: b.d.w + 20, h: b.d.h + 20 }, o)); if (hides || beside || (dx && dy) || Math.max(dx, dy) > this.flatFar) { b.d.style.opacity = 0; continue; } } // it would hide another machine, or seem to belong to it
       put.push({ x, y, w: b.d.w, h: b.d.h }); this.lay(b, x, y, line); }
     for (const [k, d] of this.pool) if (!seen.has(k)) { d.remove(); this.pool.delete(k); } }
   // In the plant a label stays close to its machine. The important ones choose first. One that would have
   // to stand too far away is left out, unless its machine failed or has just taken over.
   near(boxes, put) {
     const st = this.st, all = boxes.filter((b) => b.a && !b.sym).sort((a, b) => b.must - a.must || a.rank - b.rank), right = (this.maxX || st.w) - 12, top = this.minY || 76, low = (this.maxY || st.h) - 8;
-    const key = this.view + all.map((b) => b.tag).join(); if (key !== this.key) { this.key = key; for (const b of all) b.d.out = false; } // which labels fit is settled until the view or the failure changes, the slow sway of the camera must not make them blink
+    const key = this.view + all.map((b) => b.tag).join(); if (key !== this.key) { this.key = key; for (const b of all) b.d.out = b.d.sure = false; } // which labels fit is settled until the view or the failure changes, the slow sway of the camera must not make them blink
     const bodies = all.filter((b) => b.must).map((b) => ({ tag: b.tag, ...this.body(b.tag) }));
     for (const b of all) {
-      const { d } = b, { w, h } = d, gap = d.slot ? 1 : 8; let best = null, least = Infinity;
+      const { d } = b, { w, h } = d, gap = d.sure ? 0 : 14; d.sure = true; let best = null, least = Infinity;
       if (d.out && !b.must) { b.done = true; d.style.opacity = 0; continue; }
       for (const lift of LIFTS) if (lift <= this.far) for (const [k, shift] of [14, w - 14, w / 2].entries()) {
         const slot = `${lift},${k}`, at = { x: clamp(b.q.x - shift, 12, right - w), y: b.q.y - lift - h, w, h }; if (at.y < top || at.y + h > low) continue;

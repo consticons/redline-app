@@ -38,13 +38,13 @@
 .rank-n{margin:0 0 10px;font-size:13.5px;line-height:1.35;color:#a9b8e6;text-wrap:pretty}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.actions>*{grid-column:1/3}.actions>.ghost{grid-column:auto}.actions>.ghost.row{grid-column:1/3}
 .stops{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}.stops polygon{fill:#e0220f1f}.stops .failed{stroke:var(--red);stroke-width:2;stroke-dasharray:7 5}
-.actions .btn{display:block;text-align:center;overflow-wrap:anywhere;width:100%;white-space:pre-wrap;height:auto;min-height:44px;padding:8px 14px;line-height:1.2;background:var(--cobl)}.actions .btn:hover{background:#4d78ff}
+.actions .btn{display:block;text-align:center;overflow-wrap:break-word;width:100%;white-space:pre-wrap;height:auto;min-height:44px;padding:8px 14px;line-height:1.2;background:var(--cobl)}.actions .btn:hover{background:#4d78ff}
 .actions .ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #4a5da6;font-size:15px;padding:8px 6px}.actions .ghost:hover{background:#223272}
 .actions .ghost[aria-pressed=true]{background:#223272;box-shadow:inset 0 0 0 2px #fff}
 .actions .wait{height:44px;font-weight:500;font-size:16px}.actions i,.read-b i{display:block;height:4px;margin-top:10px;background:#1c2a5c;overflow:hidden}
 .actions u,.read-b u{display:block;height:100%;background:#4d78ff;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
 .plant #rank li:first-child i u{background:#4d78ff}.plant #rank li button.down i u{background:#ff4b35} /* red only for failures */
-.plant #rank span{white-space:normal;line-height:1.2} /* long names in full */
+.plant #rank span{white-space:normal;line-height:1.2}.plant #rank b{overflow-wrap:anywhere;line-height:1.2} /* long names in full */
 .plant .lab-l .read-l{color:#b9c6ee;font-size:16px;font-weight:500;margin-top:6px}.plant .paper .lab-l .read-l{color:var(--cob)}
 .wait:focus{outline:none}
 /* text and tools sit in the middle of what the panel leaves free */
@@ -85,7 +85,7 @@
  .read{grid-template-columns:minmax(0,1fr);align-content:center;gap:22px;padding:76px var(--g) 24px}
  .read-sheet{justify-self:center}
  .read h1{font-size:32px}.read p{margin-top:8px}.read dl{grid-template-columns:repeat(4,auto);gap:8px 14px;margin:16px 0;padding-top:12px}.read dd{font-size:30px}.read dt{font-size:13px}
- .plant .actions{grid-column:1/3;margin-top:8px;display:flex}.plant .actions .btn{flex:1 1 auto;width:auto;padding:0 10px;font-size:15px;line-height:1.15}.plant .actions .ghost{flex:0 1 auto}.plant .actions .ghost:first-child{flex:1}.plant .actions .btn span{display:none}.plant .actions .wait{flex:1}
+ .plant .actions{grid-column:1/3;margin-top:8px;display:flex}.plant .actions .btn{flex:1 1 auto;width:auto;padding:6px 10px;font-size:15px;line-height:1.15}.plant .actions .ghost{flex:0 1 auto;min-width:min-content}.plant .actions .ghost:first-child{flex:1}.plant .actions .btn span{display:none}.plant .actions .wait{flex:1}
  .plant .tools .zo,.plant .tools .zi{display:none}.fold input{width:84px}.fold button{padding:0 8px}
 }
 
