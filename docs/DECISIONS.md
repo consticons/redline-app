@@ -58,3 +58,14 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **If a machine beside another one is added or deleted, the assumed share of the others is reset,** because it was meant for the group as it was. Otherwise the last of two filters would only carry 70 %. To change: `resetShares()` in `app/edit.js`. If the machines are still too weak, the editor says so and the plant screen shows the lower output.
 - **After a wrong type the old connections come back** if the type is chosen again. If they have to be guessed on a machine with two circuits, the editor asks to check them.
 - **In a list the keyboard choice counts after Tab or Enter,** a choice with the mouse at once.
+
+## Task 7, prepared AI reading (23 December 2026)
+
+- **Model:** `claude-opus-5-6`, medium effort. To change: the secret `AI_MODEL`, or `request()` in `supabase/functions/read-drawing/model.js`.
+- **Limits:** 5 drawings per visitor and 30 for everybody per day, 5 MB per picture, one reading at most 130 seconds. To change: secrets, see `docs/SETUP_KI.md`.
+- **Visitors without an account may use it,** because the specification says that everything except saving works without one. A visitor is counted by a hash of the address that changes every day. To change: `verify_jwt` in `supabase/config.toml`.
+- **The browser puts every picture on a white 16:9 sheet of 2560 × 1440.** That is the largest size the model sees without scaling, so its positions fit the sheet exactly. To change: `WIDTH` and `HEIGHT` in `app/read-picture.js`.
+- **The function takes PNG and JPEG only.** A PDF page has to be turned into a picture in the browser first, because positions on a PDF cannot be traced back reliably.
+- **The model only describes the drawing.** Services and dependencies are derived by our own code afterwards. Broken references, double tags and missing pipe sizes are repaired and listed as uncertain, never silently.
+- **The answer starts at once with spaces,** because Supabase cuts a silent connection after 150 seconds. Errors after that point come with status 200 and `{ "error": … }`.
+- **No upload button yet.** It belongs to task 5, together with the other files.

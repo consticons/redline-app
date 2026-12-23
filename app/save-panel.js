@@ -17,7 +17,7 @@ export class SavePanel {
     this.say = el('p', { role: 'status' });
     this.button = el('button', { class: 'btn ghost', onclick: () => this.save() });
     this.tick = el('input', { type: 'checkbox', checked: !!src.kept?.drawing, onchange: () => this.draw() });
-    this.ask = el('label', {}, this.tick, el('span', {}, 'Store my drawing in my account, too. If not, it stays in this browser.'));
+    this.ask = el('label', {}, this.tick, el('span', {}, 'Store my drawing in my account, too.', el('span', { class: 'wide-only' }, ' If not, it stays in this browser.')));
     view.keep.replaceChildren(this.ask, this.button, this.say); view.changed = () => this.draw();
     account?.watch(() => this.draw(), signal);
     this.draw();
