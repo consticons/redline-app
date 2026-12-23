@@ -2,13 +2,14 @@
 // together with the shape of the symbol. What stays open is asked in the editor.
 
 // Words in names, English and German. The first hit counts, so special ones come first.
-const WORDS = [
-  ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
+// The end of a name decides: a "Boiler feed water tank" is a tank.
+const LAST = /(?<!react(or|ion) )(tank|vessel|drum|behälter|silo)( [\dA-H]+)?$/i;
+const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw/i], ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
   ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|boiler|kessel|\bchill(ing)? coil\b/i],
   ['pump', /pump/i], ['compressor', /compressor|verdichter|kompressor|blower|gebläse|\bfan\b|ventilator|turbo/i], ['centrifuge', /centrifug|zentrifug|decanter|dekanter/i],
   ['racks', /server|\bracks?\b|data hall/i], ['demin', /water treatment|demin|reverse osmosis|(?<!\p{L})RO(?!\p{L})|softener|enthärt|ion exchang|wasseraufbereit/iu], ['dryer', /\bdr[iy]er|trockner|adsorber/i],
   ['filter', /filter|strainer|\bsieb|screen|rechen/i], ['column', /column|kolonne|distill|destill|absorber|scrubber|wäscher|stripper|rectif/i], ['reactor', /reactor|reaktor|ferment|digester|faulturm|crystalli[sz]|kristallis/i],
-  ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage|gefäß|weiche|thicken|eindicker|clarifier|klär|sandfang|grit|trenner|header|sammler/i],
+  ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage|gefäß|weiche|thicken|eindicker|clarifier|klär|sandfang|grit|trenner|header|sammler|\bstore\b|holder|speicher/i],
 ];
 // Tag letters. '?' behind a type: other things are written like this as well.
 const TAGS = {
@@ -30,11 +31,12 @@ function sheets(m, { w, h }) {
 }
 
 export function guessType(m, { lines, ins }) {
-  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
+  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = LAST.test(m.name ?? '') ? 'tank' : WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
   const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';
   if (word === 'hx' && s.tall && s.curved && !s.round && TAGS[letters] === 'tank') type = 'tank'; // "Pasteurizer feed tank" is no exchanger
+  else if (word === 'generic') { type = word; note = 'This symbol was not recognised. Which machine is it?'; }
   else if (word) { type = word === 'hx' ? exchanger() : vessel(word); if (/boiler|kessel/i.test(m.name) && type !== 'tank' && word === 'hx') note = 'Redline has no boiler yet. It is treated as a heat exchanger.'; }
   else {
     let said = TAGS[letters]; const open = said?.endsWith('?'); if (open) said = said.slice(0, -1);

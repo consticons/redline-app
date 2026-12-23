@@ -17,19 +17,22 @@ import { guessType, wayOf } from './kinds.js';
 
 const PLAIN = 'Redline can read simple plans with up to about 15 machines so far. You can build this plant in the editor.';
 const unclear = (why) => new FileError(`${why} ${PLAIN}`, { draw: true });
-const MOST_SHAPES = 6000, MOST_MACHINES = 40;
+const MOST_SHAPES = 6000, MOST_MACHINES = 40, LONGEST = 6000; // milliseconds
 
 // --- 1. Small geometry -------------------------------------------------------------
+// Drawings with thousands of strokes would block the page. Every search ends in one of these functions, so they watch the time.
+let calls = 0, end = Infinity;
+const tick = () => { if (!(++calls & 4095) && Date.now() > end) throw unclear('This plan has too many details.'); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const segs = (p) => p.slice(1).map((b, i) => [p[i], b]);
+const segs = (p) => tick() ?? p.slice(1).map((b, i) => [p[i], b]);
 const ring = (q) => (q.closed && dist(q.pts[0], q.pts.at(-1)) > 1e-6 ? [...q.pts, q.pts[0]] : q.pts);
-const boxOf = (pts) => pts.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
+const boxOf = (pts) => tick() ?? pts.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [Infinity, Infinity, -Infinity, -Infinity]);
 const join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 const grow = (b, d) => [b[0] - d, b[1] - d, b[2] + d, b[3] + d];
 const has = (b, [x, y]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
-const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] <= a[2] && b[3] <= a[3];
+const holds = (a, b) => tick() ?? (b[0] >= a[0] && b[1] >= a[1] && b[2] <= a[2] && b[3] <= a[3]);
 const centre = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
-const gapOf = (a, b) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+const gapOf = (a, b) => tick() ?? Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
 const longest = (b) => Math.max(b[2] - b[0], b[3] - b[1]);
 const onSeg = ([a, b], p) => { const L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = L ? Math.min(1, Math.max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L)) : 0, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return { p: q, d: dist(p, q) }; };
 const onPath = (path, p) => segs(path).map((s) => onSeg(s, p)).reduce((a, b) => (b.d < a.d ? b : a), { d: Infinity });
@@ -234,6 +237,7 @@ const reach = (m, p) => (covers(m, p) ? 0 : Math.min(...outline(m).map((o) => on
 
 // --- 7. The whole plan ----------------------------------------------------------------------------
 export function readPlan(input) {
+  end = Date.now() + LONGEST;
   const sheet = onSheet(input), T = Math.min(22, Math.max(7, sheet.texts.length ? median(sheet.texts.map((t) => t.size)) : 12)), uncertain = [], doubt = (where, text) => uncertain.push({ where, text });
   if (!sheet.texts.length) throw unclear('No texts were found in this file. Maybe they were saved as lines.');
   const texts = sort(sheet.texts), visible = sheet.shapes.filter((q) => q.stroke === 'dark' || q.fill === 'dark' || (q.closed && q.stroke)).map((q) => (q.closed || dist(q.pts[0], q.pts.at(-1)) > 0.05 || q.pts.length < 4 ? q : { ...q, closed: true, pts: q.pts.slice(0, -1) }));
@@ -257,7 +261,7 @@ export function readPlan(input) {
   const chunky = small.rest.filter((f) => f.size >= 2 * T || (f.size >= 1.5 * T && f.round)), bits = small.rest.filter((f) => !chunky.includes(f) && !valves.some((v) => holds(grow(v.b, 1), f.b))), motors = [];
   // What sits on a valve is its drive.
   for (const v of valves) {
-    const r = longest(v.b), sits = (b) => gapOf(b, v.b) < 1.2 * T && dist(centre(b), v.p) < 2.6 * r && dist(centre(b), v.p) > 0.35 * r && longest(b) < 2.2 * r, motor = (b) => words.find((t) => /^M$/.test(t.s) && has(b, [t.x, t.y]));
+    const r = longest(v.b), flat = v.b[2] - v.b[0] > v.b[3] - v.b[1] ? 0 : 1, beside = (b) => Math.abs(centre(b)[flat] - v.p[flat]) <= Math.abs(centre(b)[1 - flat] - v.p[1 - flat]), sits = (b) => beside(b) && gapOf(b, v.b) < 1.2 * T && dist(centre(b), v.p) < 2.6 * r && dist(centre(b), v.p) > 0.35 * r && longest(b) < 2.2 * r, motor = (b) => words.find((t) => /^M$/.test(t.s) && has(b, [t.x, t.y]));
     const head = [...small.rest].filter((f) => (sits(f.b) || (motor(f.b) && gapOf(f.b, v.b) < 2.5 * T)) && !words.some((t) => t.kind === 'tag' && has(f.b, [t.x, t.y]))), dome = open.filter((q) => q.curved && sits(boxOf(q.pts)));
     for (const f of head) { const t = motor(f.b); if (t) t.used = true; }
     if (head.length || dome.length) v.control = true;
