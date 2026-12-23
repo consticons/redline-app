@@ -3,7 +3,7 @@
 import fs from 'fs';
 import { toPlant } from './adapter.js'; import { derive } from './dependencies.js'; import { model } from './model.js';
 import { suggestStandby, dropStandby, keepStandby, withStandby } from './standby.js'; import { nextFix, blockers } from './repair.js';
-import * as sim from '../src/engine/sim.js';
+import * as sim from '../src/engine/sim.js'; import { reasons } from '../src/failure.js';
 
 let bad = 0; const check = (ok, text) => { if (!ok && bad++ < 40) console.log('  !', text); }, near = (a, b) => Math.abs(a - b) < 0.002;
 const load = (id) => derive(JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`))).graph, ids = fs.readdirSync('fixtures').sort();
@@ -72,4 +72,22 @@ for (const id of ids) {
   }
 }
 console.log(`${sets} sets of failures, ${steps} steps on screen, ${pairs} pairs repaired with at most ${most} standbys`);
+// Every machine that stops in a drawing without named flows says what it waits for: a part
+// that is down, never itself, and never a name that two machines share.
+let said = 0;
+for (const id of ids) {
+  const g = load(id); for (const s of Object.values(g.services)) s.name = 'Flow from somewhere';
+  const twin = g.equipment.find((e) => e.tag !== g.equipment[0].tag); twin.name = g.equipment[0].name;
+  const m = model(g), tags = m.eq.map((e) => e.tag);
+  for (const a of tags) for (const b of tags) {
+    const down = new Set([a, b]), sol = sim.solve(m, down);
+    for (const t of tags) if (!down.has(t) && sol.eq[t] < 0.05) {
+      const why = reasons(m, sol, down, t); said++;
+      check(why.startsWith('Waits for ') && [...down].some((d) => why.endsWith(d) || why.slice(10).toLowerCase() === m.by[d].name.toLowerCase()), `${id}, ${a} and ${b} down: ${t} says "${why}"`);
+      check(why.slice(10).toLowerCase() !== m.by[t].name.toLowerCase(), `${id}: ${t} waits for itself`);
+    }
+  }
+}
+check(said > 1000, `only ${said} reasons looked at`);
+
 console.log(bad ? `${bad} problems` : 'several failures pass'); process.exit(bad ? 1 : 0);
