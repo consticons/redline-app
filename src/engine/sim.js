@@ -14,7 +14,7 @@ export function solve(pl, down = new Set(), fixed = false) {
     if (!ch) break; }
   return { svc, eq, died, out: svc[pl.product] };
 }
-export const mtbfOf = (pl, tag) => pl.by[tag]?.cat.mtbf || 8;
+export const mtbfOf = (pl, tag) => pl.by[tag]?.mtbf || pl.by[tag]?.cat.mtbf || 8;
 export const pFail = (mtbf, years = 1) => 1 - Math.exp(-years / mtbf);
 
 // Take every part out once and see what is left of the output.

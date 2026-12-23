@@ -182,6 +182,12 @@ export const TYPES = {
     build(g, { psv }) { for (const z of [-1.7, 0, 1.7]) { for (const x of [-1.7, 1.7]) { g.box('steel', x, 0.45, z, 0.26, 0.9, 1.1); g.box('base', x, 0.05, z, 0.5, 0.1, 1.5); } g.cx('body', 0, 1.5, z, 0.72, 4.8, 64); g.dome('body', 2.4, 1.5, z, 0.72, 0.6, 'x'); g.dome('body', -2.4, 1.5, z, 0.72, 0.6, '-x'); for (const x of [-1.7, 0, 1.7]) g.tor('steel', x, 1.5, z, 0.73, 0.03, 'x', 64, 6); g.cy('steel', 0.9, 2.3, z, 0.07, 0.3, 14); g.cy('main', 0.9, 2.55, z, psv ? 0.12 : 0.07, 0.3, 18); } g.cz('steel', 0, 2.5, 0, 0.08, 3.6, 18); for (const z of [-1.7, 0, 1.7]) g.cy('steel', 0, 2.36, z, 0.08, 0.3, 14); g.cy('steel', 0, 1.8, 2.45, 0.1, 1.3, 18); g.cz('steel', 0, 2.5, 2.15, 0.08, 0.7, 18); g.cz('steel', 0, 1.2, 2.5, 0.1, 0.2, 18); g.nozzle(0, 1.2, 2.64, 'z', 0.12, 0.1); },
     sym(c) { for (const y of [-50, 0, 50]) { c.beginPath(); c.roundRect(-80, y - 19, 160, 38, 19); c.stroke(); } }, tag2: [0, 102, 'center'],
   },
+  generic: { // a symbol nobody recognised yet
+    label: 'Unknown machine', mtbf: 8,
+    n3: () => ({ left: [-1.3, 1.2, 0, '-x'], right: [1.3, 1.2, 0, 'x'], top: [0, 2.5, 0, 'y'] }), n2: () => ({ left: [-50, 0], right: [50, 0], top: [0, -40] }), size2: () => [104, 84],
+    build(g) { g.box('base', 0, 0.12, 0, 2.6, 0.24, 1.9); g.box('body', 0, 1.24, 0, 2.2, 2.0, 1.5); for (const x of [-1.02, 1.02]) for (const z of [-0.68, 0.68]) g.box('steel', x, 1.24, z, 0.16, 2.04, 0.16); g.nozzle(-1.3, 1.2, 0, '-x', 0.14, 0.2); g.nozzle(1.3, 1.2, 0, 'x', 0.14, 0.2); g.nozzle(0, 2.5, 0, 'y', 0.14, 0.26); },
+    sym(c) { c.strokeRect(-50, -40, 100, 80); c.beginPath(); c.arc(0, -9, 11, Math.PI, Math.PI * 2.4); c.quadraticCurveTo(0, 6, 0, 12); c.stroke(); c.beginPath(); c.arc(0, 21, 2, 0, 7); c.fill(); }, tag2: [0, 58, 'center'],
+  },
   frame: {
     label: 'Structure', mtbf: 0, n3: () => ({}), n2: () => ({}),
     build(g, { w = 5.6, d = 4.2, floors = [3.7, 7.2] }) { const T = floors.at(-1); for (const x of [-w / 2, 0, w / 2]) for (const z of [-d / 2, d / 2]) { g.box('steel', x, T / 2, z, 0.2, T, 0.06); g.box('steel', x - 0.09, T / 2, z, 0.03, T, 0.22); g.box('steel', x + 0.09, T / 2, z, 0.03, T, 0.22); g.box('base', x, 0.1, z, 0.6, 0.2, 0.6); }
