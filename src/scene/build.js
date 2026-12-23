@@ -38,6 +38,7 @@ export function* solids(pl) {
   const st = new Geo(), sp = new Geo(), boxes = []; let id = 1;
   for (const e of pl.eq) { const g = new Geo().at(id++, e.at[0], e.at[1], e.rot || 0); TYPES[e.type].build(g, { ...e.o, use: e.o.use || [] }); boxes.push(split(g, st, sp)); yield; }
   for (const v of pl.valves) { const g = new Geo(); g.id = id++; valve(g, v); boxes.push(split(g, st, sp)); yield; }
+  for (const e of pl.props || []) { const g = new Geo().at(id++, e.at[0], e.at[1]); TYPES[e.type].build(g, e.o); boxes.push(split(g, st, sp)); yield; }
   const pack = (g) => { const n = g.role.length, m = new Float32Array(n * 2); for (let i = 0; i < n; i++) { m[i * 2] = g.eid[i]; m[i * 2 + 1] = g.role[i]; } return { position: new Float32Array(g.pos), normal: new Float32Array(g.nor), aId: m }; };
   const a = pack(st); yield; return { st: a, sp: { ...pack(sp), aSpin: new Float32Array(sp.spin) }, boxes };
 }
@@ -47,6 +48,7 @@ export function assemble(pl, data) {
   const ids = {}, els = [null]; const reg = (tag, rec) => { ids[tag] = els.length; els.push({ tag, ...rec }); return ids[tag]; }; const box = () => { const b = data.boxes[els.length - 1]; return new THREE.Box3(new THREE.Vector3(...b.slice(0, 3)), new THREE.Vector3(...b.slice(3))); };
   for (const e of pl.eq) reg(e.tag, { kind: 'eq', at: e.at, c2: e.p2 ? toGround(e.p2) : e.at, fix: e.fix, hidden: e.hidden, e, box: box() });
   for (const v of pl.valves) reg(v.tag, { kind: 'valve', at: [v.p3[0], v.p3[2]], c2: toGround(v.p2), fix: v.fix, listed: v.listed, v, box: box() });
+  for (const e of pl.props || []) reg(e.tag, { kind: 'eq', at: e.at, c2: e.at, hidden: true, e, box: box() }); // things that only stand there
   const pipes = pl.pipes.map((q) => { const id = reg(q.id, { kind: 'pipe', q, at: [0, 0], c2: [0, 0], fix: q.fix }); return { id, q, line: centreline(q), n: q.r > 0.13 ? 22 : 14, role: q.main ? MAIN : AUX }; });
   const mk = (d) => { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(d.position, 3)); b.setAttribute('normal', new THREE.BufferAttribute(d.normal, 3)); b.setAttribute('aId', new THREE.BufferAttribute(d.aId, 2)); b.setAttribute('aAo', new THREE.BufferAttribute(new Uint8Array(d.position.length / 3).fill(255), 1, true)); return b; };
   const G = mk(data.st), S = mk(data.sp); S.setAttribute('aSpin', new THREE.BufferAttribute(data.sp.aSpin, 4));

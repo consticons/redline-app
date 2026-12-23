@@ -119,7 +119,9 @@ const fix = suggestStandby(graph, 'P-701');          // { graph, tag } oder null
 - `app/model.js` macht aus einem Graphen ein Modell für `sim.solve()` und `sim.rank()`, ohne etwas in 3D zu bauen.
 - `suggestStandby()` liefert `null` für Ventile. Dort ist die Lösung eine Umgehung (Bypass), die fehlt noch.
 - `app/build.js` baut jede Anlage der App in `app/build.worker.js` und vergibt jedes Mal eine neue `id`. `src/scene/worker.js` gehört nur noch zur alten Website.
-- Weiche Schatten (`public/ao`) gibt es nur für die vier Beispielanlagen. Importe laufen ohne, das sieht trotzdem gut aus.
+- Weiche Schatten: Die vier Anlagen der alten Website haben fertige (`public/ao`). Für jede andere rechnet `src/scene/shade.js` sie im Bau-Worker grob nach (0,3 bis 1,5 Sekunden). Ohne sie wird die Anlage trotzdem gezeigt.
+- Stützen unter den Rohren entstehen in `supports()` in `adapter.js`. Sie liegen in `plant.props`, nicht in `plant.eq`: Rechnung, Rangliste und Zeichnung kennen sie nicht. Sie belegen höchstens 6 der 127 Plätze und fallen weg, wenn keine frei sind.
+- Wie nah die Kamera steht, rechnet `frame()` in `app/plant-view.js` aus. `view.dist` und `view.t` gelten nur noch für die alte Website.
 - Alle WebGL-Tests liefen bisher ohne echte Grafikkarte. Auf echter Hardware prüfen.
 
 ## Der Editor (Aufgabe 4)

@@ -27,20 +27,25 @@
 - **Signing out** (23 December 2026): four faults found by an independent check are fixed. Signing out waits up to 8 seconds for plants that are still being saved, deleted or moved. If one fails, the page says which, and "Sign out anyway" is a second click. It also waits for another tab that is still saving, and asks again after a failure that was already shown. All of it was checked again against a local Supabase by the reviewer who found the faults. Where a plant goes is fixed at the click on "Save", so a slow answer never reaches the next person, and a drawing that arrives late is not kept. Tests in `tests/accounts.spec.js`, also for the next person in the same tab.
 - **Labels, second pass** (23 December 2026): on the flat drawing no label touches another machine, it is left out if there is no free place. On a phone a row under the failed machine opens the reasons of all stopped machines.
 - **Upload page** (23 December 2026): every example says in one line what it is, and a phone reads "Open a drawing" instead of "Drop a drawing here".
+- **Editor, second pass** (23 December 2026): every open point names the machine and has its own answers, such as "Turn it around" or "Choose another type", each can be undone. "Next: …" leads to the next one. "Where does it arrive?" stands at the top. Straight pieces of a line can be pulled with the mouse or a finger. The drawing can be enlarged, on a phone it comes closer by itself. An open end can be confirmed with "It goes on outside". Checked twice by subagents who did not write it, their findings are fixed. The last fixes were checked by the author and by tests only.
+- **3D plant, second pass** (23 December 2026): pipes stand on posts, every plant has soft shadows, also an uploaded one. High pipes come down before they cross the plant, the triangle above the distillation is gone. The plant fills the free part of the screen, and a veil keeps lines away from its name and text. Test: `app/test-looks.mjs`. Checked by a subagent who did not write it, together with the labels on the flat drawing and the list behind "Why". Its important findings are fixed, the last fixes were checked by the author and by tests only.
 
 - **AI reading, check script** (23 December 2026): the function `read-drawing` allows 10 readings a day for everybody and reports what each reading took. `node scripts/ai-check.mjs <project URL>` checks the uploaded function with all five examples: quality against the known answers, duration, cost, and it stops before 2 dollars could be passed. `docs/SETUP_KI.md` is shorter and has Windows commands. Tested with a stand-in for the AI only. Checked by a thread that did not write it, its findings are fixed ("no" at the question started the paid check anyway, some errors counted as free, a damaged answer ended the script without a report). The script counts carefully and stops at about 0.70 dollars, perhaps before the fifth example. It then shows the command for the rest.
 
 ## Open
 
 - 3D: labels leave out some machines in a crowded plant, on purpose. A laptop shows them when a machine is pointed at, a phone in the list behind "Why".
-- 3D: the vapour pipe of the distillation still looks like a triangle, because it runs up, back and down again.
-- After turning or zooming the flat drawing, its lines can run behind the name of the plant and the text below it.
+- After zooming the flat drawing, its lines can still run behind the navigation at the top.
+- In small windows (1000 × 640) labels stand close to the name of the plant and over other machines.
+- The soft shadows take 0.3 to 1.5 seconds while a plant is built, about 3 seconds with 60 tanks, without a progress of their own. Measured on a computer without a graphics card.
+- In "Hydrogen electrolysis" the reason of P-502 explains nothing: "Lye circulation pump: No lye circulation". To change: `src/failure.js`.
 - In own drawings a machine before the failed part also says "Waits for", where the examples say "Nothing takes its flow".
 - Phone held sideways: only the first rows of the panel are visible, the rest scrolls.
 
 - Several failures: the ranking does not show dangerous pairs, for example two pumps that back each other up. On a phone the list shows only two parts, the others are tapped in the plant or on the drawing.
 
-- Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed.
+- Editor: instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed.
+- Editor: under "Original" a line cannot be pulled if its connection on the printed symbol is not where Redline has it (11 of 17 lines in `steam.svg`). The editor says so, under "Corrected" it works. After a long pull a valve can in rare cases lie on a symbol or on another valve (about 1 % of the calculated cases).
 - Where two different streams meet, both count as needed. There is no question about it yet.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
@@ -61,5 +66,5 @@
 - Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, including whether it takes along the two files outside `supabase/`, nor whether it tells visitors apart there (`addressOf()` in `limits.js`), nor the commands of `docs/SETUP_KI.md` on a real Windows computer. In the free plan of Supabase a reading ends after 130 seconds, long answers can fail there and still cost money.
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
-- Other browsers than Chromium, and real phones.
+- Other browsers than Chromium, and real phones. Fingers were only imitated in Chromium.
 - The editor with a screen reader, and with more than 48 parts.

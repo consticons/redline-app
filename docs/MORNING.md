@@ -7,7 +7,7 @@ Stand: 23. Dezember 2026, 12:45 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md
 Die ganze Geschichte läuft mit allen fünf Beispielen:
 
 1. Beispiel wählen. Die Zeichnung erscheint, Maschinen und Leitungen werden nacheinander markiert, Zähler laufen mit.
-2. Die Zeichnung klappt zur Anlage in 3D auf. Mit dem Regler „Drawing / Plant“ kommst du jederzeit hin und zurück.
+2. Die Zeichnung klappt zur Anlage in 3D auf, mit Rohrstützen und weichen Schatten. Mit dem Regler „Drawing / Plant“ kommst du jederzeit hin und zurück.
 3. „Stop the weakest point“ oder ein Klick auf eine Maschine: Der Ausfall läuft rot durch die Rohre, die Anzeige fällt. Schilder sagen, warum eine Maschine steht. Auf der flachen Zeichnung ist die ausgefallene Maschine rot umrandet, alles, was mit ihr steht, ist rot hinterlegt.
 4. „Add a standby …“: Eine Reservemaschine erscheint, die Strömung kommt blau zurück, die Anzeige steht wieder auf 100 %.
 
@@ -17,7 +17,7 @@ Es können auch mehrere Teile gleichzeitig ausfallen: Nach dem ersten Ausfall au
 
 Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für Tanks. Jede Maschine, die stehen bleibt, sagt warum. Die Ergebnisse stimmen mit den vorbereiteten Werten überein, nur Tanks und Behälter zählen jetzt mit.
 
-Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
+Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. Jeder offene Punkt hat eigene Antworten, zum Beispiel „Turn it around“, und „Next: …“ führt zum nächsten. Leitungen kannst du mit Maus oder Finger ziehen und die Zeichnung vergrößern. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
 
 Eigene Zeichnungen: Auf „Upload your drawing“ eine PDF-, SVG- oder JSON-Datei hineinziehen. Redline liest sie im Browser, markiert alles auf deiner Zeichnung und öffnet dann den Prüfschritt mit dem, was unsicher ist. Zum Ausprobieren liegen Pläne in `tests/plans/`, zum Beispiel `osmosis.pdf` und `brew-water.svg`. „Download as a JSON file“ in der Anlage speichert sie als Datei, die du wieder hochladen kannst.
 
@@ -40,6 +40,8 @@ Es ist nichts veröffentlicht. Der Workflow „Publish test version“ passt zum
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Das ist vorbereitet, aber noch ausgeschaltet. Mit `docs/SETUP_KI.md` schaltest du es unter Windows ein, geplant sind etwa 15 Minuten. Der letzte Schritt ist ein Befehl, der alle fünf Beispiele liest und Qualität, Dauer und Kosten zeigt. Er rechnet vorsichtig und hört ab etwa 0,70 Dollar auf, vielleicht also vor dem fünften Beispiel. Dann zeigt er den Befehl für den Rest, der wieder eine eigene Grenze von 2 Dollar hat. Im kostenlosen Supabase-Tarif endet eine Lesung nach 130 Sekunden. Eine lange Antwort kann daran scheitern und kostet trotzdem Geld. Ohne andere Einstellung sind 10 Lesungen pro Tag erlaubt.
 - In vollen Anlagen haben nicht alle Maschinen ein Schild, sonst sieht man die Anlage nicht mehr. Am Laptop erscheint es, wenn du auf die Maschine zeigst. Am Handy steht nach einem Ausfall „… more machines stand still“ in der Leiste, „Why“ öffnet die Liste mit allen Gründen.
+- In einer hochgeladenen Zeichnung lassen sich unter „Original“ manche Leitungen nicht ziehen. Der Editor sagt es, unter „Corrected“ geht es.
+- In kleinen Fenstern stehen Schilder in 3D noch dicht am Namen der Anlage und über anderen Maschinen.
 
 ## Nicht geprüft
 

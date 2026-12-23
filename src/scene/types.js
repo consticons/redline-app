@@ -194,6 +194,15 @@ export const TYPES = {
       for (const y of floors) { g.box('steel', 0, y - 0.02, 0, w + 0.3, 0.05, d + 0.3); for (const z of [-d / 2, d / 2]) g.box('steel', 0, y - 0.16, z, w + 0.2, 0.22, 0.12); for (const x of [-w / 2, 0, w / 2]) g.box('steel', x, y - 0.16, 0, 0.12, 0.22, d); g.rail(-w / 2, -d / 2, w / 2, -d / 2, y); g.rail(w / 2, -d / 2, w / 2, d / 2, y); g.rail(0.2, d / 2, w / 2, d / 2, y); }
       g.ladder(w / 2 + 0.2, 0.8, 0, T + 1, 'x'); for (let i = 0; i < floors.length; i++) { const y0 = i ? floors[i - 1] : 0.2, y1 = floors[i] - 0.25, L = Math.hypot(w / 2, y1 - y0), a = Math.atan2(y1 - y0, w / 2); for (const s of [-1, 1]) g.add('steel', new (g.Box)(L, 0.07, 0.07, 4), g.mat(w / 4, (y0 + y1) / 2, -d / 2, 0, 0, s * a)); } },
   },
+  posts: { // under the pipes of plants that were built from a drawing, see supports() in app/adapter.js
+    label: 'Pipe supports', mtbf: 0, n3: () => ({}), n2: () => ({}),
+    build(g, { posts = [] }) {
+      for (const { x, z, top, arms } of posts) {
+        g.box('base', x, 0.05, z, 0.42, 0.1, 0.42); g.box('steel', x, top / 2, z, 0.05, top, 0.15); for (const s of [-1, 1]) g.box('steel', x + s * 0.06, top / 2, z, 0.025, top, 0.17);
+        for (const [k, off, y, r] of arms) { const a = Math.min(0, off) - r - 0.12, b = Math.max(0, off) + r + 0.12, m = (a + b) / 2, l = b - a; if (k) g.box('steel', x + m, y - 0.05, z, l, 0.1, 0.12); else g.box('steel', x, y - 0.05, z + m, 0.12, 0.1, l); }
+      }
+    },
+  },
   rack: {
     label: 'Pipe rack', mtbf: 0, n3: () => ({}), n2: () => ({}),
     build(g, { len = 28, w = 2.9, levels = [3.3, 4.5], bays = 7 }) { const T = levels.at(-1) + 0.2; for (let i = 0; i <= bays; i++) { const x = -len / 2 + (len * i) / bays; for (const z of [-w / 2, w / 2]) { g.box('steel', x, T / 2, z, 0.2, T, 0.06); g.box('steel', x - 0.09, T / 2, z, 0.03, T, 0.22); g.box('steel', x + 0.09, T / 2, z, 0.03, T, 0.22); g.box('base', x, 0.1, z, 0.6, 0.2, 0.6); } for (const y of levels) g.box('steel', x, y, 0, 0.16, 0.2, w + 0.2); } for (const y of levels) for (const z of [-w / 2, w / 2]) g.box('steel', 0, y, z, len, 0.16, 0.1); },
