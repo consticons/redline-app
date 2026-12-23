@@ -17,6 +17,8 @@
 
 - **Task 9, several failures** (23 December 2026): "Stop another one too" stops more parts while the first stays down. Red spreads from the new one, each part can start again alone, and standby machines are offered one after the other until the output is back or a part without a fix is named. A standby now only replaces a partner that is down. New tests: `app/test-several.mjs` (30,000 random sets of failures, every step on screen compared with the calculation, all 462 pairs of parts in the examples repaired) and `tests/several.spec.js`. Checked by a subagent that did not write it, at 1440 × 900, 1280 × 720 and 390 × 844, its five findings are fixed.
 
+- **Independent check of tasks 2, 3, 4, 6, 7 and 9** (23 December 2026) by a thread that wrote none of the code: whole story and two failures at once with all five examples, the second machine picked on the flat drawing, editor, accounts with a made-up service, all at 1440 × 900 and 390 × 844. `npm run test:db` and `tests/accounts.spec.js` (laptop) also ran against a local Supabase. A separate path search over all 68 parts of the examples found no part that is needed but does not count. Fixed: an open line end now always counts as leading outside the drawing (before, only with a text at it, so deleting a machine could give wrong results), the editor says so, and doubts about deleted parts disappear with them.
+
 ## Open
 
 Tasks 8 and 10, see TASKS.md.
@@ -35,6 +37,8 @@ Tasks 8 and 10, see TASKS.md.
 - Files: where the drawing uses the same spot twice, for example a return line that leaves a filter at the bottom, the line in 3D can run on top of another one, because machines have fixed nozzles.
 - Files: a very detailed drawing can hold the page still for up to six seconds before the message comes.
 - Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces. If two devices save the same plant at the very same moment, or many uploads start at once, the box about the drawing can show the wrong state and the limit of 100 drawings can be passed by a few.
+
+- On a phone, after a failure, the lower edge of the flat drawing and some labels lie under the panel. On the flat drawing of "Data center cooling" the label CT-101 covers the title (1440 × 900). Reported to the work on task 8.
 
 ## Not verified
 

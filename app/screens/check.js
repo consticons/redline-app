@@ -74,6 +74,7 @@ class Editor {
     const graph = structuredClone(this.graph), item = this.item && graph[LISTS[this.sel.kind]][this.sel.i], name = item && (item.tag ?? item.id);
     let uncertain = this.now.uncertain; const said = fn(graph, item);
     if (item && settled) uncertain = uncertain.filter((u) => u.where !== name); // whoever corrects it has looked at it
+    uncertain = edit.doubtsLeft(this.graph, graph, uncertain);
     this.past.push({ now: this.now, sel: this.sel }); if (this.past.length > 100) this.past.shift(); this.future = [];
     this.now = this.derived({ graph, uncertain });
     if (edit.resetShares(this.past.at(-1).now.graph, this.now.graph).length) this.now = this.derived(this.now); this.touched = true; this.preview = null;

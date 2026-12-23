@@ -102,3 +102,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **"Take the standby out" takes out only the latest one,** also after several failures.
 - **The ranking still looks at every part alone,** not at pairs. All failed parts are kept in the list so that they can be started again.
 - **A standby is never placed on top of another machine on the sheet.** If there is no free spot, there is no automatic fix. That is the case for V-502 in "Hydrogen electrolysis" once V-501 has a standby. To change: `suggestStandby()` in `app/standby.js`.
+
+## Independent check (23 December 2026)
+
+- **An open line end counts as leading outside the drawing,** also without a text at it. So a plant can show 100 % although a machine was deleted, for example the condenser pump in "Data center cooling". The editor lists every such end with this assumption. To change: `opens()` and `reaches()` in `app/dependencies.js`.
