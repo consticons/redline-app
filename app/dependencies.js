@@ -126,7 +126,11 @@ function share(list, type) {
 // --- 4. All together ----------------------------------------------------------
 export function derive(input) {
   const r = work(input, []), must = contradictions(r.graph).filter((t) => Object.values(r.graph.services).some((s) => (s.side || s.between) && s.groups.some((q) => t in q.m)));
-  return must.length ? work(input, must) : r; // a small vessel on the side that turns out to be the only source
+  const out = must.length ? work(input, must) : r; // a small vessel on the side that turns out to be the only source
+  // Drawings with odd connections can still slip through: without a way to the goal the output is zero, always.
+  const S = out.graph.services;
+  for (const t of contradictions(out.graph)) S[out.graph.product].groups.push({ name: [...out.graph.equipment, ...(out.graph.valves || [])].find((x) => x.tag === t).name || t, m: { [t]: ALONE } });
+  return out;
 }
 function work(input, must) {
   const g = structuredClone(input), questions = [];
@@ -161,7 +165,8 @@ function work(input, must) {
     const loose = mine.filter((p) => !sides.flat().includes(p));
     const fed = (s) => s.some((p) => !p.out && ports.some((q) => q.out && q.net === p.net)), through = sides.find((s) => s.some((p) => p.out) && s.some((p) => !p.out));
     const oneOut = uniq(mine.filter((p) => p.out).map((p) => p.net)).length < 2;
-    if (sides.length < 2 || (oneOut && sides.every((s) => s.some((p) => !p.out)) && !(through && fed(through)))) sides = [mine]; // the outlet was drawn on the other side
+    const crossed = !through && mine.some((p) => p.out) && mine.some((p) => !p.out);
+    if (sides.length < 2 || crossed || (oneOut && sides.every((s) => s.some((p) => !p.out)) && !(through && fed(through)))) sides = [mine]; // the outlet was drawn on the other side
     else sides[0].push(...loose);
     for (const s of sides) els.push({ items: [{ tags, type }], in: uniq(s.filter((p) => !p.out).map((p) => p.net)), out: uniq(s.filter((p) => p.out).map((p) => p.net)), sides: sides.length });
   }
@@ -273,19 +278,35 @@ function work(input, must) {
   for (const e of els) if (e.out.length > 1) for (const n of e.out) outlet.set(`${e.key} ${n}`, service({ ...describe(ports.filter((p) => p.out && p.net === n).map((p) => p.l), tagsOf(e.items)), groups: [], upstream: [e.key] }));
   // Follow a pipe back to the machine with several connections that it started from.
   const origin = (e) => { const seen = new Set(); while (single(e) && e.in.length && !seen.has(e)) { seen.add(e); const m = makers(e.in[0]); if (m.length !== 1) return null; e = m[0]; } return single(e) ? null : e; };
-  // Ways that part and meet again can replace each other, streams from different places cannot.
-  const before = (e) => { const seen = new Set(), walk = (x) => { if (single(x)) for (const n of x.in) if (!seen.has(n)) { seen.add(n); makers(n).forEach(walk); } }; walk(e); return seen; };
+  const home = (t) => Object.keys(S).filter((k) => S[k].groups.some((q) => t in q.m));
+  // Ways that part at a pipe and meet again can replace each other. Streams from
+  // different places, or from different outlets of one machine, cannot.
+  const back = (e, n, stop = [], end = n) => { // the nets behind an element, and the outlets passed on the way
+    const seen = new Set(), exits = new Map(), walk = (x) => { for (const k of x.in) if (k !== end && !seen.has(k)) { seen.add(k); for (const m of makers(k)) { if (!exits.has(m)) exits.set(m, new Set()); exits.get(m).add(k); if (!stop.includes(m)) walk(m); } } };
+    walk(e); return { seen, exits };
+  };
+  const alike = (a, b, n) => {
+    const [x, y] = [back(a, n), back(b, n)], split = [...x.exits.keys()].filter((m) => y.exits.has(m) && ![...x.exits.get(m)].some((k) => y.exits.get(m).has(k)));
+    const [p, q] = split.length ? [back(a, n, split), back(b, n, split)] : [x, y];
+    return [...p.seen].some((k) => q.seen.has(k));
+  };
   const joined = new Map();
   const feeds = (n, me) => {
     const all = makers(n).filter((m) => m !== me); if (all.length < 2) return all.map((m) => at(m, n));
     if (!joined.has(n)) {
       const sets = [];
-      for (const m of all) {
-        const nets = before(m), like = nets.has(n) ? [] : sets.filter((s) => !s.round && [...nets].some((x) => s.nets.has(x)));
-        const one = { round: nets.has(n), nets: new Set([...nets, ...like.flatMap((s) => [...s.nets])]), makers: [...like.flatMap((s) => s.makers), m] };
-        sets.splice(0, sets.length, ...sets.filter((s) => !like.includes(s)), one);
-      }
-      joined.set(n, sets.map((s) => (s.makers.length === 1 ? at(s.makers[0], n) : service({ ...describe(lineAt(n), tagsOf(s.makers[0].items)), groups: [{ name: 'Ways that meet', m: Object.fromEntries(s.makers.map((m) => [at(m, n), ALONE])) }] }))));
+      for (const m of all) { const like = sets.filter((s) => s.some((o) => alike(o, m, n))); sets.splice(0, sets.length, ...sets.filter((s) => !like.includes(s)), [...like.flat(), m]); }
+      joined.set(n, sets.map((s) => {
+        if (s.length === 1) return at(s[0], n);
+        const kinds = s.map((m) => typesOf(m.items)), kind = kinds[0].find((t) => kinds.every((k) => k.includes(t))), reps = s.map((m) => tagsOf(m.items).find((t) => kind && by[t]?.type === kind && !by[t].standby));
+        const loop = s.some((m) => back(m, n, [], null).seen.has(n)), m = {}; // in a loop less flow would mean less and less, so there every way counts in full
+        s.forEach((e, i) => {
+          const x = kind && by[reps[i]]; m[at(e, n)] = loop ? ALONE : x?.capacity ?? (kind ? share(reps, kind) : ALONE);
+          if (x?.capacity < 1) for (const k of home(reps[i])) for (const q of S[k].groups) if (Object.keys(q.m).length === 1 && reps[i] in q.m) q.m[reps[i]] = ALONE; // the share counts once, where the ways meet
+        });
+        if (kind && !loop) ask(reps, reps.map((t) => by[t]));
+        return service({ ...describe(lineAt(n), tagsOf(s[0].items)), groups: [{ name: 'Ways that meet', m }] });
+      }));
     }
     return joined.get(n);
   };
@@ -305,7 +326,6 @@ function work(input, must) {
 
   // Cooling, heating: the machine slows down with it.
   const behind = (k, seen = new Set()) => { if (!seen.has(k)) { seen.add(k); for (const u of S[k].upstream || []) behind(u, seen); for (const q of S[k].groups) for (const t in q.m) for (const n of S[t] ? [t] : needs[t] || []) behind(n, seen); } return seen; };
-  const home = (t) => Object.keys(S).filter((k) => S[k].groups.some((q) => t in q.m));
   for (const e of els) for (const i of e.items) if (i.aux) for (const t of i.tags) {
     const loop = home(t).some((k) => behind(e.key).has(k)); // it lives off its own product: only a full stop counts
     const list = ((loop ? stops : needs)[t] ??= []); if (!list.includes(e.key)) list.unshift(e.key);

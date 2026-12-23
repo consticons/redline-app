@@ -73,7 +73,15 @@ const cases = [
   ['heaters with a cooling pump each', plant(['T1 > E1A', '@1 > E1B', 'E1A > T2', 'E1B > @3', 'P3 > E1A.ci', 'P4 > E1B.ci'], [], { goal: 'T2' }), { E1A: 0, E1B: 0, P3: 0, P4: 0, 'P3 P4': 1, 'E1A P4': 1 }],
   ['shared trains', plant(['T1 > P1', '@1 > P2', 'P1 > F1', 'P2 > F2', 'F1 > T2', 'F2 > @5']), { P1: 0.4, F2: 0.4, 'P1 F2': 1 }],
   ['numbered trains of different length', plant(['T1 > P1', '@1 > P2', 'P1 > F1', 'F1 > T2', 'P2 > @4']), { P1: 0.4, F1: 0.4, P2: 0.4, 'F1 P2': 1 }],
-  ['ways that cross', plant(['T1 > F1A', '@1 > P4A', 'F1A > F2A', '@3 > P5A', 'F2A > P3A', 'P4A > @5', 'P3A > T2', 'P5A > @7'], [], { goal: 'T2' }), { F1A: 0, F2A: 0, P3A: 0, T1: 1, 'F1A P4A': 1, 'P3A P5A': 1 }],
+  ['ways that cross', plant(['T1 > F1A', '@1 > P4A', 'F1A > F2A', '@3 > P5A', 'F2A > P3A', 'P4A > @5', 'P3A > T2', 'P5A > @7'], [], { goal: 'T2' }), { F1A: 0.4, F2A: 0, P3A: 0.4, T1: 1, 'F1A P4A': 1, 'P3A P5A': 1 }],
+  ['reactors with an air compressor each', plant(['T1 > R1A', '@1 > R1B', 'R1A > T2', 'R1B > @3', 'K1A > R1A.air', 'K1B > R1B.air'], [], { goal: 'T2' }), { R1A: 0, K1A: 0, 'K1A R1B': 1, T1: 1 }],
+  ['shared reactors with an air compressor each', plant(['T1 > R1', '@1 > R2', 'R1 > T2', 'R2 > @3', 'K1 > R1.air', 'K2 > R2.air'], [], { goal: 'T2' }), { R1: 0.4, K1: 0.4, 'K1 R2': 1 }],
+  ['reactors with an own feed pump and shared air', plant(['T1 > P1A', '@1 > P1B', 'P1A > R1A', 'P1B > R1B', 'K1 > R1A.air', '@5 > R1B.air', 'R1A > T2', 'R1B > @7'], [], { goal: 'T2' }), { P1A: 0, R1B: 0, K1: 1, 'P1A R1B': 1 }],
+  ['reactors with a vent compressor each', plant(['T1 > R1A', '@1 > R1B', 'R1A > P3', 'R1B > @3', 'P3 > T2', 'R1A.vent > K1A', 'K1A > T3', 'R1B.vent > K1B', 'K1B > T4'], [], { goal: 'T2' }), { R1A: 0, K1B: 0, P3: 1, 'K1A K1B': 1 }],
+  ['a reactor beside a pump', plant(['T1 > R1', '@1 > P2', 'K1 > R1.air', 'R1 > T2', 'P2 > @4'], [], { goal: 'T2' }), { R1: 0, K1: 0, P2: 0, 'K1 P2': 1 }],
+  ['exchangers with the outlet on the other side', plant(['T1 > E1', 'E1.co > E2.ci', 'E2 > T2']), { T1: 1, E1: 1, E2: 1 }],
+  ['two outlets of one machine that meet again', plant(['T1 > R1', 'R1 > P1', 'R1.vent > K1', 'P1 > T2', 'K1 > @4']), { P1: 1, K1: 1 }],
+  ['an exchanger that feeds itself', plant(['T1 > E3.ci', 'E3 > P4', 'P4 > T2', '@2:80 > E3 > 50']), { E3: 1, P4: 1 }],
   ['a pump that only stirs the tank', plant(['T1 > P1', 'P1 > T2', 'T2 > P2', 'P2 > T2.front'], [], { goal: 'T2' }), { P2: 0, P1: 1 }],
   ['machines after the goal', plant(['T1 > P1', 'P1 > T2', 'T2 > P2', 'P2 > T3'], [], { goal: 'T2' }), { P2: 0, T3: 0, P1: 1, T2: 1 }],
   ['machines called like words of the language', plant(['Tconstructor > P1', 'P1 > T2']), { P1: 1 }],
@@ -91,6 +99,8 @@ for (const [name, raw, want] of cases) {
   const raw = plant(['T1 > P1', '@1 > P2', 'P1 > T2', 'P2 > @3']), q = derive(raw).questions.find((x) => x.kind === 'alone');
   check(near(lost(derive(answerAlone(raw, q.tags, true)).graph, 'P1'), 0) && !derive(answerAlone(raw, q.tags, true)).questions.some((x) => x.kind === 'alone' && x.assumed), 'the answer yes');
   check(near(lost(derive(answerAlone(raw, q.tags, false)).graph, 'P1'), 0.4), 'the answer no');
+  const two = plant(['T1 > R1', '@1 > R2', 'R1 > T2', 'R2 > @3', 'K1 > R1.air', 'K2 > R2.air'], [], { goal: 'T2' }), said = (yes) => derive(answerAlone(two, ['R1', 'R2'], yes)).graph;
+  check(near(lost(said(true), 'R1'), 0) && near(lost(said(false), 'R1'), 0.4) && near(lost(said(false)), 0), `answers for reactors: ${lost(said(true), 'R1')}, ${lost(said(false), 'R1')}, ${lost(said(false))}`);
   const { graph: row } = derive(plant(['T1 > P1', 'P1 > E1', 'E1 > T2']));
   for (const t of ['T1', 'P1', 'E1', 'T2']) { const s = suggestStandby(row, t), again = derive(keepStandby(s.graph)).graph; check(near(1 - sim.solve(model(s.graph), new Set([t]), true).out, 0), `${t}: the standby does not help`); check(near(lost(again, t), 0), `${t}: a kept standby is lost when deriving again`); }
 }
