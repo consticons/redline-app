@@ -142,3 +142,9 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The flat drawing is only drawn again when something changes,** and once a second to be safe. The same holds in 3D with reduced motion. To change: `still()` in `src/scene/stage.js`.
 - **Drawings, editor and plant are loaded after the first screen,** in the background. To change: `LATER` in `app/main.js`.
 - **"Stop another one too" is now "Stop another too",** so that it fits beside "Start again".
+
+## Task 5, reading own drawings, second part (23 December 2026)
+
+- **Heat exchangers are asked about rather than guessed.** The way through is taken without a question only if position and labels do not contradict each other, or if both labels name supply and return of one medium. A few right readings are asked about too. To change: `portsFor()` and `sameStream()` in `app/files/plan.js`.
+- **65-PP-108 is a line of DN 65** if at least three numbers with the same letters and different sizes stand on the drawing. Single letters like P or T always stay machines. To change: `coded` and `isLine` in `sort()` in `app/files/plan.js`.
+- **Water treatment with a way in is calculated as a filter,** and the check step says so. To change: the end of `guessType()` in `app/files/kinds.js`.
