@@ -87,5 +87,6 @@
 }
 
 /* several failures: every failed part stays in the list, also where only the first rows fit */
-.plant #rank li:has(.down){display:block}
+.plant #rank.several li:has(.down){display:block}
 @media (max-width:960px),(max-aspect-ratio:9/10){.plant #rank.several{max-height:112px;overflow-y:auto}.plant #rank.several li:not(:has(.down)){display:none}}
+@media (max-height:740px) and (min-width:961px){.plant #rank.several li:nth-child(n+3):not(:has(.down)){display:none}}
