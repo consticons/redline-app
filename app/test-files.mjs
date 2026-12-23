@@ -105,6 +105,12 @@ for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // eac
 { // the tags stand in frames of their own beside the symbols
   const { graph } = understand(readSvg(read('tests/plans/air-frames.svg'))); same(graph.equipment.map((e) => `${e.tag} ${e.type}`).sort(), ['D-201 dryer', 'E-201 hx', 'F-201 filter', 'F-202 filter', 'K-201A compressor', 'K-201B compressor', 'V-201 tank', 'V-202 tank'], 'framed tags'); same(graph.lines.length, 14, 'framed tags, lines');
 }
+{ // 65-PP-108 is a line of DN 65, check valves with two bars, and arrows to other sheets that name a machine there
+  const of = (file) => understand(readSvg(read(`tests/plans/${file}`))).graph, waste = of('waste-water.svg'), palm = of('palm-oil.svg');
+  same(waste.lines.map((l) => `${l.id} ${l.dn}`).slice(0, 4), ['PP-101 100', 'PP-102 100', 'PP-103 80', 'PP-113 25'], 'line numbers with a size'); same(waste.equipment.length, 9, 'line numbers are no machines');
+  same(of('pool.svg').valves.filter((v) => v.line === 'L-5').length, 2, 'a check valve beside a hand valve');
+  same([palm.equipment.length, palm.lines[0].from.label], [10, 'Crude oil from D-201'], 'a machine on another sheet');
+}
 { // an exchanger with four lines: straight through, unless supply and return of the same medium say something else
   const four = (top, right, bottom, [bx, by], tank) => understand(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420"><g fill="none" stroke="#000"><path d="M20 160h80v80h-80zM400 160h100v80h-100zM400 240l100-80M100 200h300M450 60v100M500 200h200M${bx} ${by}V340${tank ? '' : 'H640'}"/>${tank ? `<rect x="410" y="340" width="80" height="60"/>` : ''}</g><path d="M400 200l-9-3v6zM450 160l-3-9h6zM700 200l-9-3v6z${tank ? 'M450 340l-3-9h6z' : 'M640 340l-9-3v6z'}"/><g font-size="11" text-anchor="middle"><text x="60" y="205">T-1</text><text x="450" y="205">E-1</text><text x="450" y="50">${top}</text><text x="745" y="204">${right}</text><text x="${tank ? 450 : 690}" y="${tank ? 372 : 344}">${bottom}</text></g></svg>`)).graph.lines;
   const half = (l, side) => ({ hi: 'h', ho: 'h', ci: 'c', co: 'c' })[l[side].port], of = (lines) => { const e = (side) => lines.find((l) => l[side].tag === 'E-1' && (side === 'to' ? l.from.tag === 'T-1' : true)), into = e('to'), outs = lines.filter((l) => l.from.tag === 'E-1'); return outs.find((l) => half(l, 'from') === half(into, 'to')); };
