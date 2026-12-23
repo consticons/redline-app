@@ -1,79 +1,78 @@
 # Automatisches Lesen von Bildern einschalten
 
-Ohne diese Schritte läuft Redline normal weiter, nur Fotos und Scans werden nicht automatisch gelesen. **Mit der echten KI ist das noch nie gelaufen**, geprüft ist alles nur mit nachgemachten Antworten. Wie gut echte Zeichnungen gelesen werden, weiß also noch niemand. Plane beim ersten Mal Zeit zum Ausprobieren ein.
+Dauert etwa 15 Minuten, unter Windows. Ohne diese Schritte läuft Redline normal weiter, nur Fotos und Scans werden nicht gelesen.
 
-Du brauchst dafür ein Terminal und Node.js ab Version 22 (<https://nodejs.org>), außerdem den Ordner des Repositorys auf deinem Computer: auf GitHub unter **Code**, **Download ZIP**, entpacken und im Terminal mit `cd` dorthin wechseln.
+**Mit der echten KI und einem echten Supabase-Projekt ist das noch nie gelaufen.** Schritt 5 zeigt zum ersten Mal, wie gut es liest.
 
-Voraussetzung: Das Supabase-Projekt für Redline gibt es schon, und die App kennt `VITE_SUPABASE_URL` und `VITE_SUPABASE_PUBLISHABLE_KEY`.
+Du brauchst das Supabase-Projekt für Redline (`docs/SETUP_SUPABASE.md`, Schritt 1) und Node.js ab Version 22 von <https://nodejs.org>.
 
-## 1. Schlüssel holen und Ausgaben begrenzen
+## 1. Schlüssel holen (3 Minuten)
 
-1. Auf <https://platform.claude.com> anmelden.
-2. Dort ein monatliches Ausgabenlimit einstellen. Das ist die wichtigste Sicherung, denn jeder Besucher kann Lesungen auslösen, die du bezahlst.
-3. Einen API-Schlüssel anlegen, am besten nur für Redline. Er wird nur einmal angezeigt.
+1. Auf <https://platform.claude.com> anmelden und bei der Abrechnung nachsehen, dass das automatische Aufladen aus ist. Dann kann nie mehr als dein Guthaben verbraucht werden. Es gilt für Redline und Postflight zusammen.
+2. Einen API-Schlüssel nur für Redline anlegen und kopieren. Er wird nur einmal angezeigt.
+3. Im Supabase-Projekt **Edge Functions**, dann **Secrets** öffnen. Name `ANTHROPIC_API_KEY`, Wert der Schlüssel, speichern.
 
-Der Schlüssel gehört nur zu Supabase, nie in dieses Repository und nie in eine Variable, die mit `VITE_` beginnt. Alles mit `VITE_` landet im Browser.
+Der Schlüssel gehört nur dorthin, nie in eine Datei und nie in eine Variable, die mit `VITE_` beginnt.
 
-## 2. In Supabase eintragen
+## 2. Tabelle für die Limits (2 Minuten)
 
-Im Dashboard des Projekts unter **Edge Functions**, dann **Secrets**:
+Im Supabase-Projekt den **Table Editor** öffnen. Steht dort schon `ai_readings`, weiter mit Schritt 3.
 
-| Name | Wert |
-|---|---|
-| `ANTHROPIC_API_KEY` | der Schlüssel |
-| `AI_READINGS_PER_VISITOR` | freiwillig, Zeichnungen pro Besucher und Tag, sonst 5 |
-| `AI_READINGS_PER_DAY` | freiwillig, Zeichnungen aller Besucher pro Tag, sonst 30 |
-| `AI_MODEL` | freiwillig, sonst `claude-opus-5-6` |
-| `AI_SECONDS` | freiwillig, so lange darf eine Lesung dauern, sonst 130 |
+Sonst [diese Datei](https://github.com/consticons/redline-app/blob/claude/night/supabase/migrations/20261223030000_ai_readings.sql) öffnen, den ganzen Inhalt kopieren, in Supabase im **SQL Editor** einfügen und **Run** klicken. Ohne die Tabelle liest die Funktion nichts, damit nie ungezählt Geld ausgegeben wird.
 
-`AI_SECONDS` hängt am Tarif: Supabase bricht eine Funktion im kostenlosen Tarif nach 150 Sekunden ab, im bezahlten nach 400. Dort passt zum Beispiel `380`. Ob 130 Sekunden für große Zeichnungen reichen, ist nicht gemessen.
+## 3. Redline herunterladen (2 Minuten)
 
-## 3. Datenbank und Funktion hochladen
+Windows-Taste drücken, `cmd` tippen, Enter. In der **Eingabeaufforderung** (nicht PowerShell) nacheinander:
 
-Im Ordner des Repositorys:
+```
+cd %USERPROFILE%\Downloads
+curl -L -o redline.zip https://github.com/consticons/redline-app/archive/refs/heads/claude/night.zip
+tar -xf redline.zip
+cd redline-app-claude-night
+```
+
+## 4. Funktion hochladen (4 Minuten)
+
+`DEIN-PROJEKT` ist der Teil vor `.supabase.co` in der Projekt-URL.
 
 ```
 npx supabase login
-npx supabase link
-npx supabase db push
-npx supabase functions deploy read-drawing
+npx supabase functions deploy read-drawing --use-api --remote=DEIN-PROJEKT
 ```
 
-`link` fragt, welches Projekt gemeint ist, und eventuell nach dem Datenbank-Passwort. Das hast du beim Anlegen des Projekts festgelegt, im Dashboard lässt es sich unter **Database**, **Settings** neu setzen.
+Fragen mit `y` und Enter bestätigen. Beim Anmelden öffnet sich der Browser. Docker ist nicht nötig.
 
-`db push` legt die Tabelle für die Limits an. Ohne sie antwortet die Funktion nicht, damit nie ungezählt Geld ausgegeben wird.
+## 5. Prüfen (bis zu 10 Minuten, läuft allein)
 
-## 4. Prüfen
+```
+node scripts/ai-check.mjs https://DEIN-PROJEKT.supabase.co
+```
 
-1. `https://DEIN-PROJEKT.supabase.co/functions/v1/read-drawing` im Browser öffnen. Dort muss `{"ready":true}` stehen. Steht dort `false`, fehlt das Secret `ANTHROPIC_API_KEY` oder sein Name ist falsch geschrieben. Bei einer Fehlermeldung ist die Funktion noch nicht hochgeladen.
-2. Eine Zeichnung schicken, zum Beispiel aus dem Ordner des Repositorys. Das kostet eine echte Lesung:
-   ```
-   curl --data-binary @fixtures/skid/drawing-scan.jpg https://DEIN-PROJEKT.supabase.co/functions/v1/read-drawing -o gelesen.json
-   ```
-   In `gelesen.json` steht das Ergebnis, `graph` mit Maschinen und Leitungen und `uncertain` mit allem, was unsicher ist. Steht dort `{"error":"failed"}`, ist meist der Schlüssel ungültig oder ohne Guthaben, oder die Tabelle fehlt. Der Grund steht in Supabase unter **Edge Functions**, `read-drawing`, **Logs**.
-3. Vergleichen, wie gut gelesen wurde (zuerst `npm ci`):
-   ```
-   node -e "const fs=require('fs');fs.writeFileSync('graph.json',JSON.stringify(JSON.parse(fs.readFileSync('gelesen.json')).graph))"
-   node app/score.mjs skid graph.json
-   ```
-   Das geht mit allen fünf Beispielen in `fixtures/`.
-4. In Supabase unter **Table Editor**, `ai_readings`, zählt die Zahl mit. Einmal auch über ein anderes Netz schicken, zum Beispiel über das Handy ohne WLAN: Dann muss eine weitere Zeile dazukommen. Kommt keine dazu, hält die Funktion alle Besucher für denselben, und das Limit pro Besucher muss angepasst werden. Das ließ sich ohne echtes Projekt nicht prüfen.
+Das Skript zeigt zuerst die höchstmöglichen Kosten und wartet auf Enter. Dann liest es die fünf Beispiele und vergleicht sie mit den richtigen Werten: Maschinen, Verbindungen, schwächste Stelle, Dauer und Kosten. Es hört auf, bevor 2 Dollar überschritten werden können. Alles steht danach auch in `ki-pruefung.json`.
 
-## Kosten
+- Nur ein Beispiel: `skid` hinten anhängen. Es gibt `skid`, `cooling`, `pharma`, `distillation` und `hydrogen`.
+- Ein ganzer Durchlauf verbraucht deine 5 Lesungen für heute. Für einen zweiten am selben Tag das Secret `AI_READINGS_PER_VISITOR` auf `10` setzen und danach wieder löschen.
+- Geht etwas schief, sagt das Skript, woran es liegt. Den genauen Grund zeigt Supabase unter **Edge Functions**, `read-drawing`, **Logs**.
 
-Was eine Lesung wirklich kostet, ist nicht gemessen. Gerechnet mit den Preisen vom Dezember 2026 (4 Dollar je Million Token hinein, 20 Dollar heraus) und der größten erlaubten Antwort sind es höchstens etwa 55 Cent, mit 30 Lesungen also höchstens etwa 17 Dollar am Tag. Wiederholt die Funktion einen Aufruf oder springt ein Ersatzmodell ein, kann es mehr werden. Gezählt wird jede Lesung, auch wenn sie nicht gelingt.
+Danach einmal mit dem Handy ohne WLAN als Hotspot nur `skid` prüfen. In der Tabelle `ai_readings` muss eine weitere Zeile dazukommen. Kommt keine dazu, hält die Funktion alle Besucher für denselben.
 
 ## Ausschalten
 
-Das Secret `ANTHROPIC_API_KEY` löschen. Die App sagt dann wieder, dass Bilder noch nicht automatisch gelesen werden.
+Das Secret `ANTHROPIC_API_KEY` löschen.
+
+## Einstellungen
+
+Alle freiwillig, ebenfalls unter **Secrets**:
+
+| Name | Bedeutung | ohne Angabe |
+|---|---|---|
+| `AI_READINGS_PER_DAY` | Lesungen aller Besucher pro Tag | 10 |
+| `AI_READINGS_PER_VISITOR` | Lesungen pro Besucher und Tag | 5 |
+| `AI_SECONDS` | so lange darf eine Lesung dauern. Im kostenlosen Tarif von Supabase höchstens etwa 140, im bezahlten 390 | 130 |
+| `AI_MODEL` | das Modell | `claude-opus-5-6` |
 
 ## Gut zu wissen
 
-- Das Bild geht über Supabase an Anthropic. Redline speichert es dabei nicht. `claude-opus-5-6` verlangt aber, dass Anthropic Anfragen 30 Tage aufbewahren darf. Bei Zeichnungen echter Firmen vorher klären, ob das erlaubt ist.
-- Der Browser verkleinert jedes Bild und entfernt dabei Zusatzdaten wie den Aufnahmeort.
-- Die Funktion nimmt nur PNG und JPEG bis 5 MB und prüft den Inhalt, nicht den Dateinamen. PDFs muss die App vorher in ein Bild umwandeln.
-- Von der Internetadresse eines Besuchers wird nur eine Prüfsumme gespeichert, die jeden Tag anders ist. Beim nächsten Aufruf nach einer Woche wird sie gelöscht. Wer sich ein Büro oder WLAN teilt, teilt sich auch das Limit.
-
-## Für die Entwicklung
-
-- `npm run app:test` prüft alles mit einer nachgemachten KI. `node --test tests/db/ai-readings.mjs` prüft die Limits an einer lokalen Supabase (`npx supabase start`).
+- **Kosten:** Gemessen ist noch nichts. Gerechnet mit den Preisen vom Dezember 2026 kostet eine Lesung höchstens etwa 53 Cent, und höchstens 1,19 Dollar, wenn ein Ersatzmodell einspringen muss. Bei 10 Lesungen sind das höchstens etwa 12 Dollar am Tag. Gezählt wird jede Lesung, auch eine misslungene.
+- **Daten:** Das Bild geht über Supabase an Anthropic, Redline speichert es dabei nicht. `claude-opus-5-6` verlangt, dass Anthropic Anfragen 30 Tage aufbewahren darf. Bei Zeichnungen echter Firmen vorher klären, ob das erlaubt ist.
+- **Besucher:** Gespeichert wird nur eine Prüfsumme der Internetadresse, die jeden Tag anders ist. Wer sich ein WLAN teilt, teilt sich auch das Limit.
