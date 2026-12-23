@@ -10,8 +10,9 @@
   "sheet": { "type": "object" },
   "equipment": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["tag", "type", "name", "x", "y"], "properties": {
     "tag": { "type": "string" }, "name": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number", "description": "Centre of the symbol" },
-    "type": { "enum": ["tower", "pump", "chiller", "tank", "hx", "racks", "reactor", "compressor", "filter", "centrifuge", "column", "stx", "hdrum", "stack", "transformer", "demin", "dryer", "bullets"] },
+    "type": { "enum": ["tower", "pump", "chiller", "tank", "hx", "racks", "reactor", "compressor", "filter", "centrifuge", "column", "stx", "hdrum", "stack", "transformer", "demin", "dryer", "bullets", "generic"] },
     "capacity": { "type": "number", "exclusiveMinimum": 0, "description": "Share of the plant's need it can carry, 1 = all of it. Not on the drawing, assumed if missing" },
+    "mtbf": { "type": "number", "exclusiveMinimum": 0, "description": "Years between failures. Not on the drawing, the value of the type if missing" },
     "reliefValve": { "type": "boolean", "description": "Vessels only: is a relief valve drawn on it?" },
     "standby": { "type": "boolean", "description": "Not on the drawing: a suggested spare machine" },
     "options": { "type": "object", "description": "Size and looks of the type, see MASCHINENTYPEN.md" } } } },
@@ -33,5 +34,5 @@
   "derived": { "type": "boolean", "description": "services, needs and stops come from app/dependencies.js" },
   "why": { "type": "object", "description": "Tag to one sentence that explains a failure", "additionalProperties": { "type": "string" } }
  },
- "$defs": { "end": { "type": "object", "description": "One of: a port of a machine, a branch off another line, or an open end with its label", "properties": { "tag": { "type": "string" }, "port": { "type": "string" }, "port2": { "type": "string", "description": "Port of the 2D symbol if it is named differently" }, "line": { "type": "string" }, "label": { "type": "string" } } } }
+ "$defs": { "end": { "type": "object", "description": "One of: a port of a machine, a branch off another line, or an open end with its label", "properties": { "tag": { "type": "string" }, "port": { "type": "string" }, "port2": { "type": "string", "description": "Port of the 2D symbol if it is named differently" }, "line": { "type": "string" }, "label": { "type": "string" }, "before": { "type": "object", "description": "Written by the editor: the ports this end had while the machine had another type" } } } }
 }

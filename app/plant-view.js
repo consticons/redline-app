@@ -48,7 +48,7 @@ export class PlantView {
     const visit = ++this.visit; cancelAnimationFrame(this.raf);
     if (!(await this.use(plant, visit))) return false;
     Object.assign(this, { graph, app, T: 0, H: 0, direction: 0, out: 1, age: 0, flat: flat ? 1 : 0, flatTo: flat ? 1 : 0, sliding: false });
-    this.reset(); this.name.textContent = plant.name; this.label.textContent = label; this.outName.textContent = plant.outputName;
+    this.reset(); this.out = this.whole(); this.name.textContent = plant.name; this.label.textContent = label; this.outName.textContent = plant.outputName;
     this.viewer.home(true); this.viewer.size(); this.refresh(); this.idle();
     this.viewer.last = performance.now(); this.loop(this.viewer.last);
     return true;
@@ -99,6 +99,8 @@ export class PlantView {
     this.actions.replaceChildren(...out);
     if (had) this.actions.querySelector('button, .wait')?.focus();
   }
+  // What the plant delivers while nothing has failed. A corrected plant can be too weak for its task.
+  whole() { if (this.sum?.plant !== this.plant || this.sum.fixed !== this.fixed) this.sum = { plant: this.plant, fixed: this.fixed, out: sim.solve(this.plant, new Set(), this.fixed).out }; return this.sum.out; }
   groups(tag) { return Object.values(this.plant.services).flatMap((s) => s.groups || []).filter((g) => tag in g.m || (this.fixed && tag in (g.fix || {}))); }
   aside(tag) { return Object.values(this.plant.services).some((s) => s.side && s.groups.some((g) => tag in g.m)); }
   // Is the standby machine that this plant already contains the right one?
@@ -106,7 +108,7 @@ export class PlantView {
   // The graph the next proposal starts from: an accepted standby stays, one that was not taken goes.
   base() { return this.fixed ? keepStandby(this.graph) : dropStandby(this.graph); }
   proposal(tag) {
-    if (sim.solve(this.plant, new Set([tag]), this.fixed).out > 0.995) return null;
+    if (sim.solve(this.plant, new Set([tag]), this.fixed).out > this.whole() - 0.005) return null;
     const s = suggestStandby(this.base(), tag);
     return s && { ...s, name: s.graph.equipment.find((e) => e.tag === s.tag).name };
   }
@@ -123,10 +125,10 @@ export class PlantView {
     Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
     this.first = this.firstLabels();
     const left = this.solution.out, name = sim.nameOf(P, tag), spare = P.eq.find((e) => e.fix);
-    const text = left > 0.995 ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
+    const same = left > this.whole() - 0.005, text = same ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
       : left < 0.05 ? `${name} stopped. ${P.why[tag] || 'There is no way around it, so the output drops to zero.'}`
         : `${name} stopped. ${pct(left)} of the output remains.`;
-    this.answer.textContent = text + (left > 0.995 || this.covered(tag) || this.proposal(tag) ? '' : P.by[tag] ? ' Redline has no automatic fix for it yet.' : ' Redline has no automatic fix for valves yet.');
+    this.answer.textContent = text + (same || this.covered(tag) || this.proposal(tag) ? '' : P.by[tag] ? ' Redline has no automatic fix for it yet.' : ' Redline has no automatic fix for valves yet.');
   }
 
   // A phone only has room for a few labels: the failed machine, one machine for
@@ -179,10 +181,10 @@ export class PlantView {
     const c = this.failure, back = this.comeback; playFailure(st, c, this.T, { r: back, H: this.H, keep: back && this.direction > 0 ? this.down : null });
     for (const e of [...P.eq, ...P.pipes, ...P.valves]) if (e.fix) X[st.b.ids[e.tag || e.id]].vis = this.fixed ? 1 : 0;
 
-    const arrived = c && (back ? this.H / Math.max(0.4, back.end) > 0.8 : this.T / Math.max(0.6, c.end) > 0.6), before = back ? this.lost.out : 1;
-    const goal = this.direction > 0 ? (arrived ? this.solution.out : before) : 1;
+    const arrived = c && (back ? this.H / Math.max(0.4, back.end) > 0.8 : this.T / Math.max(0.6, c.end) > 0.6), before = back ? this.lost.out : this.whole();
+    const goal = this.direction > 0 ? (arrived ? this.solution.out : before) : this.whole();
     this.out = Math.abs(goal - this.out) < 0.004 ? goal : this.out + (goal - this.out) * (1 - Math.exp(-dt * 6));
-    this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < 0.985);
+    this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < this.whole() - 0.015);
 
     const tags = [], shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
     if (c) for (const t in c.eq) if (shown(t) && (!COMPACT.matches || this.first.has(t))) tags.push({ tag: t, text: reasons(P, this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });

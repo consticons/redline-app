@@ -22,6 +22,7 @@ Automatisch aus `source/src/scene/types.js` erzeugt. `port` ist der Anschluss am
 | `demin` | Water treatment | 114 × 104 | out (x) | out (55, 0) | 6 Jahre |  |
 | `dryer` | Gas dryer | 104 × 114 | in (-x), out (x) | in (-50, 0), out (50, 0) | 8 Jahre |  |
 | `bullets` (Behälter) | Hydrogen storage | 166 × 156 | in (z) | in (-80, 0) | 60 Jahre |  |
+| `generic` | Unknown machine | 104 × 84 | left (-x), right (x), top (y) | left (-50, 0), right (50, 0), top (0, -40) | 8 Jahre (angenommen) |  |
 
 `frame` (Stahlbühne) und `rack` (Rohrbrücke) sind reine Kulisse der vier Beispielanlagen. Bei importierten Zeichnungen fehlen sie, das ist in Ordnung.
 

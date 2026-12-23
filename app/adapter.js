@@ -157,7 +157,7 @@ export function layout(g, { gaps = [1.7, 2.3, 3], onProgress } = {}) {
 
 function build(g, gap, step) {
   const eq = g.equipment.map((e) => ({
-    tag: e.tag, type: e.type, name: e.name, p2: [e.x, e.y], ...(e.standby ? { fix: true } : {}),
+    tag: e.tag, type: e.type, name: e.name, p2: [e.x, e.y], ...(e.mtbf ? { mtbf: e.mtbf } : {}), ...(e.standby ? { fix: true } : {}),
     o: { ...(e.options || {}), ...(TYPES[e.type].vessel ? { psv: !!e.reliefValve } : {}) },
   }));
   const by = Object.fromEntries(eq.map((e) => [e.tag, e]));

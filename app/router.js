@@ -2,6 +2,7 @@
 const ROUTES = [
   ['start', /^\/?$/],
   ['drawings', /^\/drawings$/],
+  ['check', /^\/check\/([^/]+)$/, 'id'],
   ['plant', /^\/plant\/([^/]+)$/, 'id'],
 ];
 
@@ -14,4 +15,5 @@ export function match(hash) {
   }
   return null;
 }
+export const checkLink = (id) => `#/check/${encodeURIComponent(id)}`;
 export const plantLink = (id) => `#/plant/${encodeURIComponent(id)}`;

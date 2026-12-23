@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "bake": "node scripts/bake.mjs",
-    "app:test": "node app/test.mjs && node app/test-standby.mjs && node app/test-fixes.mjs && node app/test-dependencies.mjs",
+    "app:test": "node app/test.mjs && node app/test-standby.mjs && node app/test-fixes.mjs && node app/test-dependencies.mjs && node app/test-edit.mjs",
     "app:score": "node app/score.mjs",
     "test": "npm run check && npm run app:test && npm run test:e2e",
     "test:e2e": "vite build && playwright test"
