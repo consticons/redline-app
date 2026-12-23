@@ -69,7 +69,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The answer starts at once with spaces,** because Supabase cuts a silent connection after 150 seconds. Errors after that point come with status 200 and `{ "error": … }`.
 - **The function says what a reading took** (`usage`: model, tokens in and out, one entry per attempt) and which model it uses. Anybody can see that, it is not a secret. To change: `usageOf()` in `model.js`.
 - **The check script counts too high rather than too low.** Before every reading it adds the most a reading can cost, a full answer that is declined and then given again by a stand-in model. That is 1.31 dollars, so it stops once about 0.69 dollars are spent, although 2 are allowed. A reading without a number counts as the most possible and ends the run. So does an error that does not come from the function itself, because the AI can have started by then. If the script stops early, it shows the command for the remaining examples. To change: `BUDGET`, `PRICES` and `mostOf()` in `scripts/ai-check.mjs`.
-- **The guide downloads `claude/night`,** because `main` does not have the function. After a merge into `main` change the link in `docs/SETUP_KI.md`.
+- **The guide downloads `main`** (since 23 December, evening, before that `claude/night`). To change: the links in `docs/SETUP_KI.md`.
 - **No upload button yet.** It belongs to task 5, together with the other files.
 
 ## Task 6, accounts and saving (23 December 2026)
@@ -187,3 +187,9 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **After "Turn it around", another type or another pairing, the marks stay on the printed line,** because the drawing has not changed. To change: `onPaper()` in `app/edit.js`.
 - **In a plan built by hand the product arrives where the plant ends at the moment,** until somebody chooses the place. A choice is kept in the plant as `goalBy`.
 - **On a phone the drawing comes closer to what is selected** (up to 2.4 times), and goes back to the whole drawing in the list. To change: `NEAR` in `app/sheet-view.js`.
+
+## Showing the repository and the demo (23 December 2026, evening)
+
+- **`main` shows the finished state,** taken over from `claude/night` without rewriting anything. Reason: visitors open `main` first.
+- **The demo for Windows brings its own small web server,** `demo/server.ps1`, for the PowerShell that is part of Windows. So nothing has to be installed and no internet is needed. The browser does not run the app from a plain file. The built demo is not in the repository, `npm run demo` makes it. To change: `demo/` and `scripts/demo.mjs`.
+- **The morning report was taken out of the repository,** it was a personal note. What works, what is open and what was not verified stays in `docs/STATUS.md`.

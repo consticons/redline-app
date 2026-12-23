@@ -33,6 +33,7 @@
 - **3D plant, second pass** (23 December 2026): pipes stand on posts, every plant has soft shadows, also an uploaded one. High pipes come down before they cross the plant, the triangle above the distillation is gone. The plant fills the free part of the screen, and a veil keeps lines away from its name and text. Test: `app/test-looks.mjs`. Checked by a subagent who did not write it, together with the labels on the flat drawing and the list behind "Why". Its important findings are fixed, the last fixes were checked by the author and by tests only.
 
 - **AI reading, check script** (23 December 2026): the function `read-drawing` allows 10 readings a day for everybody and reports what each reading took. `node scripts/ai-check.mjs <project URL>` checks the uploaded function with all five examples: quality against the known answers, duration, cost, and it stops before 2 dollars could be passed. `docs/SETUP_KI.md` is shorter and has Windows commands. Tested with a stand-in for the AI only. Checked by a thread that did not write it, its findings are fixed ("no" at the question started the paid check anyway, some errors counted as free, a damaged answer ended the script without a report). The script counts carefully and stops at about 0.70 dollars, perhaps before the fifth example. It then shows the command for the rest.
+- **Showing it** (23 December 2026, evening): new README with pictures, and `npm run demo`, which makes a folder that starts on Windows by double-click without Node. The server in it was run with PowerShell 7.7 on Linux, and the story from drawing to standby machine and the upload of a PDF were clicked through on it without console errors.
 
 ## Open
 
@@ -66,6 +67,7 @@
 
 ## Not verified
 
+- The starter `demo/Start Redline.cmd` on a real Windows computer, with the older PowerShell 5.1 that Windows brings.
 - Files from real companies and straight from AutoCAD, Visio or draw.io. All test plans are invented and imitate the style of these programs.
 
 - Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
