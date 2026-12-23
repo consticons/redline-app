@@ -51,10 +51,10 @@ node scripts/ai-check.mjs https://DEIN-PROJEKT.supabase.co
 Das Skript zeigt zuerst die höchstmöglichen Kosten und wartet auf Enter. Dann liest es die fünf Beispiele und vergleicht sie mit den richtigen Werten: Maschinen, Verbindungen, schwächste Stelle, Dauer und Kosten. Es hört auf, bevor 2 Dollar überschritten werden können. Alles steht danach auch in `ki-pruefung.json`.
 
 - Nur ein Beispiel: `skid` hinten anhängen. Es gibt `skid`, `cooling`, `pharma`, `distillation` und `hydrogen`.
-- Ein ganzer Durchlauf verbraucht deine 5 Lesungen für heute. Für einen zweiten am selben Tag das Secret `AI_READINGS_PER_VISITOR` auf `10` setzen und danach wieder löschen.
+- Ein ganzer Durchlauf verbraucht deine 5 Lesungen für heute. Für einen zweiten am selben Tag die Secrets `AI_READINGS_PER_VISITOR` und `AI_READINGS_PER_DAY` auf `20` setzen und danach wieder löschen.
 - Geht etwas schief, sagt das Skript, woran es liegt. Den genauen Grund zeigt Supabase unter **Edge Functions**, `read-drawing`, **Logs**.
 
-Danach einmal mit dem Handy ohne WLAN als Hotspot nur `skid` prüfen. In der Tabelle `ai_readings` muss eine weitere Zeile dazukommen. Kommt keine dazu, hält die Funktion alle Besucher für denselben.
+Danach, noch vor einem zweiten Durchlauf, einmal mit dem Handy ohne WLAN als Hotspot nur `skid` prüfen. In der Tabelle `ai_readings` muss eine weitere Zeile dazukommen. Kommt keine dazu, hält die Funktion alle Besucher für denselben.
 
 ## Ausschalten
 
@@ -69,10 +69,10 @@ Alle freiwillig, ebenfalls unter **Secrets**:
 | `AI_READINGS_PER_DAY` | Lesungen aller Besucher pro Tag | 10 |
 | `AI_READINGS_PER_VISITOR` | Lesungen pro Besucher und Tag | 5 |
 | `AI_SECONDS` | so lange darf eine Lesung dauern. Im kostenlosen Tarif von Supabase höchstens etwa 140, im bezahlten 390 | 130 |
-| `AI_MODEL` | das Modell | `claude-opus-5-6` |
+| `AI_MODEL` | das Modell. Bei teureren startet das Prüfskript nicht | `claude-opus-5-6` |
 
 ## Gut zu wissen
 
-- **Kosten:** Gemessen ist noch nichts. Gerechnet mit den Preisen vom Dezember 2026 kostet eine Lesung höchstens etwa 53 Cent, und höchstens 1,19 Dollar, wenn ein Ersatzmodell einspringen muss. Bei 10 Lesungen sind das höchstens etwa 12 Dollar am Tag. Gezählt wird jede Lesung, auch eine misslungene.
+- **Kosten:** Gemessen ist noch nichts. Gerechnet mit den Preisen vom Dezember 2026 kostet eine Lesung höchstens etwa 53 Cent, und höchstens etwa 1,31 Dollar, wenn ein Ersatzmodell einspringen muss. Bei 10 Lesungen sind das höchstens etwa 13 Dollar am Tag. Gezählt wird jede Lesung, auch eine misslungene.
 - **Daten:** Das Bild geht über Supabase an Anthropic, Redline speichert es dabei nicht. `claude-opus-5-6` verlangt, dass Anthropic Anfragen 30 Tage aufbewahren darf. Bei Zeichnungen echter Firmen vorher klären, ob das erlaubt ist.
 - **Besucher:** Gespeichert wird nur eine Prüfsumme der Internetadresse, die jeden Tag anders ist. Wer sich ein WLAN teilt, teilt sich auch das Limit.

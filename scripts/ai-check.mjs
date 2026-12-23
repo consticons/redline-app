@@ -17,10 +17,13 @@ const UNKNOWN = [null, 10, 50]; // dearer than every model above
 const priceOf = (name) => PRICES.find(([names]) => names.test(name)) ?? UNKNOWN;
 const cost = ({ model: name, input, output }) => { const [, i, o] = priceOf(name); return (input * i + output * o) / 1e6; };
 // The most one reading can cost: a full answer, declined at its very end, and then
-// the same again from a stand-in model. The question and a picture of this size
-// stay well below 12000 tokens.
+// the same again from a stand-in model, which also gets to read the declined text.
+// The question and a picture of this size stay well below 12000 tokens.
 const LONGEST = { input: 12_000, output: request('', '').max_tokens };
-const mostOf = (name) => cost({ model: name, ...LONGEST }) + cost({ model: 'claude-opus-4-8', ...LONGEST });
+const mostOf = (name) => { // for a dear model the stand-in can be dear, too
+  const standIn = priceOf(name)[2] > 25 ? 'unknown' : 'claude-opus-4-8';
+  return cost({ model: name, ...LONGEST }) + cost({ model: standIn, input: LONGEST.input + LONGEST.output, output: LONGEST.output });
+};
 
 const EXAMPLES = ['skid', 'cooling', 'pharma', 'distillation', 'hydrogen'], REPORT = 'ki-pruefung.json';
 const WHY = {
@@ -57,29 +60,33 @@ console.log(`Geprüft wird mit ${examples.length === 1 ? 'einem Beispiel' : `${e
 if (priceOf(state.model) === UNKNOWN) console.log('Den Preis dieses Modells kennt das Skript nicht. Es rechnet vorsichtig mit 10 Dollar je Million Token hinein und 50 heraus.');
 console.log(`\nHöchstmögliche Kosten: ${dollars(Math.min(BUDGET, most * examples.length))}. Eine einzelne Lesung kostet höchstens ${dollars(most)}, normal deutlich weniger.`);
 console.log(`Vor jeder Lesung wird gerechnet: Könnten damit ${BUDGET} Dollar überschritten werden, hört das Skript auf.`);
-if (most > BUDGET) stop('Schon eine Lesung könnte mehr kosten. Es wurde nichts gelesen.');
+if (most > BUDGET) stop(`Mit diesem Modell könnte schon eine einzige Lesung mehr als ${BUDGET} Dollar kosten. Es wurde nichts gelesen. Ohne das Secret AI_MODEL gilt wieder das übliche Modell.`);
 if (!yes) {
   if (!process.stdin.isTTY) stop('Zum Starten ohne Nachfrage --ja anhängen. Es wurde nichts gelesen.');
   const ask = createInterface({ input: process.stdin, output: process.stdout });
   ask.on('SIGINT', () => stop('\nAbgebrochen. Es wurde nichts gelesen.'));
-  await ask.question('\nEnter startet, Strg+C bricht ab. '); ask.close();
+  try { await ask.question('\nEnter startet, Strg+C bricht ab. '); } catch { stop('\nAbgebrochen. Es wurde nichts gelesen.'); }
+  ask.close();
 }
 
 // 3. Read one after the other.
 let spent = 0, ended = ''; const results = [];
-const save = () => fs.writeFileSync(REPORT, JSON.stringify({ date: new Date().toISOString(), model: state.model, dollars: spent, results }, null, 1));
+let saved = false;
+const save = () => { try { fs.writeFileSync(REPORT, JSON.stringify({ date: new Date().toISOString(), model: state.model, dollars: spent, results }, null, 1)); saved = true; } catch { saved = false; } };
+process.on('SIGINT', () => stop(`\nAbgebrochen. Bis dahin sind es ${dollars(spent)}. Die Lesung, die gerade lief, kann noch dazukommen, höchstens ${dollars(most)}.`));
 for (const id of examples) {
   if (spent + most > BUDGET) { ended = `Abgebrochen vor ${id}: Bisher sind es ${dollars(spent)}, und eine weitere Lesung könnte über ${BUDGET} Dollar führen.`; break; }
   console.log(`\n${id}: wird gelesen, das dauert ein bis zwei Minuten …`);
-  const start = performance.now(); let answer;
+  const start = performance.now(); let answer, refused = false;
   try {
     const r = await fetch(address, { method: 'POST', body: fs.readFileSync(new URL(`../fixtures/${id}/drawing-scan.jpg`, import.meta.url)), headers: { 'content-type': 'image/jpeg' }, signal: AbortSignal.timeout(420_000) });
+    refused = !r.ok; // from the first sign of the AI on, everything comes with status 200
     answer = await r.json();
     if (!answer.graph && !answer.error) answer = { error: 'failed' };
   } catch { answer = { error: 'net' }; }
   const time = (performance.now() - start) / 1000, { graph, uncertain, usage, error } = answer;
-  // Without a number it could have been the most possible, unless nobody was asked.
-  const known = !!usage || ['off', 'visitor', 'day', 'large', 'type', 'bad'].includes(error), price = usage ? usage.reduce((sum, u) => sum + cost(u), 0) : known ? 0 : most;
+  // Without a number it could have been the most possible, unless the AI was never asked.
+  const known = !!usage || refused, price = usage ? usage.reduce((sum, u) => sum + cost(u), 0) : known ? 0 : most;
   spent += price;
   const result = { id, seconds: time, dollars: price, costKnown: known, usage, error }; results.push(result);
   const paid = known ? dollars(price) : `Kosten unbekannt, gerechnet wird mit ${dollars(price)}`;
@@ -95,7 +102,7 @@ for (const id of examples) {
   save();
   if (usage?.some((u) => priceOf(u.model) === UNKNOWN)) console.log('  Den Preis des Modells, das geantwortet hat, kennt das Skript nicht. Gerechnet ist vorsichtig hoch.');
   // Without a number the next one would only fail the same way, or nobody knows what it cost.
-  if (!usage) { ended = `Abgebrochen nach ${id}, damit nicht noch mehr Geld ausgegeben wird.`; break; }
+  if (!usage) { if (id !== examples.at(-1)) ended = `Abgebrochen nach ${id}, weil die nächste Lesung wohl genauso enden würde.`; break; }
 }
 
 // 4. All together.
@@ -106,5 +113,5 @@ if (read.length) {
   console.log(`Dauer: im Schnitt ${seconds(mean((r) => r.seconds))}, am längsten ${seconds(Math.max(...read.map((r) => r.seconds)))}.`);
 }
 console.log(`Kosten: ${results.every((r) => r.costKnown) ? '' : 'höchstens '}${dollars(spent)}, gerechnet mit den Preisen vom Dezember 2026. Was wirklich abgebucht wurde, steht auf platform.claude.com.`);
-if (results.length) console.log(`Alles steht auch in ${REPORT}.`);
+if (results.length) console.log(saved ? `Alles steht auch in ${REPORT}.` : `Die Datei ${REPORT} ließ sich nicht schreiben.`);
 process.exitCode = read.length === examples.length ? 0 : 1;

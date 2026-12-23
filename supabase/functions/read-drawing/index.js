@@ -12,7 +12,8 @@ const limit = (name, normal) => (/^\d{1,9}$/.test(env(name) ?? '') ? Number(env(
 const url = env('SUPABASE_URL') ?? '', secret = JSON.parse(env('SUPABASE_SECRET_KEYS') ?? '{}').default ?? env('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const limits = { perVisitor: limit('AI_READINGS_PER_VISITOR', 5), perDay: limit('AI_READINGS_PER_DAY', 10) };
 const apiKey = env('ANTHROPIC_API_KEY'), model = env('AI_MODEL') ?? MODEL;
-const client = apiKey ? new Anthropic({ apiKey, maxRetries: 1 }) : undefined;
+// logLevel: the SDK would write damaged answers, and with them parts of the drawing, into the logs.
+const client = apiKey ? new Anthropic({ apiKey, maxRetries: 1, logLevel: 'off' }) : undefined;
 
 Deno.serve(handler({
   model,

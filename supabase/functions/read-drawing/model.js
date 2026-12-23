@@ -58,5 +58,7 @@ export async function ask(client, type, data, { model, signal, used } = {}) {
   const message = await client.beta.messages.stream(request(type, data, model), { signal }).finalMessage();
   used?.(usageOf(message));
   if (message.stop_reason !== 'end_turn') throw new Error(`no usable answer: ${message.stop_reason}`);
-  return JSON.parse(message.content.findLast((block) => block.type === 'text')?.text ?? '');
+  // If another model took over halfway, it goes on where the first one stopped, or starts again.
+  const texts = message.content.filter((block) => block.type === 'text').map((block) => block.text);
+  try { return JSON.parse(texts.join('')); } catch { return JSON.parse(texts.at(-1) ?? ''); }
 }

@@ -120,6 +120,10 @@ await test('the request to the model', async () => {
   for (const stop of ['max_tokens', 'refusal', 'schema_enforcement_failed']) await assert.rejects(ask(fakeClient(() => stream('{}', { stop })), 'image/png', ''), new RegExp(stop));
   await assert.rejects(ask(fakeClient(() => stream('{"a":')), 'image/png', ''), SyntaxError);
 });
+await test('an answer that another model finished or began again', async () => {
+  const whole = JSON.stringify(skid());
+  for (const parts of [[whole.slice(0, 90), whole.slice(90)], [whole.slice(0, 90), whole]]) assert.deepEqual(await ask(fakeClient(() => stream(parts)), 'image/png', ''), skid());
+});
 await test('what a reading took is reported, also if it failed', async () => {
   const usage = { input_tokens: 40, output_tokens: 50 }, iterations = [{ type: 'message', model: 'claude-opus-5-6', input_tokens: 10, output_tokens: 20 }, { type: 'fallback_message', model: 'claude-opus-4-8', input_tokens: 30, cache_read_input_tokens: 5, output_tokens: 50 }];
   const run = async (text, more) => (await handler({ take: async () => 'ok', read: (type, data, signal, used) => ask(fakeClient(() => stream(text, more)), type, data, { signal, used }) })(new Request('http://x/', { method: 'POST', body: png(2560, 1440) }))).json();
