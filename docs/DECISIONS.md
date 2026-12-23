@@ -94,6 +94,16 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **JSON export** is a link on the plant screen. It holds the plant without the proposed standby machine and without the drawing.
 - **Names keep their capital letter inside a sentence** if they are not English ("Add a standby Rohwasserpumpe"). `src/names.js` holds the list of English words.
 
+## Upload, after the independent check (23 December 2026)
+
+- **What is not understood is said, even if that means more questions.** A tag without a symbol, a size without a line, a name that does not fit its tag, a pale or dashed pipe: all of these are listed in the check step. To change: the calls of `doubt()` in `app/files/plan.js` and the notes in `app/files/kinds.js`.
+- **Dashed or very pale lines that lead from a machine to somewhere count as pipes,** with a question. Lines at instruments and valve drives do not. To change: `faint` in `app/files/plan.js`.
+- **A tag that is there twice gets a number,** "P-3 (2)", so that no line ends at the wrong machine.
+- **The end of a name decides about the type.** A "Boiler feed pump" is a pump. If the name contradicts the letter of the tag, the name wins and the check step asks.
+- **Two outlets of one tank that lead through equal machines to the same place count as one,** so the machines back each other up or share the work, instead of all being needed.
+- **The way out of a reactor is the product,** not its jacket, unless a jacket is drawn or a line is named like one (steam, cooling water).
+- **Files are read in a web worker,** `app/files/plan.worker.js`.
+
 ## Task 9, several failures (23 December 2026)
 
 - **One failure stays as simple as before:** the next click on another machine still replaces the failed one. "Stop another one too" makes the next click add to it. From two failures on, every further click adds one, and a click on a failed part starts only that part again. To change: `toggle()` in `app/plant-view.js`.

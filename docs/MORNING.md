@@ -32,6 +32,8 @@ Am Handy verschiebst du eine Maschine im Editor so: antippen, dann mit dem Finge
 ## Was noch nicht geht
 
 - Eigene Zeichnungen lesen klappt nur bei einfachen Plänen mit echten Linien und Texten, bis etwa 15 Maschinen. Bei größeren oder ungewöhnlichen Plänen kommt eine klare Meldung, oder du musst mehr korrigieren.
+- Das Hochladen ist nicht endgültig abgenommen. Vier Prüfrunden mit neuen erfundenen Plänen fanden jedes Mal noch etwas Kleines, das falsch gelesen und nicht als unsicher gezeigt wurde. Alle gefundenen Lesefehler sind behoben, zuletzt stimmten 56 von 57 Verbindungen und 33 von 34 Maschinenarten. Rechne bei echten Plänen aber mit weiteren Fehlern und schau den Prüfschritt durch.
+- Gut gelesen werden: Rechtecke, Kreise und Behälter mit Kennzeichen wie P-101, Leitungen mit Pfeilen, auch farbig, schräg oder gestrichelt, Regelventile, gekreuzte Leitungen, gedrehte PDF-Seiten. Nicht gelesen werden: Symbole aus losen Strichen, Schrift als Linien, mehrere Seiten, Fotos und Scans.
 - Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.

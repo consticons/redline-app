@@ -4,15 +4,20 @@
 // Words in names, English and German. The first hit counts, so special ones come first.
 // The end of a name decides: a "Boiler feed water tank" is a tank.
 const LAST = /(?<!react(or|ion) )(tank|vessel|drum|behälter|silo)( [\dA-H]+)?$/i;
-const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw/i], ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
-  ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|boiler|kessel|\bchill(ing)? coil\b/i],
+// In the same way a "Boiler feed pump" is a pump and a "Pump strainer" a filter.
+const ENDS = [['pump', /pumpe?$/i], ['compressor', /(compressor|verdichter|kompressor|blower|gebläse|\bfan|ventilator)$/i], ['filter', /(filter|strainer)$/i], ['hx', /(heat exchanger|wärmetauscher|wärmeübertrager|cooler|(?<!rück)kühler|heater|erhitzer|condenser|kondensator)$/i]];
+const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw|\bburner|brenner|\boven\b|ofen\b|furnace|roaster|röster|\bpress(e)?$|extruder|ejector|ejektor|weigher|waage|\bscale$|\bmotor\b|\bmill\b|mühle|conveyor/i], ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
+  ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|vapori[sz]er|boiler|kessel|\bchill(ing)? coil\b/i],
   ['pump', /pump/i], ['compressor', /compressor|verdichter|kompressor|blower|gebläse|\bfan\b|ventilator|turbo/i], ['centrifuge', /centrifug|zentrifug|decanter|dekanter/i],
   ['racks', /server|\bracks?\b|data hall/i], ['demin', /water treatment|demin|reverse osmosis|(?<!\p{L})RO(?!\p{L})|softener|enthärt|ion exchang|wasseraufbereit/iu], ['dryer', /\bdr[iy]er|trockner|adsorber/i],
   ['filter', /filter|strainer|\bsieb|screen|rechen/i], ['column', /column|kolonne|distill|destill|absorber|scrubber|wäscher|stripper|rectif/i], ['reactor', /reactor|reaktor|ferment|digester|faulturm|crystalli[sz]|kristallis/i],
   ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage|gefäß|weiche|thicken|eindicker|clarifier|klär|sandfang|grit|trenner|header|sammler|\bstore\b|holder|speicher/i],
 ];
 // Tag letters. '?' behind a type: other things are written like this as well.
-const TAGS = {
+const MIXED = /faul|gär|ferment|digest|reakt|react|stirred|rühr|biolog/i; // vessels in which something happens
+// What a word alone says, for files written by hand: "heat exchanger" -> hx
+export const typeOfWord = (s) => (MIXED.test(s) ? 'reactor' : LAST.test(s) ? 'tank' : ENDS.find(([, re]) => re.test(s))?.[0] ?? WORDS.find(([, re]) => re.test(s))?.[0] ?? 'generic');
+export const TAGS = {
   P: 'pump', PU: 'pump', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
   E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', WA: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
 };
@@ -30,12 +35,16 @@ function sheets(m, { w, h }) {
   return at.some((v) => v > 0.04 && v < 0.3) && at.some((v) => v > 0.7 && v < 0.96);
 }
 
+const family = (t) => ({ hdrum: 'tank', reactor: 'tank', bullets: 'tank', stx: 'hx', chiller: 'hx', tower: 'hx', demin: 'filter', dryer: 'filter' })[t] ?? t; // these are easily named for each other, that needs no question
 export function guessType(m, { lines, ins }) {
-  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = LAST.test(m.name ?? '') ? 'tank' : WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
+  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = LAST.test(m.name ?? '') ? 'tank' : ENDS.find(([, re]) => re.test((m.name ?? '').replace(/( [\dA-H]+)$/, '')))?.[0] ?? WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
   const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';
+  const tagSays = TAGS[letters]?.replace('?', ''), end = LAST.test(m.name ?? ''), mixes = MIXED.test(m.name ?? '') && /(tank|vessel|drum|behälter)( [\dA-H]+)?$/i.test(m.name);
   if (word === 'hx' && s.tall && s.curved && !s.round && TAGS[letters] === 'tank') type = 'tank'; // "Pasteurizer feed tank" is no exchanger
+  else if (mixes) { type = 'reactor'; if (tagSays !== 'reactor') note = 'Is this a reactor? The tag does not say it clearly.'; }
+  else if (end && tagSays && tagSays !== 'tank' && !TAGS[letters].endsWith('?')) { type = vessel('tank'); note = `Is this a tank? Its tag looks like a ${NAMES[tagSays] ?? 'different machine'}.`; }
   else if (word === 'generic') { type = word; note = ''; }
   else if (word) { type = word === 'hx' ? exchanger() : vessel(word); if (/boiler|kessel/i.test(m.name) && type !== 'tank' && word === 'hx') note = 'Redline has no boiler yet. It is treated as a heat exchanger.'; }
   else {
@@ -50,14 +59,18 @@ export function guessType(m, { lines, ins }) {
     if (type && (open || ['C', 'D', 'S'].includes(letters)) && type !== 'column') note = `Is this a ${NAMES[type]}? The tag does not say it clearly.`;
     else if (type === 'tank' && s.round && s.w < 80) note = 'Is this a tank? It is drawn as a small circle.';
     else if (['pump', 'compressor'].includes(type) && s.tall && s.curved && !s.round) note = `Is this a ${NAMES[type]}? It is drawn like a vessel.`;
+    else if (type && type !== 'generic' && /\p{L}{3}/u.test(m.name ?? '') && !(letters.length > 1 && !open) && !(['tank', 'hdrum'].includes(type) && s.curved && !/(er|or)( [\dA-H]+)?$/i.test(m.name))) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name does not say so, only its tag.`; // tanks are mostly named after what is in them
     if (!type) { type = 'generic'; note = ''; }
   }
+  // "Separator" can be a vessel or a centrifuge, the symbol and the tag know better.
+  if (type === 'tank' && /separator$/i.test(m.name ?? '') && (s.round || letters === 'S')) { type = 'centrifuge'; note = 'Is this a centrifuge? A separator can also be a vessel.'; }
+  if (word && !note && type !== 'generic' && tagSays && !TAGS[letters].endsWith('?') && family(tagSays) !== family(type)) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name says so, but its tag looks like a ${NAMES[tagSays] ?? 'different machine'}.`;
   if (type === 'demin' && ins) type = 'filter'; // in Redline water treatment has no way in, it is where the water comes from
   // Some types have no way in or out, because they are the start or the end of the examples.
   if (type === 'transformer' && lines > 1) { type = 'generic'; note = ''; }
   return { type, note };
 }
-const NAMES = { pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', demin: 'water treatment unit', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
+const NAMES = { reactor: 'reactor', tower: 'cooling tower', chiller: 'chiller', pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', demin: 'water treatment unit', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
 
 // Which way the flow goes at this place of a machine, if the type says it.
 export function wayOf(m, p) {
