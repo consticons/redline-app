@@ -127,7 +127,7 @@ class Editor {
   }
   addMachine(x, y) {
     const type = this.kind.value; this.mode = null; this.sel = null; this.fresh = true;
-    this.change((g) => `${edit.addMachine(g, type, Math.round(x / 5) * 5, Math.round(y / 5) * 5).tag} added.${matchMedia('(pointer:coarse)').matches ? '' : ' Drag it to move it.'}`, { select: (g) => ({ kind: 'machine', i: g.equipment.length - 1 }) });
+    this.change((g) => `${edit.addMachine(g, type, Math.round(x / 5) * 5, Math.round(y / 5) * 5).tag} added. Drag it to move it.`, { select: (g) => ({ kind: 'machine', i: g.equipment.length - 1 }) });
   }
 
   async finish() {
@@ -156,7 +156,7 @@ class Editor {
     this.fresh = false;
     this.undoB.disabled = !this.past.length; this.redoB.disabled = !this.future.length;
     this.addM.setAttribute('aria-pressed', this.mode === 'machine'); this.addL.setAttribute('aria-pressed', this.mode === 'line'); this.look.forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.clean));
-    this.drawHint(); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
+    this.drawHint(); if (key === 'look') this.hintBox.querySelector('[data-k=look]')?.focus({ preventScroll: true }); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
     const errors = this.problems.filter((p) => p.level === 'error').length;
     this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : this.lost ? 'This browser keeps nothing. Your corrections are gone when you close or reload this page.' : ''; this.build.classList.toggle('ghost', !!errors);
   }
@@ -164,7 +164,10 @@ class Editor {
     const quit = el('button', { onclick: () => this.setMode(null) }, 'Cancel');
     if (this.mode === 'machine') this.hintBox.replaceChildren(this.kind, el('p', {}, 'Click the drawing where it stands.'), el('button', { onclick: () => { const s = edit.freeSpot(this.graph, this.kind.value); this.addMachine(s.x, s.y); } }, 'Find a free spot'), quit);
     else if (this.mode === 'line') this.hintBox.replaceChildren(el('p', {}, this.first ? 'Now click where the line ends. An empty spot makes an open end.' : 'Click the machine or line where the flow starts.'), quit);
-    else this.hintBox.replaceChildren(el('p', { class: 'ed-idle' }, 'Blue marks show what Redline knows. Click one to correct it, drag a machine to move it.'));
+    else this.hintBox.replaceChildren(
+      this.item && this.sel.kind === 'machine' && !this.said.textContent ? el('p', { class: 'ed-narrow' }, 'Drag it to move it.') : '',
+      el('p', { class: 'ed-idle' }, 'Blue marks show what Redline knows. Click one to correct it, drag a machine to move it.'),
+      this.past.length || !this.same() ? el('button', { class: 'ed-narrow', 'data-k': 'look', onclick: () => { this.clean = !this.clean; this.draw(); } }, this.clean ? 'Show the original' : 'Show the corrected') : '');
   }
 
   name(at) { const x = this.graph[LISTS[at.kind]][at.i]; return x.tag ?? x.id ?? 'Valve'; }

@@ -23,6 +23,8 @@ Eigene Zeichnungen: Auf „Upload your drawing“ eine PDF-, SVG- oder JSON-Date
 
 „Save“ rechts in der Anlage speichert sie, ohne Konto in deinem Browser. Gespeicherte Anlagen und offene Korrekturen stehen unter „Your plants“ bei den Beispielen, auch nachdem der Tab zu war.
 
+Am Handy verschiebst du eine Maschine im Editor so: antippen, dann mit dem Finger ziehen. Kann ein Browser kein 3D oder bricht die 3D-Ansicht ab, erscheint eine klare Meldung mit einem Ausweg.
+
 ## So probierst du es aus
 
 `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen. Am schnellsten geht „Heating skid“.
