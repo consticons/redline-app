@@ -16,7 +16,7 @@ import { FileError } from './error.js';
 import { TAGS, guessType, wayOf } from './kinds.js';
 
 // Supply and return of one medium. Hot water that leaves where steam goes in is another one.
-const MEDIA = [['chilled', /chilled|\bchw\b|kaltwasser|kälte/i], ['cooling', /cooling|coolant|\bcw[sr]?\b|kühl/i], ['steam', /steam|condensate|dampf|kondensat/i], ['glycol', /glycol|glykol/i], ['brine', /brine|\bsole\b/i], ['oil', /hot oil|thermal oil|thermoöl/i], ['hot', /hot water|heating|heiz|heiß/i]];
+const MEDIA = [['chilled', /chilled|\bchw\b|kaltwasser|kälte/i], ['cooling', /cooling|coolant|\bcw[sr]?\b|kühl/i], ['steam', /steam|condensate|dampf|kondensat/i], ['glycol', /glycol|glykol/i], ['brine', /brine|\bsole\b/i], ['oil', /hot oil|thermal oil|thermoöl/i], ['waste', /flue|exhaust|abgas|abluft|\bstack|chimney|kamin|blowdown|abschlämm|abwasser|\bdrain|sewer|kanal\b/i], ['hot', /hot water|heating|heiz|heiß/i]];
 const mediumOf = (s) => MEDIA.find(([, re]) => re.test(s))?.[0];
 const COMMON = /^(water|wasser|line|clean|pump|pumpe|tank|pipe|users?|building|cooler|heater|kühler|exchanger|open|end|nach|zu[mr]?|vo[mn]|der|die|das|and|und|the|for|side)$/i; // says nothing about which stream it is
 const WAY = /(?<!\p{L})(in|out|inlet|outlet|supply|return|vorlauf|rücklauf|ein|aus|eintritt|austritt|zulauf|ablauf|hot|cold|warm|kalt|heiß|to|from|into|[vr]l|\d+)(?!\p{L})/giu;
@@ -77,7 +77,7 @@ function sizeIn(s) {
 function sort(texts) {
   const out = [], coded = (s) => { const m = /^(\d{2,4})-([A-Z]{1,4}-?\d{2,5}(?:-[A-Z0-9]{1,5})?)$/.exec(s.trim()); return m && STEPS.includes(Number(m[1])) ? { dn: Number(m[1]), id: m[2], kind: /[A-Z]+/.exec(m[2])[0] } : null; };
   // 65-PP-108 can be a line of DN 65 or machine PP-108 in area 65. Several sizes with the same letters are lines.
-  const codes = texts.map((t) => coded(t.s)).filter(Boolean), isLine = (c) => c && new Set(codes.filter((o) => o.kind === c.kind).map((o) => o.dn)).size > 1 && codes.filter((o) => o.kind === c.kind).length > 2 && (!(c.kind in TAGS) || codes.some((o) => o.kind === c.kind && [15, 25, 32, 65, 80, 125, 150].includes(o.dn)));
+  const codes = texts.map((t) => coded(t.s)).filter(Boolean), isLine = (c) => c && new Set(codes.filter((o) => o.kind === c.kind).map((o) => o.dn)).size > 1 && codes.filter((o) => o.kind === c.kind).length > 2 && (!(c.kind in TAGS) || (c.kind.length > 1 && codes.some((o) => o.kind === c.kind && [15, 25, 32, 65, 80, 125, 150].includes(o.dn))));
   for (const t of texts) {
     const s = t.s.trim(), size = sizeIn(s); if (!s) continue;
     const code = coded(s); if (isLine(code)) { out.push({ ...t, kind: 'size', dn: code.dn, id: norm(code.id) }); continue; }
@@ -85,7 +85,7 @@ function sort(texts) {
     if (/^\d{1,3}-[A-Z]{1,3}-?\d{4,}/.test(s)) { out.push({ ...t, kind: 'text' }); continue; } // 80-P-1003 is the number of a line
     if (TAG.test(s) && !FORMULA.test(s)) { out.push({ ...t, kind: 'tag', s: norm(s) }); continue; }
     const m = NAMED[0].exec(s) ?? NAMED[1].exec(s);
-    if (m && !FORMULA.test(m[1]) && !FORMULA.test(m[2])) { const tag = TAG.test(m[1]) ? 1 : 2; if (tag === 2 && /(?:^|\s)(from|to|von|vom|aus|nach|zu[mr]?)(?=\s|$)/i.test(m[1])) { out.push({ ...t, kind: 'text' }); continue; } /* "Crude oil from D-201" is a way in or out, not the machine */ out.push({ ...t, kind: 'tag', s: norm(m[tag]), name: m[3 - tag].trim() }); continue; }
+    if (m && !FORMULA.test(m[1]) && !FORMULA.test(m[2])) { const tag = TAG.test(m[1]) ? 1 : 2; if (tag === 2 && /^(from|to|von|vom|aus|nach|zu[mr]?)\s|\s(from|to|von|vom|aus|nach|zu[mr]?)$/i.test(m[1])) { out.push({ ...t, kind: 'text' }); continue; } /* "Crude oil from D-201" is a way in or out, not the machine */ out.push({ ...t, kind: 'tag', s: norm(m[tag]), name: m[3 - tag].trim() }); continue; }
     out.push({ ...t, kind: 'text' });
   }
   return out;
@@ -272,9 +272,10 @@ export function readPlan(input) {
   // A check valve drawn as a triangle with a bar at its tip, often with a second bar behind it.
   const open3 = small.rest.filter((f) => f.c.length === 3 && f.size < 3 * T).flatMap((f) => f.c.map((tip) => { const o = f.c.filter((q) => q !== tip), base = [(o[0][0] + o[1][0]) / 2, (o[0][1] + o[1][1]) / 2]; return { f, tip, base, dir: unit(base, tip), size: f.size, even: Math.abs(dist(o[0], tip) - dist(o[1], tip)) < 0.1 * f.size }; })).filter((a) => a.even);
   for (const a of [...arrows, ...open3]) {
-    const barAt = (p) => open.find((q) => q.pts.length === 2 && !q.curved && dist(...q.pts) > 0.5 * a.size && dist(...q.pts) < 1.6 * a.size && dist(centre(boxOf(q.pts)), p) < 0.2 * a.size && Math.abs((q.pts[1][0] - q.pts[0][0]) * a.dir[0] + (q.pts[1][1] - q.pts[0][1]) * a.dir[1]) < 0.1 * a.size), bar = barAt(a.tip); if (!bar) continue;
-    const b = [[a.base, a.tip], bar.pts].map(boxOf).reduce(join); if (valves.some((v) => gapOf(v.b, b) < 1)) continue;
-    const back = a.f && barAt(a.base); open = open.filter((q) => q !== bar && q !== back); if (a.f) small.rest = small.rest.filter((f) => f !== a.f); valves.push({ p: centre(b), b });
+    const barAt = (p) => open.find((q) => q.pts.length === 2 && !q.curved && dist(...q.pts) > 0.5 * a.size && dist(...q.pts) < 1.6 * a.size && dist(centre(boxOf(q.pts)), p) < 0.2 * a.size && Math.abs((q.pts[1][0] - q.pts[0][0]) * a.dir[0] + (q.pts[1][1] - q.pts[0][1]) * a.dir[1]) < 0.1 * a.size), bar = barAt(a.tip); if (!bar || (!a.f && !barAt(a.base))) continue; // a filled one alone is an arrow at a flange
+    const b = [[a.base, a.tip], bar.pts].map(boxOf).reduce(join); if (words.some((t) => t.kind === 'tag' && /[A-Z]+/.exec(t.s)[0] in TAGS && gapOf(textBox(t), b) < 3 * T && !small.rest.some((f) => f !== a.f && f.size > a.size && gapOf(textBox(t), f.b) < gapOf(textBox(t), b)))) continue; // a small pump or fan
+    if (valves.some((v) => gapOf(v.b, b) < 1)) continue;
+    const back = barAt(a.base); open = open.filter((q) => q !== bar && q !== back); if (a.f) small.rest = small.rest.filter((f) => f !== a.f); valves.push({ p: centre(b), b });
   }
   // A tank without a lid is a U with both ends free.
   const lonely = (p, me) => !open.some((q) => q !== me && onPath(q.pts, p).d < 0.5 * T) && !closed.some((q) => onPath(ring(q), p).d < 0.5 * T) && !arrows.some((a) => dist(a.tip, p) < 0.5 * T);
@@ -390,6 +391,8 @@ export function readPlan(input) {
     return { p, flag, k };
   }));
 
+  // The bar of a flange right at a machine is no line.
+  const bar = pipes.filter((q, i) => ends[i][0].m && ends[i][0].m === ends[i][1].m && length(q.pts) < 3 * T && !ends.flat().some((e) => e.on === q)); ends = ends.filter((_, i) => !bar.includes(pipes[i])); pipes = pipes.filter((q) => !bar.includes(q));
   // Strokes that touch nothing are part of a legend or of a symbol that is not known here.
   const loose = pipes.filter((q, i) => ends[i].every((e) => !e.m && !e.on) && !ends.flat().some((e) => e.on === q)); if (loose.length) { ends = ends.filter((_, i) => !loose.includes(pipes[i])); pipes = pipes.filter((q) => !loose.includes(q)); }
   if (loose.some((q) => length(q.pts) > 3 * T)) doubt('Plant', `${loose.length} ${loose.length === 1 ? 'line touches nothing and was' : 'lines touch nothing and were'} left out.`);
@@ -589,7 +592,7 @@ function portsFor(m, at, say) {
     const turns = pair.every(([i, o]) => S[i] === opp[S[o]]) && other.every(([i, o]) => S[i] === S[o]), clear = !turns && Math.abs(A - B) >= 0.35;
     if (names < 0 && (!clear || hits(other) >= 2)) pair = other;
     const strong = pair.some(([i, o]) => sameStream(at[i], at[o]) === 2), loop = [...pair, ...other].some(([i, o]) => at[i].of && at[i].of === at[o].of); // to a machine and back: one stream through a heater or tank, or feed and product of a reactor
-    if (names < 0 || ((!clear || loop) && !strong) || hits(other) > 0) say(`Please check which two lines belong together here. Read as one stream: ${pair.map(([i, o]) => [i, o].map((x) => (at[x].of?.tag ?? at[x].said) || 'a line without a name').join(' to ')).join(', and ')}.`);
+    if (names < 0 || ((!clear || loop) && !strong) || hits(other) > 0) say(`Please check which two lines belong together here. Read as one stream: ${pair.map(([i, o]) => [i, o].map((x) => (at[x].of?.tag ?? at[x].said.slice(0, 32)) || 'a line without a name').join(' to ')).join(', and ')}.`);
   } else if (half && at.length === 2 && at[0].way && at[1].way && at[0].way !== at[1].way) { pair = [[0, 1]]; if (m.type === 'chiller' && !at.some((a) => a.of?.type === 'tower' || mediumOf(a.said) === 'cooling')) ports = ports.filter((x) => !half[1].includes(x)); } // one stream, in and out, of a chiller the cold one
   else if (half && at.length > 2) say(at.length === 3 ? 'Only three lines were found here. Please check the connections.' : 'It is not clear which lines belong together here. Please check the connections.');
   let best = null; const pick = Array(at.length).fill(null), limit = Math.min(at.length, 7);

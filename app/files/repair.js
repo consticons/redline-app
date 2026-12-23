@@ -108,10 +108,13 @@ export function repair(input, doubts = []) {
   for (const [l, path] of drawn) if (String(path) !== String(l.path)) l.drawn = { path, now: String(l.path) };
 
   // --- valves sit on a line, instruments anywhere ---
+  const seats = [], along = (path, part) => { let rest = part * path.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0); for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d && rest <= d) return [Math.round(a[0] + ((b[0] - a[0]) * rest) / d), Math.round(a[1] + ((b[1] - a[1]) * rest) / d)]; rest -= d; } return path.at(-1); };
   g.valves = rawValves.flatMap((r) => {
     if (!lines.length) return [];
     const at = point([r.x, r.y]), known = lineBy.get(key(r.line)), line = known ?? (at && lines.reduce((a, b) => (nearest(b.path, at).d < nearest(a.path, at).d ? b : a))) ?? lines[0];
-    const [x, y] = nearest(line.path, at ?? middle(line.path)).p, tag = clean(r.tag, 40) ? nameOf(r.tag, 'V') : null, where = tag?.name ?? line.id;
+    let [x, y] = nearest(line.path, at ?? middle(line.path)).p; const before = seats.filter((v) => v.line === line);
+    for (let k = 1; k < 9 && before.some((v) => Math.hypot(v.p[0] - x, v.p[1] - y) < 20); k++) [x, y] = along(line.path, k / 9); // the path is not the drawn one: two valves must not sit on each other
+    seats.push({ line, p: [x, y] }); const tag = clean(r.tag, 40) ? nameOf(r.tag, 'V') : null, where = tag?.name ?? line.id;
     if (!known) doubt(where, tag ? 'It is not clear which line it sits in.' : 'It is not clear if a valve sits in this line.');
     if (tag) { doubt(where, tag.note); renamed.set(r, tag.name); }
     const kind = r.kind ?? r.type, control = /^(control|regel)/i.test(kind);
