@@ -44,3 +44,28 @@ test('a finger moves the selected machine, and scrolls everywhere else', async (
   await undo.click();
   await expect.poll(async () => Math.round((await middle())[0])).toBe(130);
 });
+
+test('broken and huge files give a clear message, never an empty page', async ({ page }) => {
+  const lines = (n) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">${'<path d="M1 1H40V30" fill="none" stroke="#000"/>'.repeat(n)}</svg>`;
+  await page.goto('/#/drawings');
+  for (const [name, text, says] of [
+    ['empty.pdf', '', 'This file is empty.'], ['half.pdf', '%PDF-1.7\n1 0 obj', 'This PDF is damaged'], ['half.svg', '<svg xmlns="http://www.w3.org/2000/svg"><g>', 'This SVG file is damaged'],
+    ['half.json', '{"equipment":[', 'This JSON file is damaged'], ['notes.txt', 'hello', 'This kind of file cannot be read'], ['deep.json', '['.repeat(200_000), 'This JSON file is damaged'],
+    ['details.svg', lines(20_000), 'too many details'], ['huge.svg', lines(130_000), 'too large'], ['machines.json', `{"equipment":[${Array(200_000).fill('{"tag":"A","type":"pump","x":1,"y":1}')}],"lines":[]}`, 'at most 127'],
+  ]) {
+    await page.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(text) });
+    await expect(page.locator('.up-error')).toContainText(says);
+  }
+  await expect(page.getByRole('button', { name: 'Choose a file' })).toBeEnabled();
+});
+
+test('the drawing and its labels stay above the panel of a phone', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch);
+  await page.goto('/#/plant/cooling'); await ready(page);
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click();
+  await page.locator('.actions').getByRole('button', { name: /^Add a standby/ }).click();
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click(); await expect(page.locator('.fold input')).toHaveValue('0');
+  const label = page.locator('.tag.ok'), panel = page.locator('.lab-r');
+  await expect(label).toContainText('P-201B');
+  await expect.poll(async () => { const l = await label.boundingBox(), p = await panel.boundingBox(); return l.y + l.height < p.y; }).toBe(true);
+});
