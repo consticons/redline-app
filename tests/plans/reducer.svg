@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="700" viewBox="0 0 1300 700"><g stroke="#000" stroke-width="0.7" fill="none">
+<path stroke="none" fill="#000" d="M180.00 260.00 L169.00 256.40 L169.00 263.60Z"/>
+<path stroke="none" fill="#000" d="M180.00 260.00 L169.00 256.40 L169.00 263.60Z"/>
+<path stroke="none" fill="#000" d="M420.00 300.00 L409.00 296.40 L409.00 303.60Z"/>
+<path stroke="none" fill="#000" d="M420.00 300.00 L409.00 296.40 L409.00 303.60Z"/>
+<path stroke="none" fill="#000" d="M860.00 300.00 L849.00 296.40 L849.00 303.60Z"/>
+<path stroke="none" fill="#000" d="M860.00 300.00 L849.00 296.40 L849.00 303.60Z"/>
+<path stroke="none" fill="#000" d="M1120.00 300.00 L1109.00 296.40 L1109.00 303.60Z"/>
+<path stroke="none" fill="#000" d="M1120.00 300.00 L1109.00 296.40 L1109.00 303.60Z"/>
+</g>
+<text transform="translate(650 40) rotate(0)" font-family="Arial" font-size="14" text-anchor="middle">TEST PLANT</text>
+<text transform="translate(60 246) rotate(0)" font-family="Arial" font-size="9" text-anchor="start">Raw water</text>
+<text transform="translate(230 250) rotate(0)" font-family="Arial" font-size="11" text-anchor="middle">T-1</text>
+<text transform="translate(230 262) rotate(0)" font-family="Arial" font-size="8" text-anchor="middle">Feed tank</text>
+<text transform="translate(440 338) rotate(0)" font-family="Arial" font-size="11" text-anchor="middle">P-1</text>
+<text transform="translate(440 350) rotate(0)" font-family="Arial" font-size="8" text-anchor="middle">Feed pump</text>
+<text transform="translate(910 250) rotate(0)" font-family="Arial" font-size="11" text-anchor="middle">T-2</text>
+<text transform="translate(910 262) rotate(0)" font-family="Arial" font-size="8" text-anchor="middle">Product tank</text>
+<text transform="translate(1128 304) rotate(0)" font-family="Arial" font-size="9" text-anchor="start">Product</text><g stroke="#000" stroke-width="0.7" fill="none"><polyline points="60,260 180,260"/><path d="M180 198.0A50.0 18.0 0 0 1 280 198.0V322.0A50.0 18.0 0 0 1 180 322.0Z"/><polyline points="280,300 420,300"/><circle cx="440" cy="300" r="20"/><polyline points="430,282.68 460,300 430,317.32"/><polyline points="460,300 860,300"/><path d="M860 198.0A50.0 18.0 0 0 1 960 198.0V322.0A50.0 18.0 0 0 1 860 322.0Z"/><polyline points="960,300 1120,300"/><polyline points="910,340 910,480 240,480 240,408"/><polygon points="240,408 247,394 233,394"/><polyline points="240,394 240,340"/></g></svg>
