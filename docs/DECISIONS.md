@@ -150,3 +150,10 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Water treatment with a way in is calculated as a filter,** and the check step says so. To change: the end of `guessType()` in `app/files/kinds.js`.
 
 - **In a drawing of your own a stopped machine says what it waits for,** "Waits for feed pump", because the flows there have no names. The examples keep their prepared names, such as "No condenser water". To change: `reasons()` in `src/failure.js`.
+
+## Signing out (23 December 2026)
+
+- **Signing out waits up to 8 seconds** for what is still being saved, deleted or moved. If that fails, the person stays signed in, reads what is missing, and can press "Sign out anyway". Reason: on a shared computer nothing may get lost or stay behind without a word. To change: `LAST_WAIT` in `app/account/index.js`.
+- **Where a plant is saved is fixed at the click,** see `desk()` in `app/storage/index.js`. Every write that takes several steps has to use it.
+- **On the flat drawing a label is left out rather than put on another machine.** To change: `onSheet()` in `src/tags.js`.
+- **On a phone the second row of the ranking makes room for "Why"** during a failure. To change: `drawWhy()` in `app/plant-view.js`.
