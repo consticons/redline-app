@@ -15,7 +15,9 @@ import { portsOf } from '../edit.js';
 import { FileError } from './error.js';
 import { TAGS, guessType, wayOf } from './kinds.js';
 
-const UTILITY = /cool(ing|ant)|chilled|\b[ckh]w\b|\bcw[sr]\b|steam|condensate|brine|glycol|heating|hot (water|oil)|kühl|dampf|kondensat|sole\b|heiz|heiß|vorlauf|rücklauf/i;
+// Supply and return of one medium. Hot water that leaves where steam goes in is another one.
+const MEDIA = [['chilled', /chilled|\bchw\b|kaltwasser|kälte/i], ['cooling', /cooling|coolant|\bcw[sr]?\b|kühl/i], ['steam', /steam|condensate|dampf|kondensat/i], ['glycol', /glycol|glykol/i], ['brine', /brine|\bsole\b/i], ['oil', /hot oil|thermal oil|thermoöl/i], ['hot', /hot water|heating|heiz|heiß/i]];
+const mediumOf = (s) => MEDIA.find(([, re]) => re.test(s))?.[0];
 const JACKET = /cool|chill|steam|glycol|brine|jacket|condensate|heating|hot water|kühl|dampf|sole|kondensat|heiz|heiß|mantel/i;
 const PLAIN = 'Redline can read simple plans with up to about 15 machines so far. You can build this plant in the editor.';
 const unclear = (why) => new FileError(`${why} ${PLAIN}`, { draw: true });
@@ -554,9 +556,10 @@ function portsFor(m, at, say) {
     const ins = at.map((a, i) => i).filter((i) => at[i].way === 'in'), outs = at.map((a, i) => i).filter((i) => at[i].way !== 'in'), S = R.map(sideOf), opp = { l: 'r', r: 'l', t: 'b', b: 't' };
     const fit = (i, o) => (S[i] === opp[S[o]] ? 2 : 0) + (S[i] === S[o] ? 1 : 0) - 0.3 * Math.abs(S[i] === opp[S[o]] ? ('lr'.includes(S[i]) ? R[i][1] - R[o][1] : R[i][0] - R[o][0]) : 0);
     const A = fit(ins[0], outs[0]) + fit(ins[1], outs[1]), B = fit(ins[0], outs[1]) + fit(ins[1], outs[0]); pair = A >= B ? [[ins[0], outs[0]], [ins[1], outs[1]]] : [[ins[0], outs[1]], [ins[1], outs[0]]];
-    const media = (l) => l.filter((i) => UTILITY.test(at[i].away)), [mi, mo] = [media(ins), media(outs)]; // supply and return of the same medium belong together
-    if (mi.length === 1 && mo.length === 1) pair = [[mi[0], mo[0]], [ins.find((i) => i !== mi[0]), outs.find((i) => i !== mo[0])]];
-    else if (Math.abs(A - B) < 0.35) say('Please check which two lines belong together here.');
+    const same = ins.flatMap((i) => outs.filter((o) => mediumOf(at[i].away) && mediumOf(at[i].away) === mediumOf(at[o].away)).map((o) => [i, o]));
+    const drawn = pair; if (same.length === 1) pair = [same[0], [ins.find((i) => i !== same[0][0]), outs.find((o) => o !== same[0][1])]];
+    const agree = drawn.some(([i, o]) => pair.some(([x, y]) => x === i && y === o)); // names and drawing say the same
+    if (!agree || (same.length !== 1 && Math.abs(A - B) < 0.35)) say('Please check which two lines belong together here.');
   } else if (half && at.length === 2 && at[0].way && at[1].way && at[0].way !== at[1].way) pair = [[0, 1]]; // one stream, in and out
   else if (half && at.length > 2) say(at.length === 3 ? 'Only three lines were found here. Please check the connections.' : 'It is not clear which lines belong together here. Please check the connections.');
   let best = null; const pick = Array(at.length).fill(null), limit = Math.min(at.length, 7);
