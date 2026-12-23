@@ -173,7 +173,7 @@ function keepOnSheet(e) {
   e.x = fit(e.x, w / 2, SHEET.w); e.y = fit(e.y, h / 2, SHEET.h);
 }
 export function freeSpot(g, type) { // for placing a machine without a mouse
-  const [w, h] = TYPES[type].size2({}), hits = (x, y) => g.equipment.some((e) => { const [a, b] = sizeOf(e); return Math.abs(e.x - x) < (w + a) / 2 + 30 && Math.abs(e.y - y) < (h + b) / 2 + 40; }) || g.lines.some((l) => nearest(l.path, [x, y]).d < Math.max(w, h) / 2);
+  const [w, h] = TYPES[type].size2({}), hits = (x, y) => g.equipment.some((e) => { const [a, b] = sizeOf(e); return Math.abs(e.x - x) < (w + a) / 2 + 30 && Math.abs(e.y - y) < (h + b) / 2 + 40; }) || g.lines.some((l) => nearest(l.path, [x, y]).d < Math.max(w, h) / 2 + 40);
   let best = null;
   for (let y = h / 2 + 50; y < SHEET.h - h / 2 - 40; y += 40) for (let x = w / 2 + 50; x < SHEET.w - w / 2 - 40; x += 40) { const d = Math.hypot(x - 800, y - 450); if (!hits(x, y) && (!best || d < best.d)) best = { d, x, y }; }
   return best || { x: 800, y: 450 };

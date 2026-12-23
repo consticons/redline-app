@@ -3,11 +3,12 @@ import { el } from './ui.js';
 import { match } from './router.js';
 import { start } from './screens/start.js';
 import { drawings } from './screens/drawings.js';
+import { check } from './screens/check.js';
 import { plant } from './screens/plant.js';
 import { message } from './screens/message.js';
 
 // A screen is a function (params, app) => { node, title, nav?, night?, leave? }
-const SCREENS = { start, drawings, plant };
+const SCREENS = { start, drawings, check, plant };
 const main = document.querySelector('#app'), bar = document.querySelector('#bar'), nav = document.querySelector('#nav');
 let current = null;
 
