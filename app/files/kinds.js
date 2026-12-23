@@ -4,6 +4,8 @@
 // Words in names, English and German. The first hit counts, so special ones come first.
 // The end of a name decides: a "Boiler feed water tank" is a tank.
 const LAST = /(?<!react(or|ion) )(tank|vessel|drum|behälter|silo)( [\dA-H]+)?$/i;
+// In the same way a "Boiler feed pump" is a pump and a "Pump strainer" a filter.
+const ENDS = [['pump', /pumpe?$/i], ['compressor', /(compressor|verdichter|kompressor|blower|gebläse|\bfan|ventilator)$/i], ['filter', /(filter|strainer)$/i], ['hx', /(heat exchanger|wärmetauscher|wärmeübertrager|cooler|(?<!rück)kühler|heater|erhitzer|condenser|kondensator)$/i]];
 const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw/i], ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
   ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|boiler|kessel|\bchill(ing)? coil\b/i],
   ['pump', /pump/i], ['compressor', /compressor|verdichter|kompressor|blower|gebläse|\bfan\b|ventilator|turbo/i], ['centrifuge', /centrifug|zentrifug|decanter|dekanter/i],
@@ -12,7 +14,7 @@ const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw/i], 
   ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage|gefäß|weiche|thicken|eindicker|clarifier|klär|sandfang|grit|trenner|header|sammler|\bstore\b|holder|speicher/i],
 ];
 // Tag letters. '?' behind a type: other things are written like this as well.
-const TAGS = {
+export const TAGS = {
   P: 'pump', PU: 'pump', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
   E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', WA: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
 };
@@ -31,7 +33,7 @@ function sheets(m, { w, h }) {
 }
 
 export function guessType(m, { lines, ins }) {
-  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = LAST.test(m.name ?? '') ? 'tank' : WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
+  const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = LAST.test(m.name ?? '') ? 'tank' : ENDS.find(([, re]) => re.test((m.name ?? '').replace(/( [\dA-H]+)$/, '')))?.[0] ?? WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
   const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';

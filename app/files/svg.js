@@ -51,15 +51,16 @@ function sheets(root) { // "tag", ".class", "#id" and lists of them, anything mo
   const rules = [], walk = (n) => { for (const k of n.kids) if (typeof k === 'object') { if (k.name === 'style') for (const [, sel, body] of k.kids.filter((x) => typeof x === 'string').join('').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const s of sel.split(',')) if (/^\s*[.#]?[\w-]+\s*$/.test(s)) rules.push([s.trim(), declarations(body)]); walk(k); } };
   walk(root); return rules.sort((a, b) => '.#'.indexOf(a[0][0]) - '.#'.indexOf(b[0][0]));
 }
-// Dark enough to be a line or a filled arrow? null: not painted at all.
+// Dark enough to be a line or a filled arrow? 'vivid': bright but clearly a colour, like
+// yellow for gas. 'light': paper, grids, pale areas. null: not painted at all.
 export function paint(s, now) {
   if (!s || s === 'none' || s === 'transparent') return null;
   if (s === 'currentColor') return paint(now && now !== 'currentColor' ? now : '#000');
   if (s.startsWith('light-dark(')) s = s.slice(11).split(/,(?![^(]*\))/)[0].trim();
   const h = /^#([\da-f]{3,8})$/i.exec(s)?.[1], v = h ? (h.length < 6 ? [...h.slice(0, 3)].map((c) => parseInt(c + c, 16)) : [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))) : /^rgb/.test(s) ? nums(s).map((x, i) => (s.includes('%') ? x * 2.55 : x)) : null;
   if (/^rgba/.test(s) && v[3] === 0) return null;
-  if (!v) return /white|light|yellow|ivory|beige|snow|pale|url/i.test(s) ? 'light' : 'dark';
-  return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] > 175 ? 'light' : 'dark';
+  if (!v) return /white|light(gr[ae]y|yellow|cyan)|ivory|beige|snow|pale|url/i.test(s) ? 'light' : /light|yellow|gold|lime$|aqua|cyan/i.test(s) ? 'vivid' : 'dark';
+  return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] <= 175 ? 'dark' : Math.max(...v.slice(0, 3)) - Math.min(...v.slice(0, 3)) > 75 ? 'vivid' : 'light';
 }
 const curve = (f, n) => Array.from({ length: n }, (_, i) => f((i + 1) / n));
 export const bezier = (a, b, c, d, n = 10) => curve((t) => [0, 1].map((k) => (1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t * t * c[k] + t ** 3 * d[k]), n);

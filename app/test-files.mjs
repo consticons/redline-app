@@ -73,6 +73,18 @@ for (const [file, want] of Object.entries(PLANS)) {
   say(layout(g, { gaps: [2.3] }).raw.eq.length === want.machines.length, `${file}: no plant`);
 }
 
+// --- what cannot be understood has to be said ---
+const problems = (raw) => { const r = understand(raw), g = derive(prepare(r.graph)).graph; return { graph: r.graph, said: check(g, r.uncertain).map((p) => `${p.where}: ${p.text}`) }; }, says = (list, part, text) => say(list.some((t) => t.includes(part)), `${text}: nobody says "${part}"`);
+{ // a cooler made of loose strokes, a pale pipe, a machine tag without a machine
+  const { graph, said } = problems(readSvg(read('tests/plans/brine-odd.svg')));
+  for (const [part, text] of [['E-53', 'an unknown cooler'], ['F-57: This looks like the tag of a machine', 'a tag at a pipe'], ['drawn dashed or very pale', 'a pale pipe'], ['Unknown symbol', 'an ejector'], ['Its start is open', 'a pipe that begins at nothing']]) says(said, part, text);
+  same(graph.equipment.find((e) => e.tag === 'CT-55')?.type, 'tower', 'a tower of three strokes');
+}
+for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // each long pipe once dashed and once pale: it has to stay, or the check step has to say something new
+  const raw = () => readSvg(read(`tests/plans/${file}`)), before = problems(raw()), links = (g) => g.lines.map((l) => `${l.from.tag ?? ''}>${l.to.tag ?? ''}`).sort().join();
+  raw().shapes.forEach((q, i) => { if (q.closed || !q.stroke || Math.hypot(...q.pts[0].map((v, k) => v - q.pts.at(-1)[k])) < 30) return; for (const change of [{ dash: true }, { stroke: 'light' }]) { const x = raw(); Object.assign(x.shapes[i], change); let now; try { now = problems(x); } catch (e) { say(e.name === 'FileError', `${file}: ${e.stack}`); continue; } say(links(now.graph) === links(before.graph) || now.said.some((t) => !before.said.includes(t)), `${file}: line ${i} ${JSON.stringify(change)} is lost and nobody says so`); } });
+}
+
 // --- files that are no plan ---
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">${body}</svg>`, plan = (body) => () => understand(readSvg(svg(body))), kind = (s) => kindOf(typeof s === 'string' ? new TextEncoder().encode(s) : new Uint8Array(s));
 refuses(plan(''), 'No lines', 'an empty SVG'); refuses(plan('<path d="M10 10H100" stroke="#000"/>'), 'No texts', 'an SVG without text'); refuses(plan('<text x="9" y="50">Hello world</text><path d="M10 10H100" stroke="#000"/>'), 'No machines', 'an SVG without machines');

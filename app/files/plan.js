@@ -1,7 +1,7 @@
 // Finds a plant in the lines and texts of a drawing. SVG and PDF both end here.
 //
 // Input: { box?, shapes, texts, arrows? }, in any unit, y pointing down
-//   shape { pts, closed, curved, stroke, fill, w, dash }   stroke, fill: 'dark', 'light' or null
+//   shape { pts, closed, curved, stroke, fill, w, dash }   stroke, fill: 'dark', 'vivid', 'light' or null
 //   text  { s, x, y, size, w, turned, bold }               x, y: the centre
 //   arrow { tip, dir }                                     arrowheads that are not a shape
 // Output: { plant, uncertain, view }. plant is a raw drawing graph for repair(),
@@ -13,8 +13,9 @@ import { TYPES } from '../../src/scene/types.js';
 import { SHEET } from '../../src/plants/index.js';
 import { portsOf } from '../edit.js';
 import { FileError } from './error.js';
-import { guessType, wayOf } from './kinds.js';
+import { TAGS, guessType, wayOf } from './kinds.js';
 
+const JACKET = /cool|chill|steam|glycol|brine|jacket|condensate|heating|hot water|kühl|dampf|sole|kondensat|heiz|heiß|mantel/i;
 const PLAIN = 'Redline can read simple plans with up to about 15 machines so far. You can build this plant in the editor.';
 const unclear = (why) => new FileError(`${why} ${PLAIN}`, { draw: true });
 const MOST_SHAPES = 6000, MOST_MACHINES = 40, LONGEST = 6000; // milliseconds
@@ -77,7 +78,7 @@ const textBox = (t) => { const [w, h] = t.turned ? [t.size, t.w] : [t.w, t.size]
 // --- 3. Everything on one sheet --------------------------------------------------------
 function onSheet({ box, shapes, texts, arrows = [] }) {
   if (shapes.length > MOST_SHAPES) throw unclear('This plan has too many details.');
-  const seen = shapes.filter((q) => q.stroke || q.fill === 'dark');
+  const seen = shapes.filter((q) => q.stroke || q.fill === 'dark' || q.fill === 'vivid');
   if (!seen.length) throw unclear('No lines were found in this file.');
   let all = boxOf(seen.flatMap((q) => q.pts)); for (const t of texts) all = join(all, textBox(t));
   if (box) { const page = [box[0], box[1], box[0] + box[2], box[1] + box[3]]; all = [Math.max(all[0], page[0]), Math.max(all[1], page[1]), Math.min(all[2], page[2]), Math.min(all[3], page[3])]; } // what lies beside the page is not seen
@@ -240,6 +241,9 @@ export function readPlan(input) {
   end = Date.now() + LONGEST;
   const sheet = onSheet(input), T = Math.min(22, Math.max(7, sheet.texts.length ? median(sheet.texts.map((t) => t.size)) : 12)), uncertain = [], doubt = (where, text) => uncertain.push({ where, text });
   if (!sheet.texts.length) throw unclear('No texts were found in this file. Maybe they were saved as lines.');
+  // A coloured line is a line in any colour. A coloured area is an arrowhead or a dot if it is small, otherwise only a background.
+  for (const q of sheet.shapes) { if (q.stroke === 'vivid') q.stroke = 'dark'; if (q.fill === 'vivid') q.fill = longest(boxOf(q.pts)) < 2.2 * T ? 'dark' : 'light'; }
+  const pale = sheet.shapes.filter((q) => q.stroke === 'light' && q.fill !== 'dark' && !q.closed && dist(q.pts[0], q.pts.at(-1)) > 0.05);
   const texts = sort(sheet.texts), visible = sheet.shapes.filter((q) => q.stroke === 'dark' || q.fill === 'dark' || (q.closed && q.stroke)).map((q) => (q.closed || dist(q.pts[0], q.pts.at(-1)) > 0.05 || q.pts.length < 4 ? q : { ...q, closed: true, pts: q.pts.slice(0, -1) }));
   // Filled strips are thin lines in some programs, large filled areas are background.
   const strokes = visible.flatMap((q) => { const b = boxOf(q.pts), thin = Math.min(b[2] - b[0], b[3] - b[1]); return q.closed && q.fill === 'dark' && !q.stroke && !q.curved && thin < 0.35 * T && longest(b) > 4 * thin ? [{ ...q, closed: false, stroke: 'dark', w: thin, pts: b[2] - b[0] > b[3] - b[1] ? [[b[0], (b[1] + b[3]) / 2], [b[2], (b[1] + b[3]) / 2]] : [[(b[0] + b[2]) / 2, b[1]], [(b[0] + b[2]) / 2, b[3]]] }] : [q]; });
@@ -255,6 +259,13 @@ export function readPlan(input) {
     if (Math.abs(p[0][1] - p[3][1]) > 0.5 * T || Math.abs(p[1][1] - p[2][1]) > 1 || p[1][1] < p[0][1] + T || Math.abs(p[0][0] - p[1][0]) > 1 || Math.abs(p[2][0] - p[3][0]) > 1 || !lonely(p[0], q) || !lonely(p[3], q)) continue;
     if (!words.some((t) => t.kind === 'tag' && gapOf(textBox(t), b) < 2.5 * T)) continue;
     open = open.filter((o) => o !== q); small.rest.push({ q: { ...q, pts: p, closed: true }, b, c: p, size: longest(b), round: false, lidless: true });
+  }
+
+  // A cooling tower is often three strokes on top of a base line. A bypass looks alike, but is never slanted.
+  for (const q of open.slice()) {
+    const p = q.pts, b = boxOf(p); if (p.length !== 4 || q.curved || Math.min(b[2] - b[0], b[3] - b[1]) < 2 * T || [[p[0], p[1]], [p[2], p[3]]].some(([a, c]) => Math.min(Math.abs(a[0] - c[0]), Math.abs(a[1] - c[1])) < 0.3 * T)) continue;
+    if (!open.some((o) => o !== q && [p[0], p[3]].every((e) => onPath(o.pts, e).d < 1.5)) || !words.some((t) => t.kind === 'tag' && has(b, [t.x, t.y]))) continue;
+    open = open.filter((o) => o !== q); small.rest.push({ q: { ...q, closed: true }, b, c: p, size: longest(b), round: false });
   }
 
   // --- machines and what belongs to them ---
@@ -280,6 +291,13 @@ export function readPlan(input) {
   for (const t of tags) { const b = textBox(t), touching = pipeNear(t); for (const m of found) { const d = has(m.b, [t.x, t.y]) ? 0 : gapOf(b, m.b); if (d < 4.5 * T) pairs.push({ t, m, d: d + (d > 1.2 * T && touching < 1.3 * T ? 2 * T : 0) + (gapOf(b, m.b) ? 0 : longest(m.b) * 0.01) }); } for (const v of valves) { const d = gapOf(b, v.b2); if (d < 3 * T) pairs.push({ t, v, d: d + 0.2 * T }); } }
   for (const { t, m, v } of pairs.sort((a, b) => a.d - b.d)) { const o = m || v; if (t.used || o.tag) continue; o.tag = t.s; o.tagAt = t; if (t.name) o.name = t.name; t.used = true; }
 
+  // American plans often list the tags in a row along the edge, each one above or below its machine.
+  const rowOf = (t) => tags.filter((o) => Math.abs(o.y - t.y) < 0.5 * T).length > 1, above = (t, m) => t.x > m.b[0] - T && t.x < m.b[2] + T, bareOnes = found.filter((m) => !m.tag), far = tags.filter((t) => !t.used && rowOf(t) && pipeNear(t) > 1.5 * T);
+  for (const t of far) {
+    const mine = bareOnes.filter((m) => above(t, m)), m = mine[0]; if (mine.length !== 1 || far.filter((o) => above(o, m)).length !== 1) continue;
+    m.tag = t.s; m.tagAt = t; if (t.name) m.name = t.name; t.used = true; doubt(m.tag, 'Its tag stands far away from it. Does it belong to this machine?');
+  }
+
   // Parts of one symbol that do not touch: rows of racks, bundles of vessels, a motor on top.
   for (let more = true; more;) {
     more = false;
@@ -298,7 +316,10 @@ export function readPlan(input) {
   // Without any line, tag or text a shape is decoration.
   found = found.filter((m) => m.tag || words.some((t) => !t.used && t.kind === 'text' && letters(t.s) > 2 && gapOf(textBox(t), m.b) < 1.5 * T) || open.some((q) => [q.pts[0], q.pts.at(-1)].some((p) => reach(m, p) < 0.6 * T)));
   if (!found.length) throw unclear('No machines were found in this plan.');
+  const twice = {}; for (const m of found) if (m.tag) { const n = (twice[`#${m.tag}`] = (twice[`#${m.tag}`] || 0) + 1); if (n > 1) { doubt(`${m.tag} (${n})`, `${m.tag} was found twice.`); m.tag += ` (${n})`; } } // before the lines are tied to the names
   if (found.length > MOST_MACHINES) throw unclear(`This plan has ${found.length} symbols, that is too much.`);
+  // The shaft of an agitator or a pump leads to the motor.
+  open = open.filter((q) => { const [p, e] = [q.pts[0], q.pts.at(-1)]; return !motors.some((f) => [[p, e], [e, p]].some(([a, b]) => (has(f.b, a) || onPath(ring(f.q), a).d < 1.5) && found.some((m) => covers(m, b) || (reach(m, b) < 1.5 && length(q.pts) < 4 * T)))); });
   // Strokes inside a symbol are part of it, also a jacket or a fan close around it.
   const inner = (q, m) => { const b = boxOf(q.pts); if (holds(grow(m.b, 1), b)) { const [p, e] = [q.pts[0], q.pts.at(-1)]; return covers(m, p) || covers(m, e) || onPathBoth(m, p, e) || holds(grow(m.b, 0.5), b); } return longest(b) < 1.25 * longest(m.b) && holds(grow(m.b, 1.7 * T), b) && !words.some((t) => t.kind === 'size' && onPath(q.pts, [t.x, t.y]).d < 1.5 * T) && [q.pts[0], q.pts.at(-1)].every((p) => !others(q, p)) && segs(q.pts).some((s) => outline(m).some((o) => segs(o).some((t) => crossing(s, t) !== null)) || reach(m, s[0]) < 1.5 || reach(m, s[1]) < 1.5); };
   function onPathBoth(m, p, e) { return reach(m, p) < 1.5 && reach(m, e) < 1.5; }
@@ -320,6 +341,10 @@ export function readPlan(input) {
   // --- pipes ---
   const signals = []; // thin lines from an instrument to a pipe are no pipes
   open = open.filter((q) => { const hit = small.bubbles.find((b) => [q.pts[0], q.pts.at(-1)].some((p) => dist(p, b.p) < b.r + 0.4 * T)); if (hit) signals.push(q); return !hit; });
+  // Dashed or pale lines from one machine to another may be pipes. Leaving them out would be a silent mistake.
+  const joins = (p) => found.some((m) => reach(m, p) < 0.9 * T), leads = (p) => arrows.some((a) => dist(a.tip, p) < 0.5 * T) || words.some((t) => !t.used && t.kind === 'text' && letters(t.s) > 2 && gapOf(textBox(t), [...p, ...p]) < 1.5 * T), hangs = (p) => joins(p) || leads(p) || open.some((q) => onPath(q.pts, p).d < 0.35 * T), atHead = (p) => small.bubbles.some((b) => dist(p, b.p) < b.r + 0.8 * T) || valves.some((v) => v.control && has(grow(v.b2, 0.5 * T), p));
+  const faint = weld([...dashed, ...pale.map((q) => ({ ...q, pale: true }))], 0.8, joins).filter((q) => { const e = [q.pts[0], q.pts.at(-1)]; return !q.closed && length(q.pts) > 2 * T && e.some(joins) && e.every(hangs) && !e.some(atHead) && !found.some((m) => e.every((p) => reach(m, p) < 0.9 * T)); });
+  open.push(...faint);
   let pipes = pipesOf(open, { found, valves, arrows, bits, flags, dots: small.dots, T });
   if (!pipes.length) throw unclear('No lines between the machines were found in this plan.');
   pipes = meeting(pipes, found, arrows, T);
@@ -345,7 +370,7 @@ export function readPlan(input) {
   // --- texts at pipes, names, open ends ---
   const labels = words.filter((t) => !t.used && (t.kind === 'size' || t.kind === 'tag')), near = [];
   for (const t of labels) pipes.forEach((q, i) => { for (const [a, b] of segs(q.pts)) { const s = onSeg([a, b], [t.x, t.y]), upright = Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1]), d = s.d - (upright === !!t.turned ? 0 : t.w / 2) ; if (s.d < 2.6 * T + (upright !== !!t.turned ? t.w / 2 : 0)) near.push({ t, i, d: Math.max(0, d) + (upright === !!t.turned ? 0 : 0.5 * T) }); } });
-  for (const { t, i } of near.sort((a, b) => a.d - b.d)) { const q = pipes[i]; if (t.used || (t.kind === 'size' && q.dn) || ((t.kind === 'tag' || t.id) && q.id && t.kind !== 'size')) continue; if (t.kind === 'size') { q.dn = t.dn; if (t.id && !q.id) q.id = t.id; } else q.id = t.s; t.used = true; }
+  for (const { t, i } of near.sort((a, b) => a.d - b.d)) { const q = pipes[i]; if (t.used || (t.kind === 'size' && q.dn) || ((t.kind === 'tag' || t.id) && q.id && t.kind !== 'size')) continue; if (t.kind === 'size') { q.dn = t.dn; if (t.id && !q.id) q.id = t.id; } else { q.id = t.s; q.named = true; } t.used = true; }
   const free = ends.flat().filter((e) => !e.on && !e.m), plain = words.filter((t) => !t.used && t.kind === 'text' && letters(t.s) > 2 && t.s.length < 45), claims = [];
   for (const t of plain) { const b = textBox(t); const away = /^(to|from|zu[mr]?|vo[mn]|nach|ins?)\s/i.test(t.s), piped = pipes.some((q) => onPath(q.pts, [t.x, t.y]).d < 1.1 * T); for (const m of found) { if (away) break; const d = (piped && !has(m.b, [t.x, t.y]) ? T : 0) + Math.min(gapOf(b, m.b), m.tagAt ? gapOf(b, textBox(m.tagAt)) + 0.3 * T : Infinity); if (d < 2.6 * T) claims.push({ t, m, d }); } for (const e of free) { const d = e.flag ? (has(e.flag.b, [t.x, t.y]) ? 0 : Infinity) : gapOf(b, [...e.p, ...e.p]); if (d < 3.5 * T) claims.push({ t, e, d }); } for (const v of valves) { const d = Math.min(gapOf(b, v.b2), v.tagAt ? gapOf(b, textBox(v.tagAt)) + 0.3 * T : Infinity); if (d < 1.6 * T) claims.push({ t, v, d: d + 0.3 * T }); } }
   for (const { t, m, e, v } of claims.sort((a, b) => a.d - b.d)) { if (t.used) continue; const o = m || e || v; if (o.words && (!o.words.some((w) => Math.abs(w.y - t.y) < 2 * T && Math.abs(w.x - t.x) < 4 * T))) continue; (o.words ??= []).push(t); t.used = true; const more = words.find((w) => !w.used && w.kind === 'text' && letters(w.s) > 2 && w.y > t.y && w.y - t.y < 1.7 * t.size && Math.abs(w.size - t.size) < 0.5 && (Math.abs(w.x - t.x) < 0.3 * T || Math.abs(w.x - w.w / 2 - t.x + t.w / 2) < 0.3 * T)); if (more && m) { o.words.push(more); more.used = true; } }
@@ -358,7 +383,9 @@ export function readPlan(input) {
   found.forEach((m, i) => {
     const at = ends.flatMap((e, k) => e.flatMap((x, j) => (x.m === m ? [{ p: x.p, pipe: k, side: j }] : [])));
     const { type, note } = guessType(m, { lines: at.length, ins: at.filter((a) => flow[a.pipe] && (flow[a.pipe] > 0) === (a.side === 1)).length }); m.type = type; m.at = at;
-    if (!m.tag) { let n = i + 1; while (usedTags.has(`M-${n}`)) n++; m.tag = `M-${n}`; usedTags.add(m.tag); doubt(m.tag, 'No tag was found. This one is made up.'); }
+    const pair = !m.tag && /^(.*\S)\s*[-–]?\s*([A-D])$/.exec(m.name ?? ''), mate = pair && found.slice(0, i).find((o) => o.made && o.made === pair[1]); // "Feed pump A" and "Feed pump B" belong together
+    if (mate && !usedTags.has(mate.tag.slice(0, -1) + pair[2])) { m.tag = mate.tag.slice(0, -1) + pair[2]; usedTags.add(m.tag); doubt(m.tag, 'No tag was found. This one is made up.'); }
+    if (!m.tag) { let n = i + 1; while (usedTags.has(`M-${n}`)) n++; m.tag = `M-${n}${pair ? pair[2] : ''}`; if (pair) m.made = pair[1]; usedTags.add(m.tag); doubt(m.tag, 'No tag was found. This one is made up.'); }
     if (note) doubt(m.tag, note);
   });
 
@@ -381,10 +408,22 @@ export function readPlan(input) {
   for (const [i, e] of ends.entries()) if (!flow[i]) flow[i] = e[0].p[0] <= e[1].p[0] ? 1 : -1; // from left to right
 
   // --- write it down ---
-  const ids = pipes.map((q) => q.id); let count = 0; const taken = new Set([...ids.filter(Boolean), ...usedTags]);
+  const ids = pipes.map((q) => q.id), first = (s) => /^(?:\d+[-.])?([A-Z]+)/.exec(s)?.[1]; let count = 0; const taken = new Set([...ids.filter(Boolean), ...usedTags]);
   pipes.forEach((q, i) => { if (ids[i] && ids.indexOf(ids[i]) === i && !usedTags.has(ids[i])) return; const was = ids[i]; do count++; while (taken.has(`L-${count}`)); ids[i] = `L-${count}`; taken.add(ids[i]); if (was) doubt(ids[i], `${was} was found more than once.`); });
+  pipes.forEach((q, i) => { if (faint.some((f) => f.pts.some((p) => onPath(q.pts, p).d < 1) && onPath(q.pts, middle(f.pts)).d < 1)) doubt(ids[i], 'It is drawn dashed or very pale. Is it really a pipe?'); });
+  pipes.forEach((q, i) => { const k = q.named && ids[i] === q.id && first(q.id); if (k && Object.hasOwn(TAGS, k) && ids.filter((x) => first(x) === k).length < 2) doubt(ids[i], 'This looks like the tag of a machine and not of a line. Is a machine missing here?'); });
   const sized = pipes.some((q) => q.dn);
+  for (const m of found) if (m.type === 'reactor') { // is there a second circuit around it?
+    m.jacket = m.parts.some((f) => f.extra) || m.at.some((a) => { const e = ends[a.pipe][1 - a.side]; return JACKET.test(e.name ?? '') || ['tower', 'chiller'].includes(e.m?.type); });
+    if (!m.jacket && ['in', 'out'].every((w) => m.at.filter((a) => role(a.pipe, a.side) === w).length > 1)) doubt(m.tag, 'Do all of these lines lead into the vessel, or do two of them belong to a jacket?');
+  }
   const ways = new Map(found.map((m) => [m, portsFor(m, m.at.map((a) => ({ ...a, way: role(a.pipe, a.side) })), (text) => doubt(m.tag, text))]));
+  // Two outlets of one tank that lead through twins to the same place: the twins stand side by side.
+  const past = (m) => m.at.filter((a) => role(a.pipe, a.side) === 'out').map((a) => { const seen = new Set(); let i = a.pipe; for (let on; (on = ends[i][1 - (i === a.pipe ? a.side : 0)].on ?? null) && !seen.has(i);) { seen.add(i); i = pipes.indexOf(on); } const e = ends[i].find((x) => x.m && x.m !== m && x.m.type !== m.type); return e?.m ?? null; });
+  for (const m of found) if (TYPES[m.type].vessel) {
+    const outs = m.at.map((a, k) => ({ k, to: role(a.pipe, a.side) === 'out' ? ends[a.pipe][1 - a.side].m : null })).filter((x) => x.to && x.to.at.length === 2);
+    outs.forEach((x, i) => { const y = outs.slice(0, i).find((o) => o.to !== x.to && o.to.type === x.to.type && past(x.to)[0] && past(o.to)[0] === past(x.to)[0]); if (y) ways.get(m)[x.k] = ways.get(m)[y.k]; });
+  }
   const psv = valves.filter((v) => /^(PSV|PRV|SRV|SV|RV|PZV)-?\d/.test(v.tag ?? '')), vents = new Set();
   const seated = valves.map((v) => { const s = pipes.map((q, i) => ({ i, ...onPath(q.pts, v.p) })).sort((a, b) => a.d - b.d)[0]; return s && s.d < 1.2 * T ? { v, i: s.i, p: s.p } : null; }).filter(Boolean);
   for (const s of seated) if (psv.includes(s.v)) { const m = ends[s.i].find((e) => e.m && TYPES[e.m.type].vessel)?.m; if (m && ends[s.i].some((e) => !e.m && !e.on)) { m.relief = true; vents.add(s.i); } } // a way out for emergencies, not for the product
@@ -411,6 +450,8 @@ export function readPlan(input) {
     return { line: ids[i], x: p[0], y: p[1], kind: v.control ? 'control' : 'hand', ...(tag ? { tag, name: (v.words ? v.name : null) || v.name || (v.control ? 'Control valve' : 'Valve') } : {}) };
   });
   for (const v of valves) if (!seated.some((s) => s.v === v) && !psv.includes(v) && v.tag) doubt('Plant', `${v.tag} does not sit on a line and was left out.`);
+  const left = words.filter((t) => t.kind === 'tag' && !t.used && !INSTRUMENT.test(/[A-Z]+/.exec(t.s)[0])).map((t) => t.s); // a symbol that was not understood, or a tag that stands too far away
+  if (left.length) doubt('Plant', `${left.slice(0, 6).join(', ')}${left.length > 6 ? ` and ${left.length - 6} more` : ''}: ${left.length === 1 ? 'this tag stands' : 'these tags stand'} on the drawing, but it is not clear where ${left.length === 1 ? 'it belongs' : 'they belong'}. Is something missing?`);
   const lone = found.filter((m) => !m.at.length); if (lone.length > found.length / 2) throw unclear('Most machines in this plan are not connected to a line.');
 
   return {
@@ -473,6 +514,7 @@ function meeting(pipes, found, arrows, T) {
   }
   return list;
 }
+const middle = (p) => { const [a, b] = segs(p).reduce((s, t) => (dist(...t) > dist(...s) ? t : s)); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }; // of its longest piece
 const length = (p) => segs(p).reduce((s, [a, b]) => s + dist(a, b), 0);
 function splitAt(pts, p) { let best = null; segs(pts).forEach((s, i) => { const o = onSeg(s, p); if (!best || o.d < best.d) best = { ...o, i }; }); return [[...pts.slice(0, best.i + 1), best.p], [best.p, ...pts.slice(best.i + 1)]]; }
 // Small bows over a crossing and nearly straight pieces are drawn straight.
@@ -498,7 +540,7 @@ function arrowOn(q, pipes, arrows, T) {
 
 // --- 9. Which connection of the machine a line uses ----------------------------------------------
 function portsFor(m, at, say) {
-  const [w, h] = [m.b[2] - m.b[0], m.b[3] - m.b[1]], [cx, cy] = centre(m.b), T = TYPES[m.type], [sw, sh] = T.size2({}), marks = T.n2({}), names = T.n3({}), ports = portsOf(m.type).map((x) => x.port);
+  const [w, h] = [m.b[2] - m.b[0], m.b[3] - m.b[1]], [cx, cy] = centre(m.b), T = TYPES[m.type], [sw, sh] = T.size2({}), marks = T.n2({}), names = T.n3({}), jacket = m.type !== 'reactor' || m.jacket, ports = portsOf(m.type).map((x) => x.port).filter((x) => jacket || !['ji', 'jo'].includes(x)); // the way out of a reactor is the product, unless a jacket is drawn or named
   const rel = (p) => [(p[0] - cx) / (w / 2 || 1), (p[1] - cy) / (h / 2 || 1)], where = (port) => { const q = marks[port] ?? (port === 'front' ? marks.bot : null) ?? [0, 0]; return [q[0] / (sw / 2), q[1] / (sh / 2)]; };
   const sideOf = ([x, y]) => (Math.abs(x) > Math.abs(y) ? (x < 0 ? 'l' : 'r') : y < 0 ? 't' : 'b'), R = at.map((a) => rel(a.p)), way = Object.fromEntries(portsOf(m.type).map((x) => [x.port, x.way]));
   const half = { hx: [['hi', 'ho'], ['ci', 'co']], stx: [['st', 'sb'], ['ti', 'to']], chiller: [['chi', 'cho'], ['cwi', 'cwo']] }[m.type]; let pair = null;
@@ -507,7 +549,8 @@ function portsFor(m, at, say) {
     const fit = (i, o) => (S[i] === opp[S[o]] ? 2 : 0) + (S[i] === S[o] ? 1 : 0) - 0.3 * Math.abs(S[i] === opp[S[o]] ? ('lr'.includes(S[i]) ? R[i][1] - R[o][1] : R[i][0] - R[o][0]) : 0);
     const A = fit(ins[0], outs[0]) + fit(ins[1], outs[1]), B = fit(ins[0], outs[1]) + fit(ins[1], outs[0]); pair = A >= B ? [[ins[0], outs[0]], [ins[1], outs[1]]] : [[ins[0], outs[1]], [ins[1], outs[0]]];
     if (Math.abs(A - B) < 0.35) say('Please check which two lines belong together here.');
-  } else if (half && at.length === 3) say('Only three lines were found here. Please check the connections.');
+  } else if (half && at.length === 2 && at[0].way && at[1].way && at[0].way !== at[1].way) pair = [[0, 1]]; // one stream, in and out
+  else if (half && at.length === 3) say('Only three lines were found here. Please check the connections.');
   let best = null; const pick = Array(at.length).fill(null), limit = Math.min(at.length, 7);
   const cost = (i, port) => { const [x, y] = where(port); return Math.hypot(R[i][0] - x, R[i][1] - y) + (at[i].way && way[port] !== 'any' && way[port] !== at[i].way ? (T.vessel && m.type === 'tank' ? 0.7 : 3) : 0); };
   const go = (i, sum) => {

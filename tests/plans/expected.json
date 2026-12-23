@@ -29,7 +29,7 @@
  "boiler-cad.svg": {
   "name": "Heizzentrale",
   "machines": ["B-302 tank","P-303A pump","P-303B pump","P-305 pump","W-301 hx","W-304 hx"],
-  "lines": ["@R-1 > P-303A.in 80","B-302.gas > W-304.ci 80","P-303A.out > @R-2 80","P-303B.out > W-301.hi 80","P-305.out > Zum Netz 125","Vom Netz > W-304.hi 125","W-301.co > B-302.top 100","W-304.co > P-305.in 125","W-304.ho > P-303B.in 80"],
+  "lines": ["@R-1 > P-303A.in 80","B-302.gas > W-304.ci 80","P-303A.out > @R-2 80","P-303B.out > W-301.ci 80","P-305.out > Zum Netz 125","Vom Netz > W-304.hi 125","W-301.co > B-302.top 100","W-304.co > P-305.in 125","W-304.ho > P-303B.in 80"],
   "valves": ["hand hand"],
   "uncertain": ["W-301","L-1","L-2","L-2"],
   "stops": ["W-304","P-305"],
@@ -74,7 +74,7 @@
  "compressed-air.svg": {
   "name": "Druckluftstation Halle 3",
   "machines": ["C-1 compressor","C-2 compressor","D-1 dryer","E-1 hx","E-2 hx","F-1 filter","R-1 tank","S-1 tank"],
-  "lines": ["@L-5 > Open end 80","@L-7 > @L-8 80","C-1.out > E-1.hi 80","C-2.out > E-2.hi 80","D-1.out > F-1.in 80","E-1.co > R-1.left 65","E-2.co > @L-13 80","F-1.out > Druckluftnetz 80","Luft > C-1.in 80","Luft > C-2.in 80","R-1.front > S-1.top 80","R-1.gas > D-1.in 80","R-1.top > ins Freie 80","S-1.right > Kanal 80"],
+  "lines": ["@L-5 > Open end 80","@L-7 > @L-8 80","C-1.out > E-1.hi 80","C-2.out > E-2.hi 80","D-1.out > F-1.in 80","E-1.ho > R-1.left 65","E-2.ho > @L-13 80","F-1.out > Druckluftnetz 80","Luft > C-1.in 80","Luft > C-2.in 80","R-1.front > S-1.top 80","R-1.gas > D-1.in 80","R-1.top > ins Freie 80","S-1.right > Kanal 80"],
   "valves": ["SV-1 hand","V-1 hand","V-2 hand","V-3 hand"],
   "uncertain": ["C-1","C-2","Plant","L-6","L-6","L-10","L-14"],
   "stops": ["F-1"],
@@ -88,5 +88,77 @@
   "uncertain": ["L-1","L-2","Plant"],
   "stops": ["V-601","F-603","E-604","K-605","PV-606"],
   "spare": ["P-602A","P-602B"]
+ },
+ "reactor-feed.svg": {
+  "name": "REACTOR FEED SECTION",
+  "machines": ["E-1003 hx","P-1002 pump","R-1004 reactor","T-1001 tank"],
+  "lines": ["E-1003.co > CONDENSATE 80","E-1003.ho > R-1004.dose 100","FEED > T-1001.top 80","P-1002.out > E-1003.hi 100","R-1004.drain > TO STRIPPER 150","STEAM > E-1003.ci 80","T-1001.front > P-1002.in 150"],
+  "valves": ["hand hand"],
+  "uncertain": ["T-1001","P-1002","E-1003","R-1004","L-1","L-2","L-3"],
+  "stops": ["P-1002","E-1003","T-1001"],
+  "spare": []
+ },
+ "cooling.inkscape.svg": {
+  "name": "My plant",
+  "machines": ["BE-200 tank","BE-205 tank","PU-201 pump","PU-202 pump","PU-203 pump","WT-204 hx"],
+  "lines": ["@L-1 > PU-202.in 80","BE-200.right > PU-201.in 80","BE-205.right > PU-203.in 80","PU-201.out > WT-204.ci 80","PU-202.out > @L-3 80","PU-203.out > zur Kolonne 80","Prozess Eintritt > WT-204.hi 80","WT-204.co > BE-205.left 80","WT-204.ho > Kanal 80"],
+  "valves": [],
+  "uncertain": ["Plant","WT-204"],
+  "stops": ["WT-204","BE-200","PU-203"],
+  "spare": []
+ },
+ "mash.visio.svg": {
+  "name": "My plant",
+  "machines": ["C-13 column","E-12 hx","E-14 hx","P-11A pump","P-11B pump","P-15 pump","TK-10 tank"],
+  "lines": ["@L-1 > P-11B.in 80","C-13.bot > P-15.in 80","C-13.vap > E-14.ci 80","CW in > E-14.hi 80","E-12.co > C-13.feed 80","E-14.co > Alcohol 80","E-14.ho > CW out 80","P-11A.out > E-12.ci 80","P-11B.out > @L-3 80","P-15.out > Stillage 80","TK-10.right > P-11A.in 80"],
+  "valves": [],
+  "uncertain": ["Plant","L-4"],
+  "stops": ["TK-10","E-12","C-13"],
+  "spare": ["P-11A","P-11B"]
+ },
+ "gas-colours.svg": {
+  "name": "My plant",
+  "machines": ["E-14 hx","F-11 filter","K-13 compressor","T-15 tank","V-12 tank"],
+  "lines": ["Cooling water > E-14.ci 80","E-14.co > Return 80","E-14.ho > To the engine 80","F-11.out > V-12.left 80","K-13.out > E-14.hi 80","Open end > F-11.in 80","V-12.front > T-15.right 80","V-12.gas > K-13.in 80"],
+  "valves": [],
+  "uncertain": ["L-8","Plant","L-1","Plant"],
+  "stops": ["F-11","V-12","K-13"],
+  "spare": []
+ },
+ "water-blocks.svg": {
+  "name": "My plant",
+  "machines": ["M-1 tank","M-2A pump","M-2B pump","M-4 filter","M-5 reactor","M-6 tank","M-7 pump","M-8 generic"],
+  "lines": ["M-1.front > M-2A.in 80","M-1.front > M-2B.in 80","M-2A.out > M-4.in 80","M-2B.out > M-4.in 80","M-4.out > M-5.dose 80","M-5.drain > M-6.top 80","M-6.front > M-7.in 80","M-7.out > M-8.top 80"],
+  "valves": [],
+  "uncertain": ["Plant","M-1","M-2A","M-2B","M-4","M-5","M-6","M-7","M-8"],
+  "stops": ["M-1","M-4","M-7"],
+  "spare": ["M-2A","M-2B"]
+ },
+ "steam.svg": {
+  "name": "My plant",
+  "machines": ["B-2 tank","B-8 tank","P-3A pump","P-3B pump","P-9 pump","V-5 tank","W-4 hx","W-6 hx","W-7 hx","WT-1 filter"],
+  "lines": ["@L-3 > P-3B.in 80","B-2.front > P-3A.in 80","B-8.front > P-9.in 80","Cold air > W-6.ci 80","Cold water > W-7.ci 80","P-3A.out > W-4.hi 50","P-3B.out > @L-5 80","P-9.out > B-2.top 80","Town water > WT-1.in 80","V-5.front > W-6.hi 80","V-5.right > W-7.hi 80","W-4.ho > V-5.left 100","W-6.co > Warm air 80","W-6.ho > B-8.gas 80","W-7.co > Hot water 80","W-7.ho > @L-10 80","WT-1.out > B-2.left 80"],
+  "valves": ["hand hand","hand hand"],
+  "uncertain": ["W-4","Plant","L-6","L-11","Plant"],
+  "stops": ["B-2","P-9","V-5"],
+  "spare": ["P-3A","P-3B"]
+ },
+ "steam.pdf": {
+  "name": "My plant",
+  "machines": ["B-2 tank","B-8 tank","P-3A pump","P-3B pump","P-9 pump","V-5 tank","W-4 hx","W-6 hx","W-7 hx","WT-1 filter"],
+  "lines": ["@L-3 > P-3B.in 80","B-2.front > P-3A.in 80","B-8.front > P-9.in 80","Cold air > W-6.ci 80","Cold water > W-7.ci 80","P-3A.out > W-4.hi 50","P-3B.out > @L-5 80","P-9.out > B-2.top 80","Town water > WT-1.in 80","V-5.front > W-6.hi 80","V-5.right > W-7.hi 80","W-4.ho > V-5.left 100","W-6.co > Warm air 80","W-6.ho > B-8.gas 80","W-7.co > Hot water 80","W-7.ho > @L-10 80","WT-1.out > B-2.left 80"],
+  "valves": ["hand hand","hand hand"],
+  "uncertain": ["W-4","Plant","L-6","L-11","Plant"],
+  "stops": ["B-2","P-9","V-5"],
+  "spare": ["P-3A","P-3B"]
+ },
+ "resin-turned.pdf": {
+  "name": "My plant",
+  "machines": ["F-6 filter","P-3 (2) pump","P-3 pump","P-4 pump","R-5 reactor","T-1 tank","T-2 tank"],
+  "lines": ["@L-5 > P-3 (2).in 80","F-6.out > Filling 80","Open end > @L-5 80","P-3 (2).out > Sample 80","P-3.out > R-5.feed 80","P-4.out > R-5.air 80","R-5.drain > F-6.in 80","R-5.vent > F-6.in 80","T-1.right > P-3.in 80","T-2.right > P-4.in 80"],
+  "valves": [],
+  "uncertain": ["Plant","P-3 (2)","R-5","L-8","L-8"],
+  "stops": ["P-3","P-4","R-5"],
+  "spare": ["P-3 (2)"]
  }
 }
