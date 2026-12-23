@@ -20,14 +20,17 @@ export async function plant({ id }, app) {
   const src = await find(id); // an example, your corrected version of it, or a plant of your own
   if (app.signal.aborted) return null;
   if (!src) return missing();
-  const quit = new AbortController(), { signal } = quit;
+  const quit = new AbortController(), { signal } = quit, editor = checkLink(src.id.startsWith('p-') ? src.id : src.base);
   const reading = new Reading({ name: src.name, image: src.image ?? '', label: src.label, own: !!src.image && !src.base && !src.corrected, text: src.corrected ? 'This is the drawing with your corrections. The plant is built from it.' : !src.base ? 'The marks show what was found on your drawing.' : 'The result for this drawing was prepared by hand. The marks show what is on it.' });
   if (src.corrected || src.isSaved) reading.quick = reading.skip.disabled = true; // you have seen everything on it before
   const node = el('section', { class: 'plant' }, reading.node);
 
   (async () => {
     try {
-      try { view ??= new PlantView(); } catch (e) { console.warn(e); return fail('This browser cannot show 3D', 'Redline needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.'); }
+      if (!view) await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); // show the drawing first, starting 3D can block the page for a moment
+      if (signal.aborted) return;
+      try { view ??= new PlantView(); } catch (e) { console.warn(e); return fail('This browser cannot show 3D', 'Redline needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari. The drawing can still be checked and corrected here.', { href: editor, label: 'Check the drawing' }); }
+      view.onLost = () => { const gone = view, here = !signal.aborted; view = null; if (!here) return; quit.abort(); gone?.close(); stop('The 3D view stopped', 'The browser took the graphics memory away, often because too much is open at once. Close other tabs and try again.', { again: true }); };
       if (src.corrected) { await fonts(); reading.img.src = sheetImage(await src.load()); } else if (!src.image) reading.img.src = await sheetOf(src);
       const found = await read({ graph: src.load }), graph = withStandby(derive(found.graph).graph); // the drawing is marked while the plant is built
       const built = buildPlant(graph, { signal, onProgress: (p) => reading.progress(p) }).then((r) => { reading.progress(1); return r.plant; });
@@ -47,7 +50,8 @@ export async function plant({ id }, app) {
     }
   })();
 
-  function fail(title, text) { if (signal.aborted) return; app.night(false); node.replaceChildren(message(title, text).node); }
-  const nav = () => [[['Check', el('span', { class: 'wide-only' }, ' the drawing')], checkLink(src.id.startsWith('p-') ? src.id : src.base)], ['All drawings', '#/drawings']];
+  function stop(...what) { app.night(false); node.replaceChildren(message(...what).node); }
+  function fail(...what) { if (!signal.aborted) stop(...what); }
+  const nav = () => [[['Check', el('span', { class: 'wide-only' }, ' the drawing')], editor], ['All drawings', '#/drawings']];
   return { node, title: src.name, nav: nav(), leave() { quit.abort(); if (view && node.contains(view.node)) view.close(); } };
 }

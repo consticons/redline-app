@@ -17,7 +17,8 @@ export class SheetView {
     this.img = el('img', { src: image, alt: `Drawing: ${name}`, width: SHEET.w, height: SHEET.h, draggable: 'false' });
     this.canvas = el('canvas', { 'aria-hidden': 'true' });
     this.marks = svg('svg', { viewBox: `0 0 ${SHEET.w} ${SHEET.h}`, 'aria-hidden': 'true' });
-    this.node = el('div', { class: 'ed-sheet', tabindex: 0, role: 'group', 'aria-label': 'Drawing. The arrow keys move the selected machine.' }, this.img, this.canvas, this.marks);
+    this.grip = el('div', { class: 'ed-grip', hidden: true }); // lies on the selected machine: here a finger drags instead of scrolling
+    this.node = el('div', { class: 'ed-sheet', tabindex: 0, role: 'group', 'aria-label': 'Drawing. The arrow keys move the selected machine.' }, this.img, this.canvas, this.marks, this.grip);
     this.node.addEventListener('pointerdown', (e) => this.down(e));
     this.node.addEventListener('pointermove', (e) => this.drag(e));
     this.node.addEventListener('pointerup', (e) => this.up(e));
@@ -37,23 +38,25 @@ export class SheetView {
   }
   down(e) {
     if (e.button || !this.graph) return;
-    const at = this.point(e), hit = this.hit(at); this.start = { at, hit, e: this.graph.equipment[hit?.kind === 'machine' ? hit.i : -1], touch: e.pointerType === 'touch', x: e.clientX, y: e.clientY };
-    if (!this.start.touch) this.node.setPointerCapture(e.pointerId);
+    if (this.start && e.pointerType === 'touch') return this.cancel(); // a second finger
+    const at = this.point(e), hit = this.hit(at), touch = e.pointerType === 'touch', grip = touch && e.target === this.grip, i = grip ? this.sel.i : hit?.kind === 'machine' ? hit.i : -1;
+    this.start = { at, hit, i, e: this.graph.equipment[i], fixed: touch && !grip, slack: touch ? 8 : 4, x: e.clientX, y: e.clientY };
+    if (!this.start.fixed) this.node.setPointerCapture(e.pointerId);
   }
   drag(e) {
     const s = this.start; if (!s) { if (e.pointerType !== 'touch') this.hover(this.graph && (this.mode !== 'machine') ? this.hit(this.point(e)) : null); return; }
-    if (this.mode || !s.e || s.touch) return; // a finger scrolls the page
-    if (!s.moving && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 4) return;
+    if (this.mode || !s.e || s.fixed) return; // beside the selected machine a finger scrolls the page
+    if (!s.moving && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.slack) return;
     s.moving = true; const { p } = this.point(e), snap = (v) => Math.round(v / 5) * 5; s.to = [snap(s.e.x + p[0] - s.at.p[0]), snap(s.e.y + p[1] - s.at.p[1])];
-    this.on.move(s.hit.i, ...s.to, false);
+    this.on.move(s.i, ...s.to, false);
   }
   up(e) {
     const s = this.start; this.start = null; if (!s) return;
-    if (s.moving) return this.on.move(s.hit.i, ...s.to, true);
+    if (s.moving) return this.on.move(s.i, ...s.to, true);
     if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) return;
     if (this.mode) this.on.place(s.at.p, s.hit); else this.on.pick(s.hit);
   }
-  cancel() { const s = this.start; this.start = null; if (s?.moving) this.on.move(s.hit.i, s.e.x, s.e.y, null); }
+  cancel() { const s = this.start; this.start = null; if (s?.moving) this.on.move(s.i, s.e.x, s.e.y, null); }
   hover(h) { const k = h ? `${h.kind}${h.i}` : ''; this.node.style.cursor = this.mode === 'machine' ? 'crosshair' : h ? 'pointer' : ''; if (k === this.over) return; this.over = k; for (const n of this.marks.querySelectorAll('[data-k]')) n.classList.toggle('over', n.dataset.k === k); }
 
   show(graph, printed, { sel, first, problems = [], clean, mode }) {
@@ -72,6 +75,8 @@ export class SheetView {
       ...(line ? [svg('circle', { cx: line.path[0][0], cy: line.path[0][1], r: 9, class: 'm-start' }), arrow(line.path)] : []),
       ...[...badge.values()].map(([at, sign]) => { const [x, y] = spot(at), t = svg('text', { x, y: y + 7, 'text-anchor': 'middle' }); t.textContent = sign; return svg('g', { class: 'm-badge' }, svg('circle', { cx: x, cy: y, r: 16 }), t); }),
     );
+    const m = !mode && sel?.kind === 'machine' && graph.equipment[sel.i]; this.grip.hidden = !m;
+    if (m) { const [w, h] = sizeOf(m); Object.assign(this.grip.style, { left: `${(m.x / SHEET.w) * 100}%`, top: `${(m.y / SHEET.h) * 100}%`, width: `${((w + 22) / SHEET.w) * 100}%`, height: `${((h + 22) / SHEET.h) * 100}%` }); }
     const k = this.over; this.over = null; if (k) { this.over = k; for (const n of this.marks.querySelectorAll('[data-k]')) n.classList.toggle('over', n.dataset.k === k); }
   }
 }

@@ -15,7 +15,9 @@ import { low } from '../src/names.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
-const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5;
+const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, SMALL_LABELS = 7, TOP = 212; // pixels that the header and the text take on a phone
+
+const LOW = matchMedia('(max-width:960px) and (max-height:500px) and (min-aspect-ratio:9/10)'), LOW_PANEL = 300; // a phone held sideways: the panel stands on the right, as in app.css
 
 export class PlantView {
   constructor() {
@@ -27,7 +29,7 @@ export class PlantView {
     this.rank = el('ol', { id: 'rank' }); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.actions = el('div', { class: 'actions' });
     this.ui = el('div', { class: 'labui' },
       el('div', { class: 'lab-l' }, this.name, this.label = el('p', { class: 'read-l' })),
-      el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), this.rank, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
+      this.panel = el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), this.rank, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
       el('div', { class: 'lab-b' }, this.answer));
     this.node = el('div', { class: 'lab' },
       el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a machine to stop it, or use the list.' }),
@@ -41,6 +43,8 @@ export class PlantView {
       onTap: (x, y) => { const t = pick(x, y); if (t) this.toggle(t); },
       onHover: (x, y) => (this.hover = this.plant ? pick(x, y) : null),
     });
+    this.viewer.canvas.addEventListener('webglcontextlost', () => this.onLost?.());
+    this.panelH = 340; new ResizeObserver(() => { this.panelH = this.panel.offsetHeight || this.panelH; }).observe(this.panel);
     this.stage = this.viewer.stage; this.plant = null; this.reset(); this.visit = 0; this.loop = this.loop.bind(this);
   }
 
@@ -173,7 +177,7 @@ export class PlantView {
     for (const e of P.eq) if (e.fix && this.fixed && sol.eq[e.tag] < 0.05) c.eq[e.tag] ??= -0.5;
     this.before = this.solution.out; this.solution = sol; this.failure = c; this.comeback = sim.revive(P, this.down, c, undefined, { from, sol });
     Object.assign(this, { T: 0, H: 0, direction: 1 });
-    if (c.eq[from] !== undefined && sol.eq[from] < 0.05) this.first.add(from); // it started, but has to wait: a phone shows that too
+    if (c.eq[from] !== undefined && sol.eq[from] < 0.05) this.first = new Set([from, ...this.first]); // it started, but has to wait: a phone shows that too
   }
 
   oneFailed() {
@@ -200,12 +204,20 @@ export class PlantView {
     return out > full && was < full ? `The output is back at ${pct(out)}.` : out > was + 0.005 ? `The output rises to ${pct(out)}. ${why && why + '.'}`.trim() : `The output stays at ${pct(out)}${why && ', because ' + why}.`;
   }
 
-  // A phone only has room for a few labels: the failed machine, one machine for
+  // How many labels fit: a phone and a small window only have room for a few.
+  few() { const n = COMPACT.matches ? PHONE_LABELS : this.stage.w < 1240 || this.stage.h < 780 ? SMALL_LABELS : Infinity; return new Set([...this.first].slice(0, Math.max(n, this.down.size))); }
+  // Labels must not run into the name of the plant.
+  titleBox() {
+    const key = [this.stage.w, this.stage.h, this.name.textContent, this.label.textContent].join(); if (this.title?.key === key) return this.title.box;
+    const o = this.node.getBoundingClientRect(), r = document.createRange(), b = [this.name, this.label].map((n) => { r.selectNodeContents(n); return r.getBoundingClientRect(); }).filter((q) => q.width), x = Math.min(...b.map((q) => q.left)) - o.x, y = Math.min(...b.map((q) => q.top)) - o.y;
+    this.title = { key, box: b.length ? { x, y, w: Math.max(...b.map((q) => q.right)) - o.x - x, h: Math.max(...b.map((q) => q.bottom)) - o.y - y } : null }; return this.title.box;
+  }
+  // Only a few labels fit on small screens: the failed machine, one machine for
   // every reason, then the ones that stop first.
   firstLabels() {
     const seen = new Set(), list = Object.entries(this.failure.eq).filter(([t]) => !this.plant.by[t]?.hidden && (this.fixed || !this.plant.by[t]?.fix)).sort((a, b) => a[1] - b[1]).map(([t]) => t);
     const fresh = list.filter((t) => { const why = reasons(this.plant, this.solution, this.down, t); return !seen.has(why) && seen.add(why); });
-    return new Set([...this.down, ...fresh, ...list].filter((t, i, all) => all.indexOf(t) === i).slice(0, PHONE_LABELS));
+    return new Set([...this.down, ...fresh, ...list]); // the most important first
   }
 
   // Shows or hides the standby machine that is already part of this plant.
@@ -271,8 +283,8 @@ export class PlantView {
     this.out = Math.abs(goal - this.out) < 0.004 ? goal : this.out + (goal - this.out) * (1 - Math.exp(-dt * 6));
     this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < this.whole() - 0.015);
 
-    const tags = [], shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
-    if (c) for (const t in c.eq) if (shown(t) && (!COMPACT.matches || this.first.has(t))) tags.push({ tag: t, text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
+    const tags = [], few = c && this.few(), shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
+    if (c) for (const t in c.eq) if (shown(t) && few.has(t)) tags.push({ tag: t, text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
     if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', a: 1 });
     if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', a: 1 });
     for (let i = 1; i < X.length; i++) X[i].hi += ((st.b.els[i].tag === this.hover ? 1 : 0) - X[i].hi) * 0.2;
@@ -297,18 +309,21 @@ export class PlantView {
   // Between the plant (flat 0) and its drawing seen from above (flat 1).
   camera(dt) {
     const v = this.viewer, st = this.stage, u = v.user, w = this.plant.view, compact = COMPACT.matches, wide = !compact && !v.full;
+    // On a phone the panel covers the lower part. The plant sits in the middle of what is left between the text and the panel.
+    const under = compact && !v.full, flat = under && LOW.matches, top = flat ? 134 : TOP, low = flat ? st.h - 62 : under ? Math.max(TOP + 160, st.h - this.panelH) : 0, goal = under ? (top + low) / 2 / st.h - 0.5 : -0.07, near = under ? clamp(Math.sqrt((0.345 * st.h) / (low - top)), 1, 1.3) : 1, shift = flat ? -LOW_PANEL / 2 / st.w : 0;
+    if (this.age < 0.1 || calm) { this.midY = goal; this.near = near; } else { const k = 1 - Math.exp(-dt * 6); this.midY += (goal - this.midY) * k; this.near += (near - this.near) * k; }
     const room = Math.max(0.3, (st.w - 400) / st.w); // what the panel on the right leaves free
-    let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: w.dist * (compact ? 1.4 : v.full ? 1 : 0.92 / room), t: [...w.t], sx: wide ? -145 / st.w : 0, sy: compact ? -0.07 : 0.015, fit: compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6 };
+    let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: w.dist * (compact ? 1.4 * this.near : v.full ? 1 : 0.92 / room), t: [...w.t], sx: wide ? -145 / st.w : shift, sy: compact ? this.midY : 0.015, fit: compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6 };
     v.aim(c, 1, calm ? 0 : Math.sin(this.age / 5.2) * 2.2);
     this.flat = calm ? this.flatTo : clamp(this.flat + clamp(this.flatTo - this.flat, -dt * (this.sliding ? 5 : 0.9), dt * (this.sliding ? 5 : 0.9)));
     if (!this.sliding) this.slider.value = Math.round((1 - this.flat) * 100);
     let split = 0, morph = 1;
     if (this.flat > 0) {
       const q = ss(0.15, 1, this.flat), m = (a, b) => mix(a, b, q);
-      c = { ...c, az: m(c.az, u.az * 0.4), pol: m(c.pol, clamp(-u.pol, 0, 50)), dist: m(c.dist, (compact ? this.sheetDistance(c.fit) : wide ? 60 / room : 60) / u.zoom), t: [m(c.t[0], u.x), m(c.t[1], 0), m(c.t[2], u.z)], sx: m(c.sx, wide ? -186 / st.w : 0), sy: m(c.sy, compact ? -0.07 : 0.005) };
+      c = { ...c, az: m(c.az, u.az * 0.4), pol: m(c.pol, clamp(-u.pol, 0, 50)), dist: m(c.dist, (compact ? this.sheetDistance(c.fit) : wide ? 60 / room : 60) / u.zoom), t: [m(c.t[0], u.x), m(c.t[1], 0), m(c.t[2], u.z)], sx: m(c.sx, wide ? -186 / st.w : shift), sy: m(c.sy, compact ? this.midY : 0.005) };
       split = ss(0, 0.45, this.flat); morph = 1 - ss(0.25, 1, this.flat);
     }
     Object.assign(st.s, { cam: c, split, morph, scan: 2, trace: this.flat > 0 ? 1 : 0 });
-    v.tags.maxX = wide ? st.w - 372 : 0; v.tags.minY = compact && !v.full ? 212 : 76; this.ui.classList.toggle('paper', split > 0.5); this.app.night(split <= 0.5);
+    v.tags.keepOut = compact || v.full ? null : this.titleBox(); v.tags.maxX = wide ? st.w - 372 : flat ? st.w - LOW_PANEL : 0; v.tags.minY = under ? top : 76; v.tags.maxY = low; this.ui.classList.toggle('paper', split > 0.5); this.app.night(split <= 0.5);
   }
 }

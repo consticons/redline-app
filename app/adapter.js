@@ -69,7 +69,7 @@ function nozzle(e, port) {
 // Shortest way on a grid of possible pipe runs. The grid contains both nozzles
 // exactly, so nothing has to be snapped. Every bend and every contact costs
 // extra: a route is always found, and it only touches something if it must.
-function route(A, B, r, done, boxes, own, world) {
+function route(A, B, r, done, boxes, own, world, limit = Infinity) {
   const leg = Math.max(0.55, r * 4.6);
   const axis = (k) => { // possible positions along one axis
     const keep = [];
@@ -80,38 +80,54 @@ function route(A, B, r, done, boxes, own, world) {
     return keep.sort((a, b) => a - b);
   };
   const G = [axis(0), axis(1), axis(2)], n = G.map((g) => g.length);
-  const at = (i) => [Math.floor(i / (n[1] * n[2])), Math.floor(i / n[2]) % n[1], i % n[2]], id = (c) => (c[0] * n[1] + c[1]) * n[2] + c[2];
+  const [X, Y, Z] = G, ny = n[1], nz = n[2], at = (i) => [Math.floor(i / (ny * nz)), Math.floor(i / nz) % ny, i % nz], id = (c) => (c[0] * ny + c[1]) * nz + c[2];
   const find = (p) => id(p.map((v, k) => G[k].findIndex((g) => near(g, v, 1e-3))));
   const walls = [];
   for (const q of done) for (const t of q.S) walls.push({ b: span3(t, r + q.r + 0.05), soft: q.id === A.on || q.id === B.on });
   for (const x of boxes) walls.push({ b: [x.box[0] - r, x.box[1] - r, x.box[2] - r, x.box[3] + r, x.box[4] + r, x.box[5] + r], soft: own.includes(x.tag) });
 
-  const size = n[0] * n[1] * n[2], start = find(A.p), goal = find(B.p), D = new Float64Array(size * 6).fill(1e9), from = new Int32Array(size * 6).fill(-1), shut = new Uint8Array(size * 6), memo = new Float32Array(size * 3).fill(-1), heap = [];
-  const push = (c, s) => { heap.push([c, s]); let i = heap.length - 1; while (i) { const u = (i - 1) >> 1; if (heap[u][0] <= heap[i][0]) break; [heap[u], heap[i]] = [heap[i], heap[u]]; i = u; } };
-  const pop = () => { const top = heap[0], x = heap.pop(); if (heap.length) { heap[0] = x; let i = 0; for (;;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  // What every step on the grid touches, worked out once: step i * 3 + k leads from
+  // point i to the next one along axis k. This is much faster than asking every wall at every step.
+  const size = n[0] * ny * nz, touch = new Float32Array(size * 3);
+  for (const { b, soft } of walls) {
+    const on = G.map((g, k) => { let a = 0, z = g.length; while (a < z && g[a] <= b[k]) a++; while (z > a && g[z - 1] >= b[k + 3]) z--; return [a, z]; }); // points inside
+    const by = G.map((g, k) => { let a = 0, z = g.length - 1; while (a < z && g[a + 1] <= b[k]) a++; while (z > a && g[z - 1] >= b[k + 3]) z--; return [a, z]; }); // steps that reach inside
+    for (let k = 0; k < 3; k++) {
+      const [x, y, z] = [0, 1, 2].map((o) => (o === k ? by[o] : on[o]));
+      for (let i = x[0]; i < x[1]; i++) for (let j = y[0]; j < y[1]; j++) for (let m = z[0]; m < z[1]; m++) touch[((i * ny + j) * nz + m) * 3 + k] += soft ? 6 : 200;
+    }
+  }
+  const atTip = (p, q) => { const box = span3([p, q], 0); let hit = 0; for (const x of walls) if (!x.soft && overlap(box, x.b)) hit += 200; return hit; };
+
+  const start = find(A.p), goal = find(B.p), D = new Float64Array(size * 6).fill(1e9), from = new Int32Array(size * 6).fill(-1), shut = new Uint8Array(size * 6), hc = [], hs = [];
+  const push = (c, s) => { let i = hc.length; hc.push(c); hs.push(s); while (i) { const u = (i - 1) >> 1; if (hc[u] <= c) break; hc[i] = hc[u]; hs[i] = hs[u]; i = u; } hc[i] = c; hs[i] = s; };
+  const pop = () => { // the caller has read the top, hc[0] and hs[0]
+    const c = hc.pop(), s = hs.pop(), len = hc.length; if (!len) return;
+    let i = 0; for (;;) { let m = 2 * i + 1; if (m >= len) break; if (m + 1 < len && hc[m + 1] < hc[m]) m++; if (hc[m] >= c) break; hc[i] = hc[m]; hs[i] = hs[m]; i = m; } hc[i] = c; hs[i] = s;
+  };
   const dirOf = (d) => { const k = d.findIndex((v) => v); return k * 2 + (d[k] > 0 ? 1 : 0); }, out = dirOf(A.d), into = dirOf(B.d.map((v) => -v));
-  const guess = (i) => { const c = at(i); return [0, 1, 2].reduce((m, k) => m + Math.abs(G[k][c[k]] - B.p[k]), 0); };
-  D[start * 6 + out] = 0; push(guess(start), start * 6 + out);
+  const guess = (x, y, z) => Math.abs(X[x] - B.p[0]) + Math.abs(Y[y] - B.p[1]) + Math.abs(Z[z] - B.p[2]), hop = [ny * nz, nz, 1], c = [0, 0, 0];
+  D[start * 6 + out] = 0; push(guess(...at(start)), start * 6 + out);
   let end = -1;
-  while (heap.length) {
-    const [, s] = pop(), i = Math.floor(s / 6), dir = s % 6, c = at(i), cost = D[s];
+  while (hc.length) {
+    const f = hc[0], s = hs[0]; if (f >= limit) return null; // another route is already as good
+    pop();
+    const i = Math.floor(s / 6), dir = s % 6, cost = D[s];
     if (i === goal && dir === into) { end = s; break; }
     if (shut[s]) continue;
-    shut[s] = 1;
+    shut[s] = 1; c[2] = i % nz; c[1] = Math.floor(i / nz) % ny; c[0] = Math.floor(i / (ny * nz));
     for (let d = 0; d < 6; d++) {
-      const k = d >> 1, sg = d & 1 ? 1 : -1;
+      const k = d >> 1, sg = d & 1 ? 1 : -1, to = c[k] + sg;
       if ((dir >> 1) === k && dir !== d) continue; // no turning back
       if (i === start && d !== out) continue; // leave the nozzle straight
-      const e = c.slice(); e[k] += sg;
-      if (e[k] < 0 || e[k] >= n[k]) continue;
-      const j = id(e), L = Math.abs(G[k][e[k]] - G[k][c[k]]), p = [G[0][c[0]], G[1][c[1]], G[2][c[2]]], q = p.slice(); q[k] = G[k][e[k]];
-      if (j === goal && d !== into) continue;
-      const tip = i === start || j === goal, slot = (sg > 0 ? i : j) * 3 + k;
-      const w = L * (k !== 1 && p[1] < 2.2 ? 1.5 : 1) + (d !== dir ? 1.1 : 0) + (d !== dir && L < leg - 1e-6 ? 25 : 0);
-      let hit = tip ? -1 : memo[slot];
-      if (hit < 0) { const box = span3([p, q], 0); hit = 0; for (const x of walls) if (overlap(box, x.b)) hit += x.soft ? (tip ? 0 : 6) : 200; if (!tip) memo[slot] = hit; }
+      if (to < 0 || to >= n[k]) continue;
+      const j = i + sg * hop[k]; if (j === goal && d !== into) continue;
+      const L = Math.abs(G[k][to] - G[k][c[k]]);
+      let hit;
+      if (i === start || j === goal) { const p = [X[c[0]], Y[c[1]], Z[c[2]]], q = p.slice(); q[k] = G[k][to]; hit = atTip(p, q); } else hit = touch[(sg > 0 ? i : j) * 3 + k];
+      const w = L * (k !== 1 && Y[c[1]] < 2.2 ? 1.5 : 1) + (d !== dir ? 1.1 : 0) + (d !== dir && L < leg - 1e-6 ? 25 : 0);
       const key = j * 6 + d, sum = cost + w + hit;
-      if (sum < D[key] - 1e-9) { D[key] = sum; from[key] = s; push(sum + guess(j), key); }
+      if (sum < D[key] - 1e-9) { D[key] = sum; from[key] = s; push(sum + guess(k === 0 ? to : c[0], k === 1 ? to : c[1], k === 2 ? to : c[2]), key); }
     }
   }
   if (end < 0) return null;
@@ -140,6 +156,26 @@ function dsl(pts, names) { // the engine writes routes as "y3.6 z.9 x-2.1"
     if (k >= 0) o.push(names[k] + pts[i][k]);
   }
   return o.join(' ');
+}
+
+// The side the plant is first seen from. Usually -32 degrees, but not where a tall
+// machine would hide another one: then a pipe between them folds up into a knot.
+const VIEWS = [-32, -38, -26, -44, -20, -50, -14];
+function sideView(boxes) {
+  const rad = Math.PI / 180, tilt = Math.cos(60 * rad), flat = Math.sin(60 * rad);
+  const hidden = (az) => { // how much of the machines lies behind others, seen from there
+    const c = Math.cos(az * rad), s = Math.sin(az * rad);
+    const seen = boxes.map(({ box: b }) => {
+      const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, w = (Math.abs(c) * (b[3] - b[0]) + Math.abs(s) * (b[5] - b[2])) / 2, d = x * s + z * c;
+      return { l: x * c - z * s - w, r: x * c - z * s + w, lo: -d * tilt, hi: -d * tilt + b[4] * flat, d };
+    });
+    return seen.reduce((sum, a) => sum + Math.min(1, seen.reduce((n, o) => {
+      if (o.d <= a.d) return n;
+      const w = Math.min(a.r, o.r) - Math.max(a.l, o.l), h = Math.min(a.hi, o.hi) - Math.max(a.lo, o.lo);
+      return w > 0 && h > 0 ? n + (w * h) / ((a.r - a.l) * (a.hi - a.lo)) : n;
+    }, 0)), 0);
+  };
+  return VIEWS.map((az, i) => ({ az, cost: hidden(az) + i * 0.04 })).reduce((a, b) => (b.cost < a.cost ? b : a)).az;
 }
 
 // --- 3. Put together -------------------------------------------------------------
@@ -175,7 +211,7 @@ function build(g, gap, step) {
     const pairs = ends[0].flatMap((A) => ends[1].map((B) => ({ A, B, d: dist(A.p, B.p) }))).sort((a, b) => a.d - b.d).slice(0, 10);
     for (const { A, B } of pairs) {
       if (best && !best.bad) break;
-      const c = route(A, B, r, done, boxes, [l.from.tag, l.to.tag], world);
+      const c = route(A, B, r, done, boxes, [l.from.tag, l.to.tag], world, best?.cost);
       if (c && (!best || c.cost < best.cost)) best = c;
     }
     if (!best) throw new Error(`${l.id}: no route found`);
@@ -215,7 +251,7 @@ function build(g, gap, step) {
   const span = Math.max(...boxes.map(({ box: b }) => Math.max(-b[0], b[3], -b[2] * 1.6, b[5] * 1.6))), top = Math.max(...boxes.map((b) => b.box[4]));
   const raw = {
     id: g.id, name: g.name, drawing: g.drawing || 'IMPORT-100', outputName: g.outputName || 'Output',
-    view: { az: -32, pol: 60, dist: Math.max(40, span * 4.1), t: [0, Math.min(6, top * 0.35), 0] },
+    view: { az: sideView(boxes), pol: 60, dist: Math.max(40, span * 4.1), t: [0, Math.min(6, top * 0.35), 0] },
     eq, pipes, valves, inst: (g.instruments || []).map((i) => [i.letters, i.number, i.x, i.y, i.tx, i.ty]), notes: [],
     services: g.services, needs: g.needs || {}, ...(g.stops ? { stops: g.stops } : {}), product: g.product, why: g.why || {},
   };
