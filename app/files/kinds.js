@@ -74,7 +74,7 @@ export function guessType(m, { lines, ins }) {
   if (type === 'tank' && /separator$/i.test(m.name ?? '') && (s.round || letters === 'S')) { type = 'centrifuge'; note = 'Is this a centrifuge? A separator can also be a vessel.'; }
   if (word && !note && type !== 'generic' && tagSays && !TAGS[letters].endsWith('?') && family(tagSays) !== family(type)) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name says so, but its tag looks like a ${NAMES[tagSays] ?? 'different machine'}.`;
   if (said.open && !note && word === said.type && !end && type !== 'generic') note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name speaks of more than one machine.`;
-  if (type === 'demin' && ins) type = 'filter'; // in Redline water treatment has no way in, it is where the water comes from
+  if (type === 'demin' && ins) { type = 'filter'; note ||= 'Redline has no water treatment with a way in yet. It is treated as a filter.'; } // in Redline water treatment has no way in, it is where the water comes from
   // Some types have no way in or out, because they are the start or the end of the examples.
   if (type === 'transformer' && lines > 1) { type = 'generic'; note = ''; }
   return { type, note };
