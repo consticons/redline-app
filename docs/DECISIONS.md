@@ -157,3 +157,9 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Where a plant is saved is fixed at the click,** see `desk()` in `app/storage/index.js`. Every write that takes several steps has to use it.
 - **On the flat drawing a label is left out rather than put on another machine.** To change: `onSheet()` in `src/tags.js`.
 - **On a phone the second row of the ranking makes room for "Why"** during a failure. To change: `drawWhy()` in `app/plant-view.js`.
+
+## Look of the plant in 3D (23 December 2026)
+
+- **Posts under high pipes are not on the drawing.** They are only there so that no pipe floats, nobody can stop them and they do not count. To change: `supports()` in `app/adapter.js`.
+- **High pipes come down to about 5 metres before they cross the plant,** as in a real one. That also took away the triangle over the distillation column. To change: `RACK` and `BEND` in `app/adapter.js`.
+- **The plant always fills the free part of the screen,** so a small plant looks as large as a big one. To change: `frame()` in `app/plant-view.js`.

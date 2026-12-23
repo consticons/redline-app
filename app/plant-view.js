@@ -45,6 +45,7 @@ export class PlantView {
       onTap: (x, y) => { const t = pick(x, y); if (t) this.toggle(t); },
       onHover: (x, y) => (this.hover = this.plant ? pick(x, y) : null),
     });
+    this.viewer.canvas.addEventListener('pointerleave', () => (this.hover = null));
     this.viewer.canvas.addEventListener('webglcontextlost', () => this.onLost?.());
     this.panelH = 340; new ResizeObserver(() => { this.panelH = this.panel.offsetHeight || this.panelH; }).observe(this.panel);
     this.stage = this.viewer.stage; this.plant = null; this.reset(); this.visit = 0; this.loop = this.loop.bind(this);
@@ -103,6 +104,7 @@ export class PlantView {
   showReasons() {
     const P = this.plant, row = (t) => el('li', { class: this.down.has(t) ? 'failed' : null }, el('b', {}, t), el('span', {}, sim.nameOf(P, t)), el('em', {}, reasons(P, this.solution, this.down, t)));
     this.reasons.replaceChildren(el('div', { class: 'reasons-h' }, el('h2', {}, 'What stands still'), el('button', { onclick: () => this.reasons.close() }, 'Close')), el('ol', {}, [...this.down, ...this.halted()].map(row)));
+    this.reasons.onclick = (e) => { const b = this.reasons.getBoundingClientRect(); if (e.target === this.reasons && (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right)) this.reasons.close(); }; // beside the list
     this.reasons.showModal();
   }
 
@@ -316,7 +318,7 @@ export class PlantView {
     const P = this.plant, old = new Map([...this.marks.children].map((n) => [n.dataset.t, n]));
     for (const t of list) {
       const e = P.by[t] || P.valves.find((v) => v.tag === t); if (!e?.p2) continue;
-      const [w, h] = TYPES[e.type]?.size2(e.o) ?? [42, 42], n = old.get(t) ?? svg('polygon', { 'data-t': t }), m = this.down.has(t) ? 12 : 4; old.delete(t);
+      const [w, h] = TYPES[e.type]?.size2(e.o) ?? [42, 42], n = old.get(t) ?? svg('polygon', { 'data-t': t }), m = this.down.has(t) ? 8 : 4 /* the printed tag of a pump starts right below */; old.delete(t);
       n.setAttribute('class', this.down.has(t) ? 'failed' : 'stopped'); // four corners, because the drawing can be turned
       n.setAttribute('points', [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const [x, z] = toGround([e.p2[0] + i * (w / 2 + m), e.p2[1] + j * (h / 2 + m)]), q = this.stage.project([x, 0.09, z]); return `${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join(' '));
       if (!n.parentNode) this.marks.append(n);
@@ -344,7 +346,7 @@ export class PlantView {
     const at = []; for (const e of st.b.els) if (e?.kind === 'pipe') at.push(...e.q.p3); else if (e && !e.hidden && e.kind === 'eq') { const { min: a, max: z } = e.box; for (let i = 0; i < 8; i++) at.push([i & 1 ? z.x : a.x, i & 2 ? z.y : a.y, i & 4 ? z.z : a.z]); }
     const A = (az * Math.PI) / 180, P = (pol * Math.PI) / 180, sa = Math.sin(A), ca = Math.cos(A), sp = Math.sin(P), cp = Math.cos(P), lens = st.h / 2 / Math.tan((12 * Math.PI) / 180);
     const right = [ca, 0, -sa], up = [-cp * sa, sp, -cp * ca], back = [sp * sa, cp, sp * ca], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], P3 = at.map((p) => [dot(p, right), dot(p, up), dot(p, back)]);
-    const [l, r, t, b] = box, eye = [0, 0, 60]; // seen from there: right, up and away
+    const [l, , t] = box, r = Math.max(box[1], l + 60), b = Math.max(box[3], t + 60), eye = [0, 0, 60]; // seen from there: right, up and away
     for (let n = 0; n < 12; n++) {
       const see = P3.map(([x, y, z]) => { const k = lens / Math.max(4, eye[2] - z); return [(x - eye[0]) * k, (y - eye[1]) * k]; }), ext = (i) => [Math.min(...see.map((q) => q[i])), Math.max(...see.map((q) => q[i]))], [x0, x1] = ext(0), [y0, y1] = ext(1), grow = Math.max((x1 - x0) / (r - l), (y1 - y0) / (b - t));
       const k = lens / eye[2]; eye[0] += (x0 + x1) / 2 / k; eye[1] += (y0 + y1) / 2 / k; eye[2] = Math.max(18, eye[2] * grow);
@@ -361,7 +363,7 @@ export class PlantView {
     if (this.age < 0.1 || calm) { this.midY = goal; } else this.midY += (goal - this.midY) * (1 - Math.exp(-dt * 6));
     const room = Math.max(0.3, (st.w - 400) / st.w); // what the panel on the right leaves free
     // The plant fills what the texts, the panel and the tools leave free. Labels need some room above it.
-    const f = this.frame(w.az, w.pol, v.full ? [40, st.w - 40, 96, st.h - 110] : wide ? [44, st.w - 404, 124, st.h - 178] : under ? [14, st.w - (flat ? LOW_PANEL : 0) - 14, top + 14, low - 14] : [14, st.w - 14, 110, st.h - 110]);
+    const f = this.frame(w.az, w.pol, v.full ? [40, st.w - 40, 96, st.h - 110] : wide ? [44, st.w - 404, 124, st.h - 178] : [14, st.w - (flat ? LOW_PANEL : 0) - 14, top + 14, low - 14]);
     if (this.age < 0.1 || calm || !this.seat) this.seat = { ...f, t: [...f.t] }; else { const k = 1 - Math.exp(-dt * 6), s = this.seat; for (const n of ['dist', 'sx', 'sy']) s[n] += (f[n] - s[n]) * k; s.t = s.t.map((x, i) => x + (f.t[i] - x) * k); } // a standby or a longer text changes the frame, the camera follows gently
     const paper = compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6, wider = Math.max(1, (paper / (st.w / st.h)) ** 0.92); // the drawing keeps its own distance
     let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: this.seat.dist, t: [...this.seat.t], sx: this.seat.sx, sy: this.seat.sy, fit: 0 };

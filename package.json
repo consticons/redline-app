@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "bake": "node scripts/bake.mjs",
-    "app:test": "node app/test.mjs && node app/test-standby.mjs && node app/test-fixes.mjs && node app/test-dependencies.mjs && node app/test-several.mjs && node app/test-edit.mjs && node app/test-files.mjs && node app/test-reading.mjs && node app/test-ai-check.mjs && node --test app/test-storage.mjs",
+    "app:test": "node app/test.mjs && node app/test-looks.mjs && node app/test-standby.mjs && node app/test-fixes.mjs && node app/test-dependencies.mjs && node app/test-several.mjs && node app/test-edit.mjs && node app/test-files.mjs && node app/test-reading.mjs && node app/test-ai-check.mjs && node --test app/test-storage.mjs",
     "app:score": "node app/score.mjs",
     "ai:check": "node scripts/ai-check.mjs",
     "test": "npm run check && npm run app:test && npm run test:e2e",
