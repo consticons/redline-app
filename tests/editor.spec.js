@@ -59,7 +59,7 @@ test('names, undo, a reload and starting over', async ({ page }) => {
   await row(page, 'P-9').click(); await field(page, 'name').fill('<b>Main</b> pump'); await field(page, 'name').press('Tab');
   await expect(field(page, 'type')).toBeFocused(); await page.locator('.ed-back').click();
   await expect(row(page, 'P-9')).toContainText('<b>Main</b> pump'); // text, never HTML
-  await page.locator('.ed-bar').getByRole('button').nth(2).click(); await expect(row(page, 'P-9')).toContainText('Feed pump');
+  await page.locator('.ed-bar').getByRole('button').nth(2).click(); await expect(field(page, 'name')).toHaveValue('Feed pump'); // undo shows what it changed
   await page.locator('.ed-bar').getByRole('button').nth(3).click(); await expect(row(page, 'P-9')).toContainText('Main');
   await page.getByRole('button', { name: 'Start over' }).click(); await expect(row(page, 'P-701')).toBeVisible();
   await built(page); await expect(page).toHaveURL(/plant\/skid$/); // nothing is corrected any more
