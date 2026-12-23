@@ -147,6 +147,8 @@ function seat(g, l) { // valves stay on their line
 
 // --- 3. Names ---------------------------------------------------------------------
 const names = (g) => new Set([...g.equipment.map((e) => e.tag), ...g.lines.map((l) => l.id), ...g.valves.map((v) => v.tag).filter(Boolean)]);
+// Doubts about parts that a change has removed, such as the valves of a deleted line, go with them.
+export function doubtsLeft(before, g, uncertain) { const was = names(before), now = names(g); return uncertain.filter((u) => !was.has(u.where) || now.has(u.where)); }
 function freeName(g, prefix) { // continues the numbers of the drawing: P-701, P-702 …
   const used = names(g), count = {};
   for (const e of g.equipment) { const n = Math.floor((/\d{3,}/.exec(e.tag)?.[0] ?? 100) / 100) * 100; count[n] = (count[n] || 0) + 1; }
@@ -336,6 +338,7 @@ export function check(g, uncertain = []) {
   for (const p of out) {
     if (/tag appears twice/.test(p.text) && !p.at) { const all = g.equipment.flatMap((e, i) => (e.tag === p.where ? [i] : [])), n = (seen[p.where] = (seen[p.where] || 0) + 1); p.at = { kind: 'machine', i: all[n] ?? all[0] }; }
     p.at ??= p.where === 'Output' ? { kind: 'goal' } : find(p.where);
+    if (/^The (start|end) is open\.$/.test(p.text)) p.text += ' Redline assumes that it goes on outside this drawing.'; // so nothing stops because of it
     if (p.where === 'Output') p.text = 'Nothing arrives there yet. Connect a line to the machine that gets the product.';
   }
   const rank = { error: 0, unsure: 1, warn: 2 }, key = (p) => `${p.level} ${p.where} ${p.text}`;
