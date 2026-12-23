@@ -13,7 +13,7 @@ import { SHEET, toGround } from '../src/plants/index.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 const low = (s) => s[0].toLowerCase() + s.slice(1);
-const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9;
+const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5;
 
 export class PlantView {
   constructor() {
@@ -100,6 +100,7 @@ export class PlantView {
     if (had) this.actions.querySelector('button, .wait')?.focus();
   }
   groups(tag) { return Object.values(this.plant.services).flatMap((s) => s.groups || []).filter((g) => tag in g.m || (this.fixed && tag in (g.fix || {}))); }
+  aside(tag) { return Object.values(this.plant.services).some((s) => s.side && s.groups.some((g) => tag in g.m)); }
   // Is the standby machine that this plant already contains the right one?
   covered(tag) { const g = this.groups(tag); return !this.plant.by[tag]?.fix && g.length > 0 && g.every((q) => q.fix); }
   // The graph the next proposal starts from: an accepted standby stays, one that was not taken goes.
@@ -120,11 +121,20 @@ export class PlantView {
     const P = this.plant, tag = this.down;
     this.solution = this.lost = sim.solve(P, new Set([tag]), this.fixed); this.failure = sim.cascade(P, tag, this.solution, undefined, this.fixed);
     Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
+    this.first = this.firstLabels();
     const left = this.solution.out, name = sim.nameOf(P, tag), spare = P.eq.find((e) => e.fix);
-    const text = left > 0.995 ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : 'Nothing else changes, because the plant has a way around it.'}`
+    const text = left > 0.995 ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
       : left < 0.05 ? `${name} stopped. ${P.why[tag] || 'There is no way around it, so the output drops to zero.'}`
         : `${name} stopped. ${pct(left)} of the output remains.`;
     this.answer.textContent = text + (left > 0.995 || this.covered(tag) || this.proposal(tag) ? '' : P.by[tag] ? ' Redline has no automatic fix for it yet.' : ' Redline has no automatic fix for valves yet.');
+  }
+
+  // A phone only has room for a few labels: the failed machine, one machine for
+  // every reason, then the ones that stop first.
+  firstLabels() {
+    const seen = new Set(), list = Object.entries(this.failure.eq).filter(([t]) => !this.plant.by[t]?.hidden && (this.fixed || !this.plant.by[t]?.fix)).sort((a, b) => a[1] - b[1]).map(([t]) => t);
+    const fresh = list.filter((t) => { const why = reasons(this.plant, this.lost, this.down, t); return !seen.has(why) && seen.add(why); });
+    return new Set([this.down, ...fresh, ...list].filter((t, i, all) => all.indexOf(t) === i).slice(0, PHONE_LABELS));
   }
 
   // Shows or hides the standby machine that is already part of this plant.
@@ -175,7 +185,7 @@ export class PlantView {
     this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < 0.985);
 
     const tags = [], shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
-    if (c) for (const t in c.eq) if (shown(t)) tags.push({ tag: t, text: reasons(P, this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
+    if (c) for (const t in c.eq) if (shown(t) && (!COMPACT.matches || this.first.has(t))) tags.push({ tag: t, text: reasons(P, this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
     if (back && this.direction > 0) { const e = P.eq.find((x) => x.fix); tags.push({ tag: e.tag, text: 'Standby takes over', cls: 'ok', a: 1 }); }
     if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', a: 1 });
     for (let i = 1; i < X.length; i++) X[i].hi += ((st.b.els[i].tag === this.hover ? 1 : 0) - X[i].hi) * 0.2;

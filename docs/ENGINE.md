@@ -72,9 +72,12 @@ Bei großen Blättern mit überlappenden Ausschnitten arbeiten und über die Tag
 - `stops`: Die Maschine fällt erst aus, wenn der Service ganz weg ist.
 - `product`: der Service, der die Ausgabe der Anlage ist.
 - `bypass: true` an einer Gruppe: Ihr Ausfall schadet nicht.
-- `follows` an einem Service: Er hat keine eigenen Maschinen und verhält sich wie ein anderer. `upstream`: Er liefert nie mehr als ein anderer.
+- `follows` an einem Service: Er hat keine eigenen Maschinen und verhält sich wie ein anderer. `upstream`: Er liefert nie mehr als ein anderer, oder als mehrere andere.
+- `into` an einem Service: Er steht still, wenn alle genannten Services stillstehen, denn dann nimmt niemand mehr etwas ab.
 
 Beispiel: `fixtures/cooling/graph.json`. Dort fällt P-201 aus, das Kühlwasser steht, beide Kühler schalten ab, damit fehlt den Servern die Kälte.
+
+**Gebaut in `app/dependencies.js`:** `derive(graph)` liefert `{ graph, questions }`. Jede Leitung bekommt dabei ihren Service neu. Der ursprüngliche Vorschlag dafür:
 
 **Vorschlag für die Ableitung**
 1. Leitungen, die über Abzweige, Pumpen, Filter und Ventile zusammenhängen, bilden einen Service. An Wärmetauschern, Kühlern, Kolonnen und Reaktoren endet er, weil dort das Medium wechselt.

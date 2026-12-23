@@ -4,6 +4,7 @@ import { el } from '../ui.js';
 import { example } from '../examples.js';
 import { buildPlant, GraphError } from '../build.js';
 import { read } from '../read.js';
+import { derive } from '../dependencies.js';
 import { withStandby } from '../standby.js';
 import { Reading } from '../reading.js';
 import { PlantView } from '../plant-view.js';
@@ -22,7 +23,7 @@ export function plant({ id }, app) {
   (async () => {
     try {
       try { view ??= new PlantView(); } catch (e) { console.warn(e); return fail('This browser cannot show 3D', 'Redline needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.'); }
-      const found = await read(ex), graph = withStandby(found.graph); // the drawing is marked while the plant is built
+      const found = await read(ex), graph = withStandby(derive(found.graph).graph); // the drawing is marked while the plant is built
       const built = buildPlant(graph, { signal, onProgress: (p) => reading.progress(p) }).then((r) => { reading.progress(1); return r.plant; });
       const [plant] = await Promise.all([built, reading.play(graph, signal), document.fonts.load('16px B612').catch(() => {})]); // the 3D view writes tags with it
       if (signal.aborted) return;

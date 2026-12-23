@@ -8,4 +8,12 @@ export function playFailure(stage, c, T, { keep = null, r = null, H = 0 } = {}) 
     if (e.kind === 'pipe') { const p = c?.pipes[e.tag]; x.inv = 0; if (heal && p) { const q = r.pipes[e.tag]; x.inv = 1; x.s0 = q.s; x.reach = Math.max(0, H - q.t) * SPEED; x.flow = 1; } else if (p && T > p.t) { x.s0 = p.s; x.reach = (T - p.t) * SPEED; x.flow = 0; } else { x.reach = 0; x.flow = 1; } }
     else { const t = c?.eq[e.tag]; let f = t === undefined || !c ? 0 : clamp((T - t) * 4); if (heal && r.eq[e.tag] !== undefined) f *= 1 - clamp((H - r.eq[e.tag]) * 4); if (keep === e.tag) f = 1; x.fail = f; x.run += ((f > 0.5 ? 0 : 1) - x.run) * 0.12; } }
 }
-export const reasons = (pl, sol, tag, t) => { if (t === tag) return 'Failed'; const need = [...(pl.needs[t] || []), ...(pl.stops?.[t] || [])].find((s) => sol.svc[s] < 0.05); return need ? `No ${pl.services[need].name.toLowerCase()}` : 'Stopped'; };
+// Why a machine stopped, in a few words: the first of its services that went down.
+export const reasons = (pl, sol, tag, t) => {
+  if (t === tag) return 'Failed';
+  const S = pl.services, mine = (k) => S[k].groups.some((g) => t in g.m), when = (k) => sol.died?.[k]?.order ?? 0;
+  const dead = [...(pl.needs[t] || []), ...(pl.stops?.[t] || [])].filter((k) => sol.svc[k] < 0.05).sort((a, b) => mine(a) - mine(b) || when(a) - when(b)), k = dead[0];
+  if (!k) return 'Stopped';
+  const outlet = [S[k].upstream || []].flat().some(mine); // the way out of this machine
+  return outlet || sol.died?.[k]?.blocked && mine(k) ? 'Nothing takes its flow' : `No ${/^[A-Z][a-z]/.test(S[k].name) ? S[k].name[0].toLowerCase() + S[k].name.slice(1) : S[k].name}`;
+};

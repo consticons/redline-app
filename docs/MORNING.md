@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: Nacht auf den 23. Dezember 2026, nach Aufgabe 2. Diese Datei wird in der Nacht weiter ergänzt.
+Stand: Nacht auf den 23. Dezember 2026, nach Aufgabe 3. Diese Datei wird in der Nacht weiter ergänzt.
 
 ## Was geht
 
@@ -13,6 +13,8 @@ Die ganze Geschichte läuft mit allen fünf Beispielen:
 
 Das geht auch für andere Maschinen und nacheinander für mehrere.
 
+Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für Tanks. Jede Maschine, die stehen bleibt, sagt warum. Die Ergebnisse stimmen mit den vorbereiteten Werten überein, nur Tanks und Behälter zählen jetzt mit.
+
 ## So probierst du es aus
 
 `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen. Am schnellsten geht „Heating skid“.
@@ -20,8 +22,7 @@ Das geht auch für andere Maschinen und nacheinander für mehrere.
 ## Was noch nicht geht
 
 - Eigene Zeichnungen hochladen, Ergebnisse korrigieren, anmelden und speichern.
-- Für Ventile und für die Destillationskolonne gibt es keine automatische Lösung. Die App sagt das.
-- Fällt ein Tank aus, ändert sich nichts, weil die Beispieldaten dazu nichts sagen. Die App sagt auch das.
+- Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 
 ## Nicht geprüft
 
@@ -37,5 +38,6 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 
 ## Was du entscheiden solltest
 
+- Fällt ein Tank aus, steht die Anlage sofort. In echt reicht ein voller Tank noch eine Weile, und nicht jeder Tank ist unverzichtbar. Ist dir das so recht?
 - Eine Reservemaschine hilft im Modell der ganzen Gruppe. Mit einem dritten Kühler verkraftet die Anlage deshalb auch den Ausfall eines Kühlturms. Das ist großzügig gerechnet. Soll die Reserve nur zählen, wenn ihre Partnermaschine steht?
 - Ist das Einlesen mit fünf Sekunden richtig, oder soll es kürzer sein? Man kann es überspringen.

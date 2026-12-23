@@ -8,6 +8,8 @@ test.afterEach(() => expect(problems).toEqual([]));
 
 const out = (page) => page.locator('.meter b');
 const ready = async (page) => { await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
+// the line under a label points at its machine
+const pointedAt = (tag) => tag.evaluate((t) => { const b = t.getBoundingClientRect(), v = (k) => parseFloat(t.style.getPropertyValue(k)); return { x: b.x + v('--l'), y: b.bottom + v('--s') + 12 }; });
 
 for (const [name, weak, spare] of PLANTS) test(`${name}: from the drawing to the fix`, async ({ page }) => {
   await page.goto('/#/drawings');
@@ -40,6 +42,19 @@ test('a second machine gets a standby too, and the first one stays', async ({ pa
   await expect(list).not.toContainText('P-701'); // still has its backup
   await list.getByRole('button', { name: /TV-701/ }).click();
   await expect(page.locator('#answer')).toContainText('no automatic fix for valves yet');
+});
+
+test('a failed tank stops the plant, and the other machines say why', async ({ page }) => {
+  await page.goto('/#/plant/skid'); await ready(page);
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click();
+  await expect(page.locator('.tag.bad', { hasText: 'E-701' })).toContainText('No process water');
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
+  await expect(page.locator('.fold input')).toHaveValue('0');
+  await page.waitForTimeout(1500); // the camera comes to rest
+  const at = await pointedAt(page.locator('.tag.bad', { hasText: 'T-701' }));
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#answer')).toContainText('Water tank stopped.');
+  await expect(out(page)).toHaveText('0%');
 });
 
 test('stopping the standby itself is explained correctly', async ({ page }) => {
