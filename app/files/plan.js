@@ -50,7 +50,7 @@ const median = (l) => l.slice().sort((a, b) => a - b)[Math.floor(l.length / 2)];
 // --- 2. Texts -----------------------------------------------------------------------
 const AREA = '(?:\\d{1,3}[-.])?', TAG = /^(?:\d{1,3}[-.])?[A-Z]{1,5}[-–_ ]?\d{1,5}(?:[-–/. ]?(?:[A-H]|\d{1,2}))?$/, INSTRUMENT = /^(?:PD|TD|FF|[AFLPQTSZHW])[ICRTASVEGHLY]{1,3}$/;
 const ONE = `${AREA}[A-Z]{1,5}[-–_]?\\d{1,5}(?:[-/]?[A-H])?`, NAMED = [new RegExp(`^(${ONE})(?:\\s*[-–:,]\\s*|\\s+)(\\p{L}.*)$`, 'u'), new RegExp(`^(\\p{L}.*?)(?:\\s*[-–:,(]\\s*|\\s+)(${ONE})\\)?$`, 'u')];
-const FORMULA = /^(?:N?H[2-4]|[NOF]2|H2O|H2S|CO2|[NS]O[23]|CH4|C\dH\d+|CL2|HNO3|H\dSO4|H\dPO4)$/i; // "NH3 receiver" has no tag
+const FORMULA = /^(?:N?H[2-4]|[NO]2|H2O|H2S|CO2|[NS]O[23]|CH4|C\dH\d+|CL2|HNO3|H\dSO4|H\dPO4)$/i; // "NH3 receiver" has no tag
 const SIZE = /\bDN\s*(\d{1,4})\b/i, INCH = /(?:^|[\s\-(])(\d{1,2}(?:[ -]\d\/\d)?|\d\/\d)\s*(?:"|″|''|in(?:ch)?\b)/i;
 const letters = (s) => (s.match(/\p{L}/gu) || []).length;
 const norm = (s) => s.replace(/[–_]/g, '-').replace(/^((?:\d{1,3}[-.])?[A-Z]{1,5}) (\d)/, '$1-$2').replace(/ ([A-H])$/, '$1');
@@ -273,7 +273,8 @@ export function readPlan(input) {
   const chunky = small.rest.filter((f) => f.size >= 2 * T || (f.size >= 1.5 * T && f.round)), bits = small.rest.filter((f) => !chunky.includes(f) && !valves.some((v) => holds(grow(v.b, 1), f.b))), motors = [];
   // What sits on a valve is its drive.
   for (const v of valves) {
-    const r = longest(v.b), flat = v.b[2] - v.b[0] > v.b[3] - v.b[1] ? 0 : 1, beside = (b) => Math.abs(centre(b)[flat] - v.p[flat]) <= Math.abs(centre(b)[1 - flat] - v.p[1 - flat]), sits = (b) => beside(b) && gapOf(b, v.b) < 1.2 * T && dist(centre(b), v.p) < 2.6 * r && dist(centre(b), v.p) > 0.35 * r && longest(b) < 2.2 * r, motor = (b) => words.find((t) => /^M$/.test(t.s) && has(b, [t.x, t.y]));
+    const r = longest(v.b), flat = v.b[2] - v.b[0] > v.b[3] - v.b[1] ? 0 : 1, beside = (b) => Math.abs(centre(b)[flat] - v.p[flat]) <= Math.abs(centre(b)[1 - flat] - v.p[1 - flat]), stem = (b) => open.some((q) => [[q.pts[0], q.pts.at(-1)], [q.pts.at(-1), q.pts[0]]].some(([p, e]) => has(grow(v.b, 1.5), p) && has(grow(b, 1.5), e) && Math.abs(p[flat] - e[flat]) < 0.3 * r)), held = (b) => stem(b) && gapOf(b, v.b) < 2.5 * r && dist(centre(b), v.p) < 4 * r, // on a stem, however long
+      sits = (b) => beside(b) && (held(b) || (gapOf(b, v.b) < 1.2 * T && dist(centre(b), v.p) < 2.6 * r)) && dist(centre(b), v.p) > 0.35 * r && longest(b) < 2.2 * r, motor = (b) => words.find((t) => /^M$/.test(t.s) && has(b, [t.x, t.y]));
     const head = [...small.rest].filter((f) => (sits(f.b) || (motor(f.b) && gapOf(f.b, v.b) < 2.5 * T)) && !words.some((t) => t.kind === 'tag' && has(f.b, [t.x, t.y]))), dome = open.filter((q) => q.curved && sits(boxOf(q.pts)));
     for (const f of head) { const t = motor(f.b); if (t) t.used = true; }
     if (head.length || dome.length) v.control = true;
@@ -449,6 +450,7 @@ export function readPlan(input) {
       if (made && !valveTags.has(made)) tag = made; else { do auto++; while (valveTags.has(`CV-${auto}`)); tag = `CV-${auto}`; doubt(tag, 'This control valve has no tag. This one is made up.'); }
     }
     if (tag) valveTags.add(tag);
+    if (tag && !v.control && /^(?:\d{1,3}[-.])?[FLTPQX]C?V-?\d/.test(tag)) doubt(tag, 'Its tag says control valve, but no drive was found on it. Is it a hand valve?');
     return { line: ids[i], x: p[0], y: p[1], kind: v.control ? 'control' : 'hand', ...(tag ? { tag, name: (v.words ? v.name : null) || v.name || (v.control ? 'Control valve' : 'Valve') } : {}) };
   });
   for (const v of valves) if (!seated.some((s) => s.v === v) && !psv.includes(v) && v.tag) doubt('Plant', `${v.tag} does not sit on a line and was left out.`);

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800" viewBox="0 0 1400 800">
+<path d="M100.0 152.6 C100.0 135.0 180.0 135.0 180.0 152.6 L180.0 247.4 C180.0 265.0 100.0 265.0 100.0 247.4 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="140" y="195" font-family="Arial" font-size="12" text-anchor="middle">T-1</text>
+<text x="140" y="210" font-family="Arial" font-size="9" text-anchor="middle">Oil tank</text>
+<path d="M100.0 512.6 C100.0 495.0 180.0 495.0 180.0 512.6 L180.0 607.4 C180.0 625.0 100.0 625.0 100.0 607.4 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="140" y="555" font-family="Arial" font-size="12" text-anchor="middle">T-2</text>
+<text x="140" y="570" font-family="Arial" font-size="9" text-anchor="middle">Methanol tank</text>
+<polyline points="140.0,60.0 140.0,135.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="140.0,135.0 136.8,126.0 143.2,126.0" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="140" y="50" font-family="Arial" font-size="10" text-anchor="middle">Rapeseed oil</text>
+<text x="165" y="95" font-family="Arial" font-size="8" text-anchor="middle">DN 80</text>
+<polyline points="140.0,420.0 140.0,495.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="140.0,495.0 136.8,486.0 143.2,486.0" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="140" y="410" font-family="Arial" font-size="10" text-anchor="middle">Methanol</text>
+<text x="165" y="455" font-family="Arial" font-size="8" text-anchor="middle">DN 50</text>
+<circle cx="340" cy="330" r="16" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="340.0,346.0 356.0,330.0 340.0,314.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="340" y="300" font-family="Arial" font-size="12" text-anchor="middle">P-3</text>
+<text x="340" y="362" font-family="Arial" font-size="9" text-anchor="middle">Oil pump</text>
+<circle cx="340" cy="690" r="16" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="340.0,706.0 356.0,690.0 340.0,674.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="340" y="660" font-family="Arial" font-size="12" text-anchor="middle">P-4</text>
+<text x="340" y="722" font-family="Arial" font-size="9" text-anchor="middle">Methanol pump</text>
+<polyline points="140.0,265.0 140.0,330.0 324.0,330.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="324.0,330.0 315.0,333.1 315.0,326.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="210" y="323" font-family="Arial" font-size="8" text-anchor="middle">DN 80</text>
+<polygon points="257.0,325.2 257.0,334.8 273.0,325.2 273.0,334.8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="140.0,625.0 140.0,690.0 324.0,690.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="324.0,690.0 315.0,693.1 315.0,686.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="210" y="683" font-family="Arial" font-size="8" text-anchor="middle">DN 50</text>
+<polygon points="257.0,685.2 257.0,694.8 273.0,685.2 273.0,694.8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<path d="M545.0 399.2 C545.0 375.0 655.0 375.0 655.0 399.2 L655.0 520.8 C655.0 545.0 545.0 545.0 545.0 520.8 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="680" y="440" font-family="Arial" font-size="12" text-anchor="start">R-5</text>
+<text x="680" y="455" font-family="Arial" font-size="9" text-anchor="start">Transesterification reactor</text>
+<polyline points="600.0,345.0 600.0,480.0" fill="none" stroke="#000" stroke-width="1"/>
+<polygon points="575.0,470.0 625.0,490.0 625.0,470.0 575.0,490.0" fill="#fff" stroke="#000" stroke-width="1"/>
+<circle cx="600" cy="333" r="12" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="600" y="337" font-family="Arial" font-size="10" text-anchor="middle">M</text>
+<polyline points="356.0,330.0 500.0,330.0 500.0,420.0 545.0,420.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="545.0,420.0 536.0,423.1 536.0,416.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="400" y="323" font-family="Arial" font-size="8" text-anchor="middle">DN 65</text>
+<polygon points="442.0,325.2 442.0,334.8 458.0,325.2 458.0,334.8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="450.0,330.0 450.0,314.0" fill="none" stroke="#000" stroke-width="1"/>
+<path d="M443.0 314.0 C443.0 305.0 457.0 305.0 457.0 314.0 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="450" y="350" font-family="Arial" font-size="9" text-anchor="middle">FV-3</text>
+<polyline points="356.0,690.0 480.0,690.0 480.0,480.0 545.0,480.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="545.0,480.0 536.0,483.1 536.0,476.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="420" y="683" font-family="Arial" font-size="8" text-anchor="middle">DN 25</text>
+<circle cx="740" cy="640" r="16" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="740.0,656.0 756.0,640.0 740.0,624.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="740" y="610" font-family="Arial" font-size="12" text-anchor="middle">P-6</text>
+<text x="740" y="672" font-family="Arial" font-size="9" text-anchor="middle">Transfer pump</text>
+<polyline points="600.0,545.0 600.0,640.0 724.0,640.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="724.0,640.0 715.0,643.1 715.0,636.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="660" y="633" font-family="Arial" font-size="8" text-anchor="middle">DN 80</text>
+<circle cx="920" cy="400" r="30" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polygon points="900.0,385.0 940.0,385.0 930.0,418.0 910.0,418.0" fill="none" stroke="#000" stroke-width="1"/>
+<text x="960" y="375" font-family="Arial" font-size="12" text-anchor="start">S-7</text>
+<text x="960" y="440" font-family="Arial" font-size="9" text-anchor="start">Centrifuge</text>
+<polyline points="756.0,640.0 820.0,640.0 820.0,400.0 890.0,400.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="890.0,400.0 881.0,403.1 881.0,396.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="845" y="520" font-family="Arial" font-size="8" text-anchor="middle">DN 65</text>
+<path d="M1080.0 192.6 C1080.0 175.0 1160.0 175.0 1160.0 192.6 L1160.0 287.4 C1160.0 305.0 1080.0 305.0 1080.0 287.4 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1120" y="235" font-family="Arial" font-size="12" text-anchor="middle">T-9</text>
+<text x="1120" y="250" font-family="Arial" font-size="9" text-anchor="middle">Raw biodiesel</text>
+<path d="M1020.0 562.6 C1020.0 545.0 1100.0 545.0 1100.0 562.6 L1100.0 637.4 C1100.0 655.0 1020.0 655.0 1020.0 637.4 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1060" y="595" font-family="Arial" font-size="12" text-anchor="middle">T-8</text>
+<text x="1060" y="610" font-family="Arial" font-size="9" text-anchor="middle">Crude glycerine</text>
+<polyline points="920.0,370.0 920.0,210.0 1080.0,210.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1080.0,210.0 1071.0,213.2 1071.0,206.8" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="1000" y="203" font-family="Arial" font-size="8" text-anchor="middle">DN 65</text>
+<polyline points="920.0,430.0 920.0,500.0 1060.0,500.0 1060.0,545.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1060.0,545.0 1056.8,536.0 1063.2,536.0" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="980" y="493" font-family="Arial" font-size="8" text-anchor="middle">DN 40</text>
+<polyline points="1060.0,655.0 1060.0,720.0 1220.0,720.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1220.0,720.0 1211.0,723.1 1211.0,716.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="1130" y="713" font-family="Arial" font-size="8" text-anchor="middle">DN 50</text>
+<text x="1260" y="724" font-family="Arial" font-size="10" text-anchor="middle">Glycerine</text>
+<circle cx="1240" cy="380" r="16" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="1240.0,396.0 1256.0,380.0 1240.0,364.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="1240" y="350" font-family="Arial" font-size="12" text-anchor="middle">P-10</text>
+<text x="1240" y="412" font-family="Arial" font-size="9" text-anchor="middle">Product pump</text>
+<polyline points="1120.0,305.0 1120.0,380.0 1224.0,380.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1224.0,380.0 1215.0,383.1 1215.0,376.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="1170" y="373" font-family="Arial" font-size="8" text-anchor="middle">DN 80</text>
+<polyline points="1256.0,380.0 1330.0,380.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1330.0,380.0 1321.0,383.1 1321.0,376.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="1295" y="373" font-family="Arial" font-size="8" text-anchor="middle">DN 65</text>
+<text x="1345" y="400" font-family="Arial" font-size="10" text-anchor="middle">To washing</text>
+<polyline points="720.0,500.0 655.0,500.0" fill="none" stroke="#000" stroke-width="0.7" stroke-dasharray="4 3"/>
+<circle cx="720" cy="500" r="14" fill="#fff" stroke="#000" stroke-width="1"/>
+<text x="720" y="499" font-family="Arial" font-size="8" text-anchor="middle">TIC</text>
+<text x="720" y="509" font-family="Arial" font-size="8" text-anchor="middle">5</text>
+<polyline points="1220.0,220.0 1160.0,220.0" fill="none" stroke="#000" stroke-width="0.7" stroke-dasharray="4 3"/>
+<circle cx="1220" cy="220" r="14" fill="#fff" stroke="#000" stroke-width="1"/>
+<text x="1220" y="219" font-family="Arial" font-size="8" text-anchor="middle">LI</text>
+<text x="1220" y="229" font-family="Arial" font-size="8" text-anchor="middle">9</text>
+<text x="1240" y="785" font-family="Arial" font-size="14" text-anchor="middle">Biodiesel plant, transesterification</text>
+</svg>

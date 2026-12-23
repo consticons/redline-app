@@ -187,5 +187,23 @@
   "uncertain": ["E-403","E-406","Plant"],
   "stops": ["P-404","V-407","C-401"],
   "spare": []
+ },
+ "biodiesel.svg": {
+  "name": "My plant",
+  "machines": ["P-10 pump","P-3 pump","P-4 pump","P-6 pump","R-5 reactor","S-7 centrifuge","T-1 tank","T-2 tank","T-8 tank","T-9 tank"],
+  "lines": ["Methanol > T-2.top 50","P-10.out > To washing 65","P-3.out > R-5.feed 65","P-4.out > R-5.air 25","P-6.out > S-7.in 65","R-5.drain > P-6.in 80","Rapeseed oil > T-1.top 80","S-7.out > T-8.top 40","S-7.out > T-9.top 65","T-1.front > P-3.in 80","T-2.front > P-4.in 50","T-8.front > Glycerine 50","T-9.front > P-10.in 80"],
+  "valves": ["FV-3 control","hand hand","hand hand"],
+  "uncertain": [],
+  "stops": ["R-5","FV-3","P-3"],
+  "spare": []
+ },
+ "diesel.svg": {
+  "name": "EMERGENCY DIESEL FUEL SUPPLY",
+  "machines": ["F-102 filter","G-104A generic","G-104B generic","P-101A pump","P-101B pump","T-100 hdrum","T-103 tank"],
+  "lines": ["@L-2 > P-101B.in 80","@L-8 > G-104B.left 25","F-102.out > T-103.left 40","P-101A.out > F-102.in 40","P-101B.out > @L-4 80","ROAD TANKER > T-100.top 80","T-100.bot > P-101A.in 50","T-103.front > G-104A.left 25","T-103.top > T-100.top 50"],
+  "valves": ["XV-103 control","hand hand","hand hand"],
+  "uncertain": ["L-3","L-5","L-5"],
+  "stops": ["T-100","XV-103","F-102"],
+  "spare": ["P-101A","P-101B"]
  }
 }

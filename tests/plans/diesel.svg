@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="297" viewBox="0 0 420 297"><g transform="scale(0.3)">
+<path d="M127.5 505.0 L312.5 505.0 C340.0 505.0 340.0 615.0 312.5 615.0 L127.5 615.0 C100.0 615.0 100.0 505.0 127.5 505.0 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="220" y="556" font-family="Arial" font-size="13" text-anchor="middle">T-100</text>
+<text x="220" y="574" font-family="Arial" font-size="9" text-anchor="middle">BULK FUEL TANK</text>
+<polyline points="60.0,440.0 160.0,440.0 160.0,505.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="160.0,505.0 156.8,496.0 163.2,496.0" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="62" y="430" font-family="Arial" font-size="10" text-anchor="start">ROAD TANKER</text>
+<text x="185" y="480" font-family="Arial" font-size="9" text-anchor="middle">DN80</text>
+<circle cx="520" cy="560" r="18" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="520.0,578.0 538.0,560.0 520.0,542.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="520" y="530" font-family="Arial" font-size="12" text-anchor="middle">P-101A</text>
+<circle cx="520" cy="700" r="18" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="520.0,718.0 538.0,700.0 520.0,682.0" fill="none" stroke="#000" stroke-width="1.2"/>
+<text x="520" y="670" font-family="Arial" font-size="12" text-anchor="middle">P-101B</text>
+<text x="520" y="738" font-family="Arial" font-size="9" text-anchor="middle">TRANSFER PUMPS</text>
+<polyline points="340.0,560.0 502.0,560.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="502.0,560.0 493.0,563.1 493.0,556.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="370" y="552" font-family="Arial" font-size="9" text-anchor="middle">DN50</text>
+<polyline points="430.0,560.0 430.0,700.0 502.0,700.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="502.0,700.0 493.0,703.1 493.0,696.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<polygon points="462.0,555.2 462.0,564.8 478.0,555.2 478.0,564.8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polygon points="462.0,695.2 462.0,704.8 478.0,695.2 478.0,704.8" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polygon points="717.0,532.0 763.0,532.0 763.0,588.0 717.0,588.0" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="717.0,588.0 763.0,532.0" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="740" y="520" font-family="Arial" font-size="12" text-anchor="middle">F-102</text>
+<text x="740" y="605" font-family="Arial" font-size="9" text-anchor="middle">FUEL FILTER</text>
+<polyline points="538.0,560.0 717.0,560.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="717.0,560.0 708.0,563.1 708.0,556.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="665" y="552" font-family="Arial" font-size="9" text-anchor="middle">DN40</text>
+<polyline points="538.0,700.0 620.0,700.0 620.0,560.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="895.0,250.0 1025.0,250.0 1025.0,350.0 895.0,350.0" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="960" y="297" font-family="Arial" font-size="13" text-anchor="middle">T-103</text>
+<text x="960" y="315" font-family="Arial" font-size="9" text-anchor="middle">DAY TANK</text>
+<polyline points="763.0,560.0 820.0,560.0 820.0,280.0 895.0,280.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="895.0,280.0 886.0,283.1 886.0,276.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="845" y="420" font-family="Arial" font-size="9" text-anchor="middle">DN40</text>
+<polygon points="815.2,472.0 824.8,472.0 815.2,488.0 824.8,488.0" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<polyline points="820.0,480.0 836.0,480.0" fill="none" stroke="#000" stroke-width="1"/>
+<path d="M836.0 473.0 C845.0 473.0 845.0 487.0 836.0 487.0 Z" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="850" y="484" font-family="Arial" font-size="9" text-anchor="start">XV-103</text>
+<polyline points="960.0,250.0 960.0,180.0 260.0,180.0 260.0,505.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="260.0,505.0 256.9,496.0 263.1,496.0" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="600" y="172" font-family="Arial" font-size="9" text-anchor="middle">DN50 OVERFLOW</text>
+<polygon points="1180.0,405.0 1300.0,405.0 1300.0,475.0 1180.0,475.0" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1240" y="437" font-family="Arial" font-size="13" text-anchor="middle">G-104A</text>
+<text x="1240" y="455" font-family="Arial" font-size="9" text-anchor="middle">GENERATOR SET 1</text>
+<polygon points="1180.0,605.0 1300.0,605.0 1300.0,675.0 1180.0,675.0" fill="#fff" stroke="#000" stroke-width="1.2"/>
+<text x="1240" y="637" font-family="Arial" font-size="13" text-anchor="middle">G-104B</text>
+<text x="1240" y="655" font-family="Arial" font-size="9" text-anchor="middle">GENERATOR SET 2</text>
+<polyline points="960.0,350.0 960.0,440.0 1180.0,440.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1180.0,440.0 1171.0,443.1 1171.0,436.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="1050" y="432" font-family="Arial" font-size="9" text-anchor="middle">DN25</text>
+<polyline points="1100.0,440.0 1100.0,640.0 1180.0,640.0" fill="none" stroke="#000" stroke-width="1.8"/>
+<polygon points="1180.0,640.0 1171.0,643.1 1171.0,636.9" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="1125" y="540" font-family="Arial" font-size="9" text-anchor="middle">DN25</text>
+<polygon points="960.0,860.0 1390.0,860.0 1390.0,970.0 960.0,970.0" fill="none" stroke="#000" stroke-width="1"/>
+<text x="1175" y="905" font-family="Arial" font-size="14" text-anchor="middle">EMERGENCY DIESEL FUEL SUPPLY</text>
+<text x="1175" y="935" font-family="Arial" font-size="9" text-anchor="middle">SCALE NTS</text>
+</g>
+</svg>
