@@ -25,7 +25,7 @@ const app = {
 function me() {
   if (!account || !current || current.bare) return [];
   const { user } = account, text = user ? user.email : 'Sign in';
-  return [el('a', { class: 'me', href: user ? '#/account' : '#/sign-in', 'aria-label': user ? `Your account, ${text}` : null, title: user ? text : null }, icon('M10 10A3.6 3.6 0 1 0 10 2.8A3.6 3.6 0 0 0 10 10M3 17.4C3 14.4 6 12.8 10 12.8S17 14.4 17 17.4'), el('span', {}, text))];
+  return [el('a', { class: 'me', href: user ? '#/account' : '#/sign-in', 'aria-label': user ? `Your account, ${text}` : text, title: text }, icon('M10 10A3.6 3.6 0 1 0 10 2.8A3.6 3.6 0 0 0 10 10M3 17.4C3 14.4 6 12.8 10 12.8S17 14.4 17 17.4'), el('span', {}, text))];
 }
 
 function show(screen) {

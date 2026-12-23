@@ -58,7 +58,8 @@ export async function find(id) {
   const ex = example(id);
   if (ex) return { ...ex, base: id, work: MINE + id, start: EXAMPLE, label: EXAMPLE, load: () => ex.graph(), printed: () => original(id) };
   const open = await draft(id), stored = open || !isOwn(id) ? null : await read(id), kept = open ?? stored?.kept;
-  const base = kept && example(kept.base ?? id.slice(MINE.length)); if (!kept || (!base && !kept.printed)) return null;
+  const base = kept && example(kept.base ?? id.slice(MINE.length)); if (!kept && id.startsWith(MINE) && example(id.slice(MINE.length))) return find(id.slice(MINE.length)); // nothing is corrected any more
+  if (!kept || (!base && !kept.printed)) return null;
   const start = kept.label ?? EXAMPLE, own = isOwn(id) ? await pictureOf(id, kept) : null;
   return {
     id, work: id, base: base?.id, name: kept.graph.name || base?.name || 'Your plant', start, label: kept.corrected ? (base ? CORRECTED : OWN_CORRECTED) : start,
@@ -100,7 +101,7 @@ export async function save(src, graph, { corrected, withDrawing }) {
   let record, drawing = true; await put(had || want);
   if (cloud && want !== had) {
     try { if (want) await store.putPicture(key, await (await fetch(src.image)).blob()); else { await store.removePicture(key); await put(false); } } catch (e) {
-      console.warn(e); drawing = false; if (want) { await put(false).catch(() => {}); record = { ...record, drawing: false }; }
+      console.warn(e); drawing = false; if (want) { await store.removePicture(key).then(() => put(false)).catch(() => {}); record = { ...record, drawing: false }; } // it may have arrived although no answer came back
     }
   }
   if (cloud) await here.remove(key).catch(() => {}); // it has moved, if it was saved in this browser before
@@ -123,5 +124,12 @@ export async function remove(id) {
 export const listHere = async () => { try { return await here.list(SAVED); } catch { return []; } };
 export async function moveToAccount() {
   const store = saved();
-  for (const { id, title } of (await listHere()).reverse()) { const text = await here.get(id); if (text !== undefined) await store.put(id, text, title); await here.remove(id); } // the oldest first, so that the order stays
+  for (const { id, title } of (await listHere()).reverse()) { // the oldest first, so that the order stays
+    const text = await here.get(id); if (text === undefined) continue;
+    let to = id;
+    if ((await store.get(id)) !== undefined) { // the account has its own version: both stay
+      to = SAVED + newId(); const picture = await here.picture(id); if (picture) await here.putPicture(to, picture);
+    }
+    await store.put(to, text, title); await here.remove(id);
+  }
 }
