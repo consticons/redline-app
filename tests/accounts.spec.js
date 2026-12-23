@@ -137,6 +137,35 @@ test('on a shared computer nobody finds the open plants of somebody else', async
   await expect(page.getByRole('alert')).toContainText('This plant is not here'); expect(await kept(page, `open/${OWN}`)).toBe(null);
 });
 
+// Everything a tab kept in the browser, by the names of its shelves.
+const shelves = (page) => page.evaluate(() => new Promise((done) => { const o = indexedDB.open('redline', 1); o.onsuccess = () => { const w = o.result.transaction(['texts', 'pictures']), t = w.objectStore('texts').getAllKeys(), p = w.objectStore('pictures').getAllKeys(); w.oncomplete = () => { o.result.close(); done([...t.result, ...p.result]); }; }; }));
+const leave = async (page) => { await page.evaluate(() => { location.hash = '#/account'; }); await press(page, 'Sign out'); }, open = (page, hash) => page.evaluate((h) => { location.hash = h; }, hash);
+
+test('signing out waits for what is still being saved or deleted', async ({ page }) => {
+  fakeOnly(); fake.add('anna@example.com'); let late = 0; await page.context().route(/rest\/v1\/saved_plants/, async (route) => { await new Promise((done) => setTimeout(done, late)); await route.fallback(); });
+  await enter(page, 'anna@example.com'); await own(page); await open(page, `#/plant/${OWN}`); await ready(page);
+  late = 700; await press(page, 'Save'); await leave(page); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
+  expect(fake.rows.map((r) => r.title)).toEqual(['My own skid']); expect(await shelves(page)).toEqual([]);
+  late = 0; await enter(page, 'anna@example.com'); await press(page, 'Delete My own skid');
+  late = 700; await press(page, 'Delete'); await leave(page); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible(); expect(fake.rows).toEqual([]);
+});
+
+test('what cannot be saved is said before signing out, and never reaches the next person', async ({ page }, info) => {
+  fakeOnly(); allowed.push(/status of 40[13]/); fake.add('anna@example.com'); fake.add('ben@example.com'); let hold = false; const waiting = [];
+  await page.context().route(/rest\/v1\/saved_plants/, async (route) => { if (hold && route.request().method() === 'GET') await new Promise((done) => waiting.push(done)); await route.fallback().catch(() => {}); });
+  await enter(page, 'anna@example.com'); await own(page); hold = true; await open(page, `#/plant/${OWN}`); await ready(page); await press(page, 'Save'); await leave(page);
+  await expect(page.getByRole('alert')).toHaveText('“My own skid” is not saved yet. If you sign out now, you may lose it.'); await expect(me(page, 'anna@example.com')).toBeVisible(); await shot(page, info, 'not-saved-yet');
+  hold = false; await press(page, 'Sign out anyway'); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible(); await open(page, '#/sign-in'); await fill(page, 'ben@example.com', LONG); await press(page, 'Sign in'); await expect(me(page, 'ben@example.com')).toBeVisible();
+  for (const go of waiting) go(); await page.waitForTimeout(1500); expect(fake.rows).toEqual([]); expect(await shelves(page)).toEqual(['owner']);
+});
+
+test('a drawing that arrives after signing out is not kept', async ({ page }) => {
+  fakeOnly(); const { id } = fake.add('anna@example.com'); await enter(page, 'anna@example.com'); const graph = { ...skid(), name: 'My own skid' };
+  fake.rows.push({ user_id: id, id: `plants/${OWN}`, title: 'My own skid', body: JSON.stringify({ label: 'Read from your file', printed: graph, unsure: [], graph, uncertain: [], corrected: false, drawing: true }), saved_at: new Date().toISOString() }); fake.drawings.set(`${id}/plants/${OWN}`, { type: 'image/svg+xml', body: Buffer.from(SHEET) });
+  let asked, go; const arrives = new Promise((done) => { asked = done; }); await page.context().route(/storage\/v1/, async (route) => { asked(); await new Promise((done) => { go = done; }); await route.fallback(); });
+  await open(page, `#/check/${OWN}`); await arrives; await leave(page); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible(); go(); await page.waitForTimeout(1000); expect(await shelves(page)).toEqual([]);
+});
+
 test('without a network the app goes on and says what was not saved', async ({ page }, info) => {
   fakeOnly(); allowed.push(/ERR_FAILED/, /status of 500/); fake.add('anna@example.com');
   await page.goto(`${CONNECTED}#/sign-in`); fake.down = true; await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in'); await expect(page.getByRole('alert')).toHaveText('No answer. Check your connection and try again.');
