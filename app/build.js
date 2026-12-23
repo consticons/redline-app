@@ -20,7 +20,7 @@ export async function buildPlant(graph, { onProgress, signal } = {}) {
     made.set(graph, done);
   }
   // The stage remembers plants by id, so everything shown gets one of its own.
-  return { plant: Object.assign(resolve({ ...done.raw, id: `build-${++count}` }), { solids: done.solids }), report: done.report };
+  return { plant: Object.assign(resolve({ ...done.raw, id: `build-${++count}` }), { solids: done.solids, shade: done.shade }), report: done.report };
 }
 
 // Machines closer together or further apart: every spacing is a separate try, and

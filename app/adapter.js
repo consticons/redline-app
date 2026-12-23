@@ -47,6 +47,7 @@ function place(eq, gap) {
 }
 
 // --- 2. How the pipes run ------------------------------------------------------
+const RACK = 5.2, BEND = 1.6; // pipes come down to this height before they cross the plant, in metres. A bend costs as much as this many metres.
 const segs = (p) => p.slice(1).map((b, i) => [p[i], b]);
 
 const span3 = (s, m) => [0, 1, 2].map((k) => Math.min(s[0][k], s[1][k]) - m).concat([0, 1, 2].map((k) => Math.max(s[0][k], s[1][k]) + m));
@@ -125,7 +126,7 @@ function route(A, B, r, done, boxes, own, world, limit = Infinity) {
       const L = Math.abs(G[k][to] - G[k][c[k]]);
       let hit;
       if (i === start || j === goal) { const p = [X[c[0]], Y[c[1]], Z[c[2]]], q = p.slice(); q[k] = G[k][to]; hit = atTip(p, q); } else hit = touch[(sg > 0 ? i : j) * 3 + k];
-      const w = L * (k !== 1 && Y[c[1]] < 2.2 ? 1.5 : 1) + (d !== dir ? 1.1 : 0) + (d !== dir && L < leg - 1e-6 ? 25 : 0);
+      const w = L * (k !== 1 ? (Y[c[1]] < 2.2 ? 1.5 : 1 + Math.max(0, Y[c[1]] - RACK) * 0.3) : 1) + (d !== dir ? BEND : 0) + (d !== dir && L < leg - 1e-6 ? 25 : 0);
       const key = j * 6 + d, sum = cost + w + hit;
       if (sum < D[key] - 1e-9) { D[key] = sum; from[key] = s; push(sum + guess(k === 0 ? to : c[0], k === 1 ? to : c[1], k === 2 ? to : c[2]), key); }
     }
@@ -176,6 +177,36 @@ function sideView(boxes) {
     }, 0)), 0);
   };
   return VIEWS.map((az, i) => ({ az, cost: hidden(az) + i * 0.04 })).reduce((a, b) => (b.cost < a.cost ? b : a)).az;
+}
+
+// Pipes high above the floor stand on posts: at least every few metres, where nothing
+// is in the way. Pipes that run side by side share a post.
+function supports(done, boxes, skip) {
+  const posts = [], free = (x, z, y0, y1, own) => { // is there room for a post
+    const w = 0.12, b = [x - w, y0, z - w, x + w, y1, z + w];
+    return !boxes.some((o) => overlap(b, [o.box[0] - 0.08, -1, o.box[2] - 0.08, o.box[3] + 0.08, o.box[4], o.box[5] + 0.08])) && !done.some((q) => q.S.some((s) => s !== own && overlap(b, span3(s, q.r + 0.04))));
+  };
+  for (const q of done.filter((x) => !skip.has(x.id)).sort((a, b) => b.r - a.r)) for (const s of q.S) {
+    const k = s[0].findIndex((v, i) => !near(v, s[1][i])), y = s[0][1], L = dist(...s), o = k === 0 ? 2 : 0; if (k === 1 || y < 1.9 || L < 1.8) continue;
+    const from = Math.min(s[0][k], s[1][k]), n = Math.max(1, Math.round(L / 4.2)), edge = Math.min(0.7, L / 3), step = n > 1 ? (L - 2 * edge) / (n - 1) : 0;
+    for (let i = 0; i < n; i++) {
+      const want = from + (n > 1 ? edge + i * step : L / 2), reach = Math.min(1.6, step ? step / 2 : L / 2 - 0.3), foot = y - q.r;
+      let hold = null, least = Infinity;
+      for (const p of posts) { // a post that is there already
+        const along = Math.abs((k ? p.z : p.x) - want), aside = Math.abs((k ? p.x : p.z) - s[0][o]), here = k ? p.z : p.x;
+        if (along > reach || here < from + 0.2 || here > from + L - 0.2 || aside > 1.1 || aside + along >= least || (foot > p.top && !free(p.x, p.z, p.top + 0.05, foot - 0.02, s))) continue;
+        if (aside > 0.05 && done.some((r) => r.S.some((t) => t !== s && overlap([Math.min(p.x, k ? s[0][0] : here) - 0.04, foot - 0.12, Math.min(p.z, k ? here : s[0][2]) - 0.04, Math.max(p.x, k ? s[0][0] : here) + 0.04, foot - 0.02, Math.max(p.z, k ? here : s[0][2]) + 0.04], span3(t, r.r))))) continue;
+        least = aside + along; hold = p;
+      }
+      if (hold) { hold.arms.push([k, r4(k ? s[0][0] - hold.x : s[0][2] - hold.z), r4(foot), q.r]); hold.top = Math.max(hold.top, foot); continue; }
+      for (const d of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]) {
+        const v = want + d; if (Math.abs(d) > reach || v < from + 0.3 || v > from + L - 0.3) continue;
+        const [x, z] = k ? [s[0][0], v] : [v, s[0][2]]; if (!free(x, z, 0, foot - 0.02, s)) continue;
+        posts.push({ x: r4(x), z: r4(z), top: r4(foot), arms: [[k, 0, r4(foot), q.r]] }); break;
+      }
+    }
+  }
+  return posts;
 }
 
 // --- 3. Put together -------------------------------------------------------------
@@ -253,9 +284,19 @@ function build(g, gap, step) {
     id: g.id, name: g.name, drawing: g.drawing || 'IMPORT-100', outputName: g.outputName || 'Output',
     view: { az: sideView(boxes), pol: 60, dist: Math.max(40, span * 4.1), t: [0, Math.min(6, top * 0.35), 0] },
     eq, pipes, valves, inst: (g.instruments || []).map((i) => [i.letters, i.number, i.x, i.y, i.tx, i.ty]), notes: [],
+    props: stands(supports(done, boxes, new Set(g.lines.filter((l) => l.standby).map((l) => l.id))), MAX_PARTS - eq.length - pipes.length - valves.length),
     services: g.services, needs: g.needs || {}, ...(g.stops ? { stops: g.stops } : {}), product: g.product, why: g.why || {},
   };
   return { raw, report };
+}
+
+// Posts as parts of the 3D stage that nobody can stop. They rise with the pipes from
+// left to right, so neighbours form one part, as many as there is room for.
+function stands(posts, room) {
+  const n = Math.min(6, room, posts.length), out = []; if (n < 1) return out;
+  posts.sort((a, b) => a.x - b.x);
+  for (let i = 0; i < n; i++) { const some = posts.slice(Math.round((i * posts.length) / n), Math.round(((i + 1) * posts.length) / n)), x = r4(some.reduce((s, p) => s + p.x, 0) / some.length); out.push({ tag: `posts ${i}`, type: 'posts', at: [x, 0], o: { posts: some.map((p) => ({ ...p, x: r4(p.x - x) })) }, hidden: true }); }
+  return out;
 }
 
 // --- 4. What is wrong with a graph, in words a person can act on ------------------
