@@ -15,6 +15,7 @@ import { portsOf } from '../edit.js';
 import { FileError } from './error.js';
 import { TAGS, guessType, wayOf } from './kinds.js';
 
+const UTILITY = /cool(ing|ant)|chilled|\b[ckh]w\b|\bcw[sr]\b|steam|condensate|brine|glycol|heating|hot (water|oil)|kühl|dampf|kondensat|sole\b|heiz|heiß|vorlauf|rücklauf/i;
 const JACKET = /cool|chill|steam|glycol|brine|jacket|condensate|heating|hot water|kühl|dampf|sole|kondensat|heiz|heiß|mantel/i;
 const PLAIN = 'Redline can read simple plans with up to about 15 machines so far. You can build this plant in the editor.';
 const unclear = (why) => new FileError(`${why} ${PLAIN}`, { draw: true });
@@ -421,7 +422,7 @@ export function readPlan(input) {
     m.jacket = m.parts.some((f) => f.extra) || m.at.some((a) => { const e = ends[a.pipe][1 - a.side]; return JACKET.test(e.name ?? '') || ['tower', 'chiller'].includes(e.m?.type); });
     if (!m.jacket && ['in', 'out'].every((w) => m.at.filter((a) => role(a.pipe, a.side) === w).length > 1)) doubt(m.tag, 'Do all of these lines lead into the vessel, or do two of them belong to a jacket?');
   }
-  const ways = new Map(found.map((m) => [m, portsFor(m, m.at.map((a) => ({ ...a, way: role(a.pipe, a.side) })), (text) => doubt(m.tag, text))]));
+  const ways = new Map(found.map((m) => [m, portsFor(m, m.at.map((a) => ({ ...a, way: role(a.pipe, a.side), away: ends[a.pipe][1 - a.side].m || ends[a.pipe][1 - a.side].on ? '' : ends[a.pipe][1 - a.side].name ?? '' })), (text) => doubt(m.tag, text))]));
   // Two outlets of one tank that lead through twins to the same place: the twins stand side by side.
   const past = (m) => m.at.filter((a) => role(a.pipe, a.side) === 'out').map((a) => { const seen = new Set(); let i = a.pipe; for (let on; (on = ends[i][1 - (i === a.pipe ? a.side : 0)].on ?? null) && !seen.has(i);) { seen.add(i); i = pipes.indexOf(on); } const e = ends[i].find((x) => x.m && x.m !== m && x.m.type !== m.type); return e?.m ?? null; });
   for (const m of found) if (TYPES[m.type].vessel) {
@@ -553,7 +554,9 @@ function portsFor(m, at, say) {
     const ins = at.map((a, i) => i).filter((i) => at[i].way === 'in'), outs = at.map((a, i) => i).filter((i) => at[i].way !== 'in'), S = R.map(sideOf), opp = { l: 'r', r: 'l', t: 'b', b: 't' };
     const fit = (i, o) => (S[i] === opp[S[o]] ? 2 : 0) + (S[i] === S[o] ? 1 : 0) - 0.3 * Math.abs(S[i] === opp[S[o]] ? ('lr'.includes(S[i]) ? R[i][1] - R[o][1] : R[i][0] - R[o][0]) : 0);
     const A = fit(ins[0], outs[0]) + fit(ins[1], outs[1]), B = fit(ins[0], outs[1]) + fit(ins[1], outs[0]); pair = A >= B ? [[ins[0], outs[0]], [ins[1], outs[1]]] : [[ins[0], outs[1]], [ins[1], outs[0]]];
-    if (Math.abs(A - B) < 0.35) say('Please check which two lines belong together here.');
+    const media = (l) => l.filter((i) => UTILITY.test(at[i].away)), [mi, mo] = [media(ins), media(outs)]; // supply and return of the same medium belong together
+    if (mi.length === 1 && mo.length === 1) pair = [[mi[0], mo[0]], [ins.find((i) => i !== mi[0]), outs.find((i) => i !== mo[0])]];
+    else if (Math.abs(A - B) < 0.35) say('Please check which two lines belong together here.');
   } else if (half && at.length === 2 && at[0].way && at[1].way && at[0].way !== at[1].way) pair = [[0, 1]]; // one stream, in and out
   else if (half && at.length > 2) say(at.length === 3 ? 'Only three lines were found here. Please check the connections.' : 'It is not clear which lines belong together here. Please check the connections.');
   let best = null; const pick = Array(at.length).fill(null), limit = Math.min(at.length, 7);

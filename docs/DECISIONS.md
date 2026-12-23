@@ -103,6 +103,8 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Two outlets of one tank that lead through equal machines to the same place count as one,** so the machines back each other up or share the work, instead of all being needed.
 - **The way out of a reactor is the product,** not its jacket, unless a jacket is drawn or a line is named like one (steam, cooling water).
 - **Files are read in a web worker,** `app/files/plan.worker.js`.
+- **A PDF with several pages asks which page to read,** with small pictures of the first 12, further pages by number. Only one page is read, plants over several pages are not joined. To change: `SMALL` in `app/files/index.js`, `choosePage()` in `app/screens/upload.js`. This replaces "Only the first page of a PDF is read" in task 5.
+- **If a name speaks of two machines, the tag decides** ("V-31 Reactor product separator" is a vessel). If the tag does not help, the last word counts and the check step asks.
 
 ## Task 9, several failures (23 December 2026)
 

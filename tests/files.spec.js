@@ -72,6 +72,14 @@ test('a very detailed drawing does not hold the page still', async ({ page }) =>
   const gap = await page.evaluate(() => window.longest); console.log(`message after ${Date.now() - start} ms, longest standstill ${Math.round(gap)} ms`); expect(gap).toBeLessThan(1500);
 });
 
+test('a PDF with several pages asks which one shows the plant', async ({ page }, info) => {
+  await page.goto('/#/drawings'); await choose(page, 'tests/plans/manual.pdf'); const ask = page.getByRole('group', { name: 'Choose a page' }); await expect(ask).toContainText('3 pages');
+  await expect(ask.getByRole('button')).toHaveCount(3); await expect.poll(() => ask.locator('img').evaluateAll((all) => all.every((i) => i.naturalWidth > 100))).toBe(true); await ask.scrollIntoViewIfNeeded(); await shot(page, info, '1-pages');
+  await press(page, 'Page 1'); await expect(page.locator('.upl').getByRole('alert')).toContainText('No lines'); await shot(page, info, '2-wrong-page');
+  await press(page, 'Choose another page'); await press(page, 'Page 2'); await expect(page.locator('.read')).toContainText('Read from your PDF file'); await press(page, 'Skip'); await checking(page);
+  await expect(page.locator('.ed-problems')).toContainText('Only page 2 was read'); await expect(page.locator('.editor')).toContainText('P-11A'); await shot(page, info, '3-check');
+});
+
 test('a scan is sent to the AI service only after somebody agreed', async ({ page }, info) => {
   const skid = JSON.parse(fs.readFileSync('fixtures/skid/graph.json')), sent = []; let answer = { status: 200, body: answerFor(skid) };
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
