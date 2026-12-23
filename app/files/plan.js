@@ -414,6 +414,7 @@ export function readPlan(input) {
   pipes.forEach((q, i) => { if (ids[i] && ids.indexOf(ids[i]) === i && !usedTags.has(ids[i])) return; const was = ids[i]; do count++; while (taken.has(`L-${count}`)); ids[i] = `L-${count}`; taken.add(ids[i]); if (was) doubt(ids[i], `${was} was found more than once.`); });
   pipes.forEach((q, i) => { if (faint.some((f) => f.pts.some((p) => onPath(q.pts, p).d < 1) && onPath(q.pts, middle(f.pts)).d < 1)) doubt(ids[i], 'It is drawn dashed or very pale. Is it really a pipe?'); });
   pipes.forEach((q, i) => { const k = q.named && ids[i] === q.id && first(q.id); if (k && Object.hasOwn(TAGS, k) && ids.filter((x) => first(x) === k).length < 2) doubt(ids[i], 'This looks like the tag of a machine and not of a line. Is a machine missing here?'); });
+  for (const t of labels) if (t.kind === 'size' && !t.used) { const at = near.find((x) => x.t === t), q = at && pipes[at.i]; if (q ? q.dn !== t.dn : letters(t.s) < 12) doubt(q ? ids[at.i] : 'Plant', q ? `DN ${t.dn} is written here too. Which size is right?` : `DN ${t.dn} is written on the drawing, but it is not clear which line it belongs to.`); }
   pipes.forEach((q, i) => { if (q.shaky) doubt(ids[i], `DN ${q.shaky} stands between two lines. Does it belong to this one?`); });
   const sized = pipes.some((q) => q.dn);
   for (const m of found) if (m.type === 'reactor') { // is there a second circuit around it?

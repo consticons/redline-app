@@ -14,6 +14,9 @@ const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw|\bbu
   ['tank', /tank|vessel|behälter|silo|drum|receiver|buffer|basin|becken|storage|speicher|accumulator|separator|abscheider|trommel|vorlage|gefäß|weiche|thicken|eindicker|clarifier|klär|sandfang|grit|trenner|header|sammler|\bstore\b|holder|speicher/i],
 ];
 // Tag letters. '?' behind a type: other things are written like this as well.
+const MIXED = /faul|gär|ferment|digest|reakt|react|stirred|rühr|biolog/i; // vessels in which something happens
+// What a word alone says, for files written by hand: "heat exchanger" -> hx
+export const typeOfWord = (s) => (MIXED.test(s) ? 'reactor' : LAST.test(s) ? 'tank' : ENDS.find(([, re]) => re.test(s))?.[0] ?? WORDS.find(([, re]) => re.test(s))?.[0] ?? 'generic');
 export const TAGS = {
   P: 'pump', PU: 'pump', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
   E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', WA: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
@@ -37,7 +40,10 @@ export function guessType(m, { lines, ins }) {
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
   const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';
+  const tagSays = TAGS[letters]?.replace('?', ''), end = LAST.test(m.name ?? '');
   if (word === 'hx' && s.tall && s.curved && !s.round && TAGS[letters] === 'tank') type = 'tank'; // "Pasteurizer feed tank" is no exchanger
+  else if (end && MIXED.test(m.name)) { type = 'reactor'; if (tagSays !== 'reactor') note = 'Is this a reactor? The tag does not say it clearly.'; }
+  else if (end && tagSays && tagSays !== 'tank' && !TAGS[letters].endsWith('?')) { type = vessel('tank'); note = `Is this a tank? Its tag looks like a ${NAMES[tagSays] ?? 'different machine'}.`; }
   else if (word === 'generic') { type = word; note = ''; }
   else if (word) { type = word === 'hx' ? exchanger() : vessel(word); if (/boiler|kessel/i.test(m.name) && type !== 'tank' && word === 'hx') note = 'Redline has no boiler yet. It is treated as a heat exchanger.'; }
   else {
@@ -60,7 +66,7 @@ export function guessType(m, { lines, ins }) {
   if (type === 'transformer' && lines > 1) { type = 'generic'; note = ''; }
   return { type, note };
 }
-const NAMES = { pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', demin: 'water treatment unit', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
+const NAMES = { reactor: 'reactor', tower: 'cooling tower', chiller: 'chiller', pump: 'pump', compressor: 'compressor', tank: 'tank', hdrum: 'drum', hx: 'heat exchanger', stx: 'heat exchanger', column: 'column', demin: 'water treatment unit', dryer: 'dryer', centrifuge: 'centrifuge', filter: 'filter' };
 
 // Which way the flow goes at this place of a machine, if the type says it.
 export function wayOf(m, p) {

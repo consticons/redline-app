@@ -76,7 +76,7 @@
   "machines": ["C-1 compressor","C-2 compressor","D-1 dryer","E-1 hx","E-2 hx","F-1 filter","R-1 tank","S-1 tank"],
   "lines": ["@L-5 > Open end 80","@L-7 > @L-8 80","C-1.out > E-1.hi 80","C-2.out > E-2.hi 80","D-1.out > F-1.in 80","E-1.ho > R-1.left 65","E-2.ho > @L-13 80","F-1.out > Druckluftnetz 80","Luft > C-1.in 80","Luft > C-2.in 80","R-1.front > S-1.top 80","R-1.gas > D-1.in 80","R-1.top > ins Freie 80","S-1.right > Kanal 80"],
   "valves": ["SV-1 hand","V-1 hand","V-2 hand","V-3 hand"],
-  "uncertain": ["C-1","C-2","Plant","L-6","L-6","L-10","L-14"],
+  "uncertain": ["C-1","C-2","R-1","Plant","L-6","L-6","L-10","L-14"],
   "stops": ["F-1"],
   "spare": []
  },
