@@ -46,6 +46,9 @@
 .plant #rank li:first-child i u{background:#4d78ff}.plant #rank li button.down i u{background:#ff4b35} /* red only for failures */
 .plant #rank span{white-space:normal;line-height:1.2}.plant #rank b{overflow-wrap:anywhere;line-height:1.2} /* long names in full */
 .plant .lab-l .read-l{color:#b9c6ee;font-size:16px;font-weight:500;margin-top:6px}.plant .paper .lab-l .read-l{color:var(--cob)}
+/* a veil behind the texts: turned or zoomed, the plant and the lines of the drawing run behind them */
+.plant .labui{--veil:#050d2bc4}.plant .labui.paper{--veil:#ffffffe0}.plant .lab-l h1,.plant .lab-l .read-l{width:fit-content;position:relative}.plant #answer{position:relative}
+.plant .lab-l h1::before,.plant .lab-l .read-l:not(:empty)::before,.plant .paper #answer:not(:empty)::before{content:'';position:absolute;inset:-4px -12px;z-index:-1;background:var(--veil);border-radius:12px;filter:blur(10px)}
 .wait:focus{outline:none}
 /* text and tools sit in the middle of what the panel leaves free */
 @media (min-width:961px) and (min-aspect-ratio:9/10){

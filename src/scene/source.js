@@ -20,8 +20,8 @@ export const forget = (id) => { delete jobs[id]; };
 
 export function plantSource(pl, base) {
   if (jobs[pl.id]) return jobs[pl.id].out;
-  const url = new URL(`${base}ao/${pl.id}.json`, document.baseURI).href, j = (jobs[pl.id] = { solids: wait(), ao: wait() }), own = PLANTS.includes(pl), w = own ? hire() : null; // own plants have baked soft shadows, imports do not
+  const url = new URL(`${base}ao/${pl.id}.json`, document.baseURI).href, j = (jobs[pl.id] = { solids: wait(), ao: wait() }), own = PLANTS.includes(pl), w = own ? hire() : null; // own plants have baked soft shadows, others bring theirs along (shade.js) or have none
    if (w) w.postMessage({ id: pl.id, ao: url });
-  const data = w ? j.solids.p.catch(() => onPage(pl)) : pl.solids ? Promise.resolve(pl.solids) : onPage(pl), ao = w ? j.ao.p.catch(() => readAO(url)) : own ? readAO(url) : Promise.resolve(null);
+  const data = w ? j.solids.p.catch(() => onPage(pl)) : pl.solids ? Promise.resolve(pl.solids) : onPage(pl), ao = w ? j.ao.p.catch(() => readAO(url)) : own ? readAO(url) : Promise.resolve(pl.shade ?? null);
   j.out = data.then((d) => { const b = assemble(pl, d); b.aoData = ao.then((u) => u && applyAO(b, u)); return b; }); return j.out;
 }

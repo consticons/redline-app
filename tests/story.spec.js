@@ -65,11 +65,12 @@ test('stopping the standby itself is explained correctly', async ({ page }) => {
   await page.getByRole('button', { name: 'Drawing', exact: true }).click();
   await expect(page.locator('.fold input')).toHaveValue('0');
   await page.waitForTimeout(1500); // the camera comes to rest
-  // both pumps stay visible: the label of the standby sits beside it, not on the failed one above
-  const [ok, bad] = [await page.locator('.tag.ok').boundingBox(), await page.locator('.tag.bad').boundingBox()];
-  expect(ok.y).toBeGreaterThan(bad.y + bad.height + 20);
-  // both pumps stand above each other, the line of the first label shows where. A label below its pump leaves it free as well.
-  const x = bad.x + await page.locator('.tag.bad').evaluate((n) => parseFloat(n.style.getPropertyValue('--l'))), under = x > ok.x && x < ok.x + ok.width, at = { x, y: under ? ok.y - 16 : ok.y + ok.height / 2 };
+  // both pumps stay visible: no label hides the failed one, and the label of the standby sits below that of the failed one
+  const [ok, bad, pump] = [await page.locator('.tag.ok').boundingBox(), await page.locator('.tag.bad').boundingBox(), await page.locator('.stops .failed').boundingBox()];
+  const apart = (a, b) => a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
+  expect(apart(ok, bad) && apart(ok, pump) && apart(bad, pump)).toBe(true); expect(ok.y).toBeGreaterThan(bad.y);
+  // the standby stands 110 units of the drawing below it, the frame around the failed one is 78 wide
+  const at = { x: pump.x + pump.width / 2, y: pump.y + pump.height / 2 + (110 / 78) * pump.width };
   await page.mouse.click(at.x, at.y);
   await expect(page.locator('#answer')).toContainText('Standby feed pump stopped. Nothing else changes');
 });
