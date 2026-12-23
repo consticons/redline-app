@@ -81,7 +81,7 @@ function sort(texts) {
   const codes = texts.map((t) => coded(t.s)).filter(Boolean), isLine = (c) => c && new Set(codes.filter((o) => o.kind === c.kind).map((o) => o.dn)).size > 1 && codes.filter((o) => o.kind === c.kind).length > 2 && (!(c.kind in TAGS) || (c.kind.length > 1 || plain.includes(c.kind) || (c.kind === 'W' && plain.length > 1 && codes.length > 3)) && codes.some((o) => o.kind === c.kind && (c.kind.length > 1 ? [15, 25, 32, 65, 80, 125, 150] : [65, 80, 125, 150]).includes(o.dn)));
   for (const t of texts) {
     const s = t.s.trim(), size = sizeIn(s); if (!s) continue;
-    const code = coded(s); if (isLine(code) || (code && !(code.kind in TAGS) && codes.some(isLine))) { out.push({ ...t, kind: 'size', dn: code.dn, id: norm(code.id) }); continue; }
+    const code = coded(s); if (isLine(code) || (code && code.kind.length > 1 && !(code.kind in TAGS) && !INSTRUMENT.test(code.kind) && codes.some(isLine))) { out.push({ ...t, kind: 'size', dn: code.dn, id: norm(code.id) }); continue; }
     if (size) { const id = size.rest.split(/[\s,;/|()]+/).map((x) => x.replace(/^-+|-+$/g, '')).find((x) => /\d/.test(x) && /[A-Z]/.test(x)); out.push({ ...t, kind: 'size', dn: size.dn, id: id && norm(id) }); continue; }
     if (/^\d{1,3}-[A-Z]{1,3}-?\d{4,}/.test(s)) { out.push({ ...t, kind: 'text' }); continue; } // 80-P-1003 is the number of a line
     if (TAG.test(s) && !FORMULA.test(s)) { out.push({ ...t, kind: 'tag', s: norm(s) }); continue; }

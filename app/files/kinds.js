@@ -19,7 +19,7 @@ const MIXED = /(faul|gär|ferment\w*|digest\w*|reakt\w*|react\w*|stirred|rühr|b
 // What a word alone says, for files written by hand: "heat exchanger" -> hx
 export const typeOfWord = (s) => (MIXED.test(s) ? 'reactor' : LAST.test(s) ? 'tank' : ENDS.find(([, re]) => re.test(s))?.[0] ?? WORDS.find(([, re]) => re.test(s))?.[0] ?? 'generic');
 export const TAGS = {
-  P: 'pump', PU: 'pump?', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
+  P: 'pump', PU: 'pump', PP: 'pump', K: 'compressor', CO: 'compressor', COMP: 'compressor', BL: 'compressor', T: 'tank', TK: 'tank', TA: 'tank', B: 'tank', BE: 'tank', V: 'tank', VE: 'tank', VS: 'tank',
   E: 'hx', HE: 'hx', HX: 'hx', W: 'hx', WT: 'hx?', WA: 'hx?', H: 'hx?', F: 'filter', FI: 'filter', FL: 'filter', R: 'reactor', RE: 'reactor', DR: 'dryer', CT: 'tower', KT: 'tower', CH: 'chiller', KM: 'chiller', TR: 'transformer', TF: 'transformer', EL: 'stack', HALL: 'racks', RACK: 'racks', RO: 'demin', DM: 'demin',
 };
 
@@ -66,6 +66,7 @@ export function guessType(m, { lines, ins }) {
     // circles are pumps, compressors or exchangers, vessels are not round
     if (type && (open || ['C', 'D', 'S'].includes(letters)) && type !== 'column') note = `Is this a ${NAMES[type]}? The tag does not say it clearly.`;
     else if (type === 'tank' && s.round && s.w < 80) note = 'Is this a tank? It is drawn as a small circle.';
+    else if (letters === 'PU' && !s.round && /\p{L}{3}/u.test(m.name ?? '')) note = 'Is this a pump? It is not drawn as a circle, and its name does not say so.';
     else if (['pump', 'compressor'].includes(type) && s.tall && s.curved && !s.round) note = `Is this a ${NAMES[type]}? It is drawn like a vessel.`;
     else if (type && type !== 'generic' && /\p{L}{3}/u.test(m.name ?? '') && !(letters.length > 1 && !open) && !(['tank', 'hdrum'].includes(type) && s.curved && !/(er|or)( [\dA-H]+)?$/i.test(m.name))) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name does not say so, only its tag.`; // tanks are mostly named after what is in them
     if (!type) { type = 'generic'; note = ''; }
