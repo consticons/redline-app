@@ -1,0 +1,46 @@
+// The row "Save" under the actions of a plant, with the question about the drawing.
+import { el } from './ui.js';
+import { save } from './work.js';
+import { account } from './account/index.js';
+import { FullError, LargeError } from './storage/index.js';
+import { plantLink } from './router.js';
+
+export const whySaveFailed = (e) => (e instanceof LargeError ? 'This plant is too large for your account.'
+  : e instanceof FullError ? (account?.user ? 'Your account is full. Delete a saved plant first.' : 'This browser has no more room. Delete a saved plant first.')
+    : account?.user ? 'Not saved. Check your connection and try again.' : 'Not saved. This browser does not allow it.');
+
+export class SavePanel {
+  // renamed() is called when the plant got an address of its own
+  constructor(src, view, { signal, renamed }) {
+    Object.assign(this, { src, view, renamed, signal });
+    this.first = this.state(); this.stored = src.isSaved ? this.first : null; // what is saved right now, if anything
+    this.say = el('p', { role: 'status' });
+    this.button = el('button', { class: 'btn ghost', onclick: () => this.save() });
+    this.tick = el('input', { type: 'checkbox', checked: !!src.kept?.drawing, onchange: () => this.draw() });
+    this.ask = el('label', {}, this.tick, el('span', {}, 'Store my drawing in my account, too. If not, it stays in this browser.'));
+    view.keep.replaceChildren(this.ask, this.button, this.say); view.changed = () => this.draw();
+    account?.watch(() => this.draw(), signal);
+    this.draw();
+  }
+  state() { return JSON.stringify(this.view.base()); }
+  get fresh() { return this.stored === this.state() && (this.ask.hidden || this.tick.checked === !!this.src.kept?.drawing); }
+  draw() {
+    this.ask.hidden = !(account?.user && this.src.hasDrawing); // examples are ours, there is nothing to ask
+    const done = this.fresh; if (this.busy) return;
+    this.button.textContent = done ? 'Saved' : 'Save'; this.button.setAttribute('aria-disabled', done);
+    if (!done && this.said) { this.said = false; this.say.replaceChildren(); }
+  }
+  async save() {
+    if (this.busy || this.fresh) return;
+    this.busy = true; this.button.textContent = 'Saving'; this.button.setAttribute('aria-disabled', true); this.say.replaceChildren();
+    const graph = this.view.base(), state = JSON.stringify(graph), was = this.src.id, cloud = !!account?.user; let text;
+    try {
+      const { id, drawing } = await save(this.src, graph, { corrected: this.src.corrected || state !== this.first, withDrawing: this.tick.checked });
+      this.stored = state;
+      text = [!drawing ? 'The plant is saved, but not your choice about the drawing. Try again.' : cloud ? 'Saved in your account.' : 'Saved in this browser.', ...(account && !cloud ? [' ', el('a', { href: '#/sign-in' }, 'Sign in'), ' to have it on every device.'] : [])];
+      if (id !== was && !this.signal.aborted) { history.replaceState(null, '', plantLink(id)); this.renamed(); }
+    } catch (e) { console.warn(e); text = [whySaveFailed(e)]; }
+    this.busy = false; if (this.signal.aborted) return;
+    this.said = false; this.draw(); this.say.replaceChildren(...text); this.said = true;
+  }
+}

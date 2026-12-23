@@ -1,0 +1,20 @@
+project_id = "redline"
+
+[functions.read-drawing]
+# Visitors without an account may use it. The function itself checks every picture and counts it.
+verify_jwt = false
+entrypoint = "./functions/read-drawing/index.js"
+import_map = "./functions/read-drawing/deno.json"
+
+[auth]
+# Only for the local Supabase of the tests: the address of the connected test build (playwright.config.js).
+site_url = "http://localhost:4180/"
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+# Only here, for the tests. A real project keeps its own limits.
+max_frequency = "1s"
+
+[auth.rate_limit]
+email_sent = 1000
