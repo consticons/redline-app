@@ -1,0 +1,29 @@
+{
+ "format": "redline", "version": 1,
+ "graph": {
+  "name": "Village water supply", "drawing": "VW-10", "outputName": "Drinking water",
+  "equipment": [
+   { "tag": "T-10", "type": "tank", "name": "Well basin", "x": 160, "y": 520, "options": { "w2": 120, "h2": 140 } },
+   { "tag": "P-11A", "type": "pump", "name": "Well pump A", "x": 400, "y": 380 },
+   { "tag": "P-11B", "type": "pump", "name": "Well pump B", "x": 400, "y": 640 },
+   { "tag": "F-12", "type": "filter", "name": "Sand filter", "x": 700, "y": 420 },
+   { "tag": "UV-13", "type": "uv lamp", "name": "UV disinfection", "x": 960, "y": 420 },
+   { "tag": "T-14", "type": "tank", "name": "Storage tank", "x": 1300, "y": 420, "reliefValve": false }
+  ],
+  "lines": [
+   { "id": "W-1", "dn": 150, "from": { "tag": "T-10", "port": "right" }, "to": { "tag": "P-11A", "port": "in" }, "path": [[220, 560], [300, 560], [300, 380], [371, 380]] },
+   { "id": "W-2", "dn": 150, "from": { "line": "W-1" }, "to": { "tag": "P-11B", "port": "in" }, "path": [[300, 560], [300, 640], [371, 640]] },
+   { "id": "W-3", "dn": 125, "from": "P-11A", "to": "F-12", "path": [[400, 351], [400, 300], [600, 300], [600, 420], [670, 420]] },
+   { "id": "W-4", "dn": 125, "from": { "tag": "P-11B", "port": "out" }, "to": { "line": "W-3" }, "path": [[400, 611], [400, 500], [600, 500], [600, 420]] },
+   { "id": "W-5", "dn": 125, "from": { "tag": "F-12", "port": "out" }, "to": { "tag": "UV-13" } },
+   { "id": "W-6", "from": { "tag": "UV-13" }, "to": { "tag": "T-14", "port": "left" }, "path": [[1010, 420], [1160, 480], [1260, 480]] },
+   { "id": "W-7", "dn": 200, "from": { "tag": "T-14", "port": "front" }, "to": "To the village", "path": [[1300, 510], [1300, 700], [1500, 700]] }
+  ],
+  "valves": [
+   { "line": "W-5", "x": 830, "y": 420, "kind": "control", "tag": "FV-12", "name": "Flow valve" },
+   { "line": "W-7", "x": 1400, "y": 706, "kind": "hand" }
+  ],
+  "instruments": [{ "letters": "FIC", "number": "12", "x": 830, "y": 320, "tx": 830, "ty": 399 }],
+  "goal": "T-14"
+ }
+}

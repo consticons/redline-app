@@ -30,7 +30,7 @@ async function open(page, service) {
 }
 const read = (page, bytes, type = '') => page.evaluate(async ([data, t]) => {
   const file = new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], 'plan', { type: t });
-  try { const r = await window.reader.read({ file }); const b = await createImageBitmap(r.picture); return { ...r, picture: [b.width, b.height, r.picture.type] }; } catch (e) { return { reason: e.reason, message: e.message }; }
+  try { const r = await window.reader.read({ picture: file }); const b = await createImageBitmap(r.picture); return { ...r, picture: [b.width, b.height, r.picture.type] }; } catch (e) { return { reason: e.reason, message: e.message }; }
 }, [Buffer.from(bytes).toString('base64'), type]);
 const ai = (answer) => ({ read: (type, data, signal) => ask(fakeClient(() => stream(JSON.stringify(answer))), type, data, { signal }) });
 

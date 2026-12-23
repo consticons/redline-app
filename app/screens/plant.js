@@ -21,7 +21,7 @@ export async function plant({ id }, app) {
   if (app.signal.aborted) return null;
   if (!src) return missing();
   const quit = new AbortController(), { signal } = quit;
-  const reading = new Reading({ name: src.name, image: src.image ?? '', label: src.label, text: src.corrected ? 'This is the drawing with your corrections. The plant is built from it.' : !src.base ? 'The marks show what was found on your drawing.' : 'The result for this drawing was prepared by hand. The marks show what is on it.' });
+  const reading = new Reading({ name: src.name, image: src.image ?? '', label: src.label, own: !!src.image && !src.base && !src.corrected, text: src.corrected ? 'This is the drawing with your corrections. The plant is built from it.' : !src.base ? 'The marks show what was found on your drawing.' : 'The result for this drawing was prepared by hand. The marks show what is on it.' });
   if (src.corrected || src.isSaved) reading.quick = reading.skip.disabled = true; // you have seen everything on it before
   const node = el('section', { class: 'plant' }, reading.node);
 

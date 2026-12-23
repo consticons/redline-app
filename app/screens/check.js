@@ -42,7 +42,7 @@ class Editor {
     this.printed = printed; this.start = this.derived({ graph: printed, uncertain: saved?.unsure || [] }); // with the dependencies, but nothing corrected
     this.now = saved ? this.derived({ graph: edit.prepare(saved.graph), uncertain: saved.uncertain || [] }) : this.start;
     this.touched = false; this.opened = this.state();
-    this.view = new SheetView({ image, name: this.src.name, on: {
+    this.view = new SheetView({ image, name: this.src.name, own: !!this.src.image && !this.src.base, on: {
       pick: (hit) => this.select(hit), nudge: (dx, dy) => { const e = this.item; this.change((g, x) => edit.moveMachine(g, x, e.x + dx, e.y + dy)); },
       move: (i, x, y, done) => this.move(i, x, y, done), place: (p, hit) => this.place(p, hit),
     } });

@@ -11,10 +11,10 @@ import { Viewer, calm, COMPACT } from '../src/viewer.js';
 import { playFailure, reasons, SPEED } from '../src/failure.js';
 import { TYPES } from '../src/scene/types.js';
 import { SHEET, toGround } from '../src/plants/index.js';
+import { low } from '../src/names.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
-const low = (s) => s[0].toLowerCase() + s.slice(1);
 const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5;
 
 export class PlantView {
