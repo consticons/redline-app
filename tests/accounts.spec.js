@@ -188,12 +188,15 @@ test('what was undone is not listed, a copy in the browser keeps its drawing, an
   const name = page.locator('.ed-panel [data-k="plant-name"]'), rename = async (to) => { await name.fill(to); await name.press('Tab'); };
   await page.goto('/#/check/skid'); await rename('Other'); await expect.poll(async () => (await kept(page, 'open/my-skid'))?.graph.name).toBe('Other');
   await page.getByRole('button', { name: 'Undo' }).first().click(); await expect.poll(() => kept(page, 'open/my-skid')).toBe(null);
+  await page.goto('/#/check/my-skid'); await expect(page.locator('.ed-label')).toHaveText('Heating skid. Example, prepared result.'); // the way back still leads somewhere
   await own(page, 'plants'); await page.goto(`/#/check/${OWN}`); await rename('Other'); await expect.poll(async () => (await kept(page, `open/${OWN}`))?.graph.name).toBe('Other');
   await page.getByRole('button', { name: 'Undo' }).first().click(); await expect.poll(() => kept(page, `open/${OWN}`)).toBe(null);
   if (!REAL) {
     fake.add('anna@example.com'); await enter(page, 'anna@example.com'); await own(page, 'plants'); await own(page); await page.reload();
     await press(page, 'Delete My own skid'); await press(page, 'Delete'); await expect(mine(page).getByRole('listitem')).toHaveCount(0); await press(page, 'Move 1 plant from this browser to your account');
     await mine(page).getByRole('link').waitFor(); await page.goto(`${CONNECTED}#/check/${OWN}`); await expect(page.locator('.ed-sheet')).toBeVisible(); expect(await page.locator('.ed-sheet img').evaluate((i) => i.src.startsWith('blob:'))).toBe(true);
+    fake.rows[0].body = JSON.stringify({ ...JSON.parse(fake.rows[0].body), drawing: true }); await own(page, 'plants'); await page.goto(`${CONNECTED}#/drawings`); await press(page, 'Move 1 plant from this browser to your account'); // the same plant in both places: both stay
+    await expect(mine(page).getByRole('listitem')).toHaveCount(2); expect(fake.rows.map((r) => !!JSON.parse(r.body).drawing).sort()).toEqual([false, true]);
   }
   const blocked = await context.newPage(); await blocked.addInitScript(() => { IDBFactory.prototype.open = () => { throw new Error('not allowed'); }; });
   await blocked.goto('/#/check/skid'); await blocked.locator('.ed-panel [data-k="plant-name"]').fill('Lost'); await blocked.locator('.ed-panel [data-k="plant-name"]').press('Tab'); await expect(blocked.locator('.ed-left')).toContainText('This browser keeps nothing.');

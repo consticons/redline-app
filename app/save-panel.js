@@ -38,7 +38,7 @@ export class SavePanel {
     const graph = this.view.base(), state = JSON.stringify(graph), was = this.src.id, cloud = !!account?.user, at = place(); let text;
     try {
       await this.looking;
-      const { id, drawing } = await save(this.src, graph, { corrected: this.src.corrected || state !== this.first, withDrawing: this.ask.hidden ? undefined : this.tick.checked });
+      const { id, drawing } = await save(this.src, graph, { corrected: this.src.corrected || state !== this.first, withDrawing: this.ask.hidden || !this.chosen ? undefined : this.tick.checked });
       this.stored = state; this.place = at; this.inAccount = !!this.src.kept.drawing;
       text = [!drawing ? 'The plant is saved, but not your choice about the drawing. Try again.' : cloud ? 'Saved in your account.' : 'Saved in this browser.', ...(account && !cloud ? [' ', el('a', { href: '#/sign-in' }, 'Sign in'), ' to have it on every device.'] : [])];
       if (id !== was && !this.signal.aborted) { history.replaceState(null, '', plantLink(id)); this.renamed(); }

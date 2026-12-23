@@ -28,7 +28,7 @@ Tasks 5 and 8 to 10, see TASKS.md.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
 - `app/read.js` is the one way in for drawings. It knows examples and, once a key is set, pictures. JSON, SVG and PDF are missing.
 - Reading pictures has no button yet. The upload of task 5 has to call `read({ file })`, show the message of a `ReadError`, tell people before sending that the picture goes to an AI service, and open the result in the editor.
-- Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces.
+- Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces. If two devices save the same plant at the very same moment, or many uploads start at once, the box about the drawing can show the wrong state and the limit of 100 drawings can be passed by a few.
 
 ## Not verified
 
