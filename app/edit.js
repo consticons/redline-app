@@ -6,6 +6,7 @@ import { SHEET } from '../src/plants/index.js';
 import { lint } from './adapter.js';
 import { model } from './model.js';
 import { solve } from '../src/engine/sim.js';
+import { pathOn, spotOn } from './drawn.js';
 
 // --- 1. Ports -------------------------------------------------------------------
 // Which way the flow usually goes through a port, and what to call it. Ports with
@@ -145,6 +146,50 @@ function seat(g, l) { // valves stay on their line
   for (const v of g.valves) if (v.line === l.id && nearest(l.path, [v.x, v.y]).d > 0.5) [v.x, v.y] = nearest(l.path, [v.x, v.y], 25).p;
 }
 
+// A line can be drawn by hand: one straight piece is pulled to the side, the
+// pieces beside it follow, both ends stay where they are connected.
+const along = (a, b) => (Math.abs(a[1] - b[1]) < 0.01 ? 1 : 0); // which coordinate a straight piece keeps: 1 if it is level
+// The path whose pieces can be pulled. null: it is printed in a way that our machine
+// has no connection for, so it can only be pulled on the corrected drawing.
+export function bendable(g, l, printed) {
+  const p = printed ? pathOn(l) : l.path; if (p === l.path) return p;
+  const flat = tidy(p), straight = segs(flat).every(([a, b]) => Math.abs(a[0] - b[0]) < 0.5 || Math.abs(a[1] - b[1]) < 0.5), dir = (side) => place(g, l, side, tip(l, side)).d;
+  const fits = (d, a, b) => !d || (b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1] > 0.5;
+  return straight && flat.length > 1 && fits(dir('from'), flat[0], flat[1]) && fits(dir('to'), flat.at(-1), flat.at(-2)) ? flat : null;
+}
+// Pulls piece i to where p is. Returns false, and changes nothing, if there is no way.
+export function bend(g, l, i, p, printed) {
+  const shown = bendable(g, l, printed), all = segs(shown || []), k = all[i] && along(...all[i]); if (k === undefined) return false;
+  const ends = [place(g, l, 'from', l.path[0]), place(g, l, 'to', l.path.at(-1))], n = all.length;
+  const at = all.map(([a, b]) => [along(a, b), a[along(a, b)]]); // each piece: its direction and where it lies
+  for (const [j, e] of [[0, ends[0]], [n - 1, ends[1]]]) if (e.d && j !== i) at[j][1] = e.p[at[j][0]]; // printed symbols can be larger or smaller than ours
+  const max = k ? SHEET.h : SHEET.w; let to = Math.min(max - 30, Math.max(30, Math.round(p[k] / 5) * 5));
+  for (const c of [at[i - 2]?.[1], at[i + 2]?.[1], ...(i < 1 ? [ends[0].p[k]] : []), ...(i > n - 2 ? [ends[1].p[k]] : [])]) if (c !== undefined && Math.abs(c - to) < 9) to = c; // back into line
+  at[i][1] = to;
+  const corners = at.slice(1).map((b, j) => { const a = at[j]; return a[0] ? [b[1], a[1]] : [a[1], b[1]]; });
+  const start = (e, side, [dir, c], next) => { // from the connection to the first piece
+    if (Math.abs(e.p[dir] - c) < 0.01) return [e.p];
+    const q = dir ? [e.p[0], c] : [c, e.p[1]]; // straight from the connection to the level of the piece
+    if (e.d) return e.d[dir] ? [e.p, q] : [e.p, [e.p[0] + e.d[0] * 25, e.p[1] + e.d[1] * 25], dir ? [e.p[0] + e.d[0] * 25, c] : [c, e.p[1] + e.d[1] * 25]];
+    const on = l[side].line && lineOf(g, l[side].line); if (!on) return [q]; // an open end moves along
+    const hit = segs(on.path).filter(([a, b]) => along(a, b) !== dir && Math.min(a[dir], b[dir]) <= c && Math.max(a[dir], b[dir]) >= c).map(([a]) => (dir ? [a[0], c] : [c, a[1]])).sort((a, b) => gapTo(a, next ?? q) - gapTo(b, next ?? q))[0];
+    return hit ? [hit] : [e.p, q]; // a branch slides along its line
+  };
+  const path = tidy([...start(ends[0], 'from', at[0], corners[0]), ...corners, ...start(ends[1], 'to', at[n - 1], corners.at(-1)).reverse()]);
+  if (path.length < 2 || turnsBack(path) || segs(path).some(([a, b]) => Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.01) || !leaves(path, ends[0].d) || !leaves(path.slice().reverse(), ends[1].d) || path.some(([x, y]) => x < 1 || y < 1 || x > SHEET.w - 1 || y > SHEET.h - 1)) return false;
+  if (same(path[0], path.at(-1))) return false;
+  l.path = path; seat(g, l);
+  for (const x of g.lines) if (x !== l && (x.from.line === l.id || x.to.line === l.id)) settle(g, x, {}, new Set([l]));
+  return true;
+}
+// Another type or another connection does not move what is printed: the marks stay on the drawing.
+function onPaper(g, fn) {
+  const was = g.lines.map((l) => [l, pathOn(l), String(l.path)]), valves = g.valves.map((v) => [v, spotOn(v), `${v.x},${v.y}`]), out = fn();
+  for (const [l, path, old] of was) if (String(l.path) !== old) { if (String(path) === String(l.path)) delete l.drawn; else l.drawn = { path, now: String(l.path) }; }
+  for (const [v, at, old] of valves) if (`${v.x},${v.y}` !== old) { if (`${at}` === `${v.x},${v.y}`) delete v.drawn; else v.drawn = { at, now: `${v.x},${v.y}` }; }
+  return out;
+}
+
 // --- 3. Names ---------------------------------------------------------------------
 const names = (g) => new Set([...g.equipment.map((e) => e.tag), ...g.lines.map((l) => l.id), ...g.valves.map((v) => v.tag).filter(Boolean)]);
 // Doubts about parts that a change has removed, such as the valves of a deleted line, go with them.
@@ -192,7 +237,8 @@ export function moveMachine(g, e, x, y) {
   for (const { l } of mine) settle(g, l);
 }
 // Returns true if the lines of a machine with two circuits had to be guessed.
-export function setType(g, e, type) {
+export const setType = (g, e, type) => onPaper(g, () => retype(g, e, type));
+function retype(g, e, type) {
   const mine = connected(g, e).map((x) => ({ ...x, tip: tip(x.l, x.side), old: x.l[x.side] })), from = e.type;
   // what belongs to the old type is remembered, so that trying another one does no harm
   const { [type]: back, ...before } = { ...e.before, [from]: { ...(e.options ? { options: e.options } : {}), ...(e.reliefValve !== undefined ? { reliefValve: e.reliefValve } : {}) } };
@@ -251,7 +297,14 @@ function freeEnd(g, me, { p, d }, E) { // a short piece into the open
   const all = [140, 90, 50].flatMap((n) => ways.map((w) => [p[0] + w[0] * n, p[1] + w[1] * n])).filter(inside);
   return all.find((q) => !g.equipment.some((e) => { const [w, h] = sizeOf(e); return Math.abs(e.x - q[0]) < w / 2 + 10 && Math.abs(e.y - q[1]) < h / 2 + 10; })) || all[0] || [p[0] + ways[0][0] * 30, p[1] + ways[0][1] * 30];
 }
-export function setEnd(g, l, side, E) {
+// The product arrived at an open end that is connected now, or at a part that is gone.
+export function keepGoal(before, g) {
+  const open = (x) => { const l = !x.equipment.some((e) => e.tag === x.goal) && lineOf(x, x.goal); return l && !l.to.tag && !l.to.line; };
+  if (before.goal === g.goal && open(before) && !open(g)) { const l = lineOf(g, g.goal); if (l?.to.tag) g.goal = l.to.tag; else delete g.goal; }
+  if (!g.goal) delete g.goalBy; // the app chooses again
+}
+export function setEnd(g, l, side, E) { return E.tag && E.tag === l[side].tag ? onPaper(g, () => connect(g, l, side, E)) : connect(g, l, side, E); }
+function connect(g, l, side, E) {
   if (E.tag && !E.port) E = pickPort(g, machineOf(g, E.tag), side, l);
   const was = l[side], other = l.path.at(side === 'from' ? -1 : 0); l[side] = E;
   if (E.tag || E.line) {
@@ -262,9 +315,24 @@ export function setEnd(g, l, side, E) {
   changed(g);
 }
 export function turnAround(g, l) {
+  const printed = pathOn(l).slice().reverse(), valves = g.valves.filter((v) => v.line === l.id).map((v) => [v, spotOn(v)]);
   [l.from, l.to] = [l.to, l.from]; delete l.from.before; delete l.to.before; l.path.reverse(); again(l); changed(g);
   for (const side of ['from', 'to']) { const E = l[side], e = E.tag && machineOf(g, E.tag, tip(l, side)), way = e && PORTS[e.type]?.[E.port]?.[0]; if (way && way !== 'any' && way !== WAY[side]) l[side] = pickPort(g, e, side, l); }
   settle(g, l);
+  if (String(printed) === String(l.path)) delete l.drawn; else l.drawn = { path: printed, now: String(l.path) }; // it runs the other way, but in the same place
+  for (const [v, at] of valves) if (`${at}` === `${v.x},${v.y}`) delete v.drawn; else v.drawn = { at, now: `${v.x},${v.y}` };
+}
+
+// The two streams that pass each other in a heat exchanger, as pairs of a line in and a line out.
+export function streamsOf(g, e) {
+  if (!['hx', 'stx', 'chiller'].includes(e.type)) return null;
+  const at = connected(g, e), pair = (half) => ['to', 'from'].map((side) => at.filter((x) => x.side === side && PORTS[e.type][x.l[side].port]?.[2] === half));
+  const all = [pair(1), pair(2)]; return at.length === 4 && all.flat().every((x) => x.length === 1) ? all.map((p) => p.map(([x]) => x.l)) : null;
+}
+export function swapStreams(g, e) { // each inlet gets the other outlet
+  const s = streamsOf(g, e); if (!s) return;
+  const [[, a], [, b]] = s, [p, q] = [a.from.port, b.from.port];
+  onPaper(g, () => { for (const [l, port] of [[a, q], [b, p]]) { l.from = endAt(e, port); again(l); } for (const l of [a, b]) settle(g, l, { fresh: true }); }); changed(g);
 }
 export function renameLine(g, l, id) {
   const old = l.id, twin = g.lines.find((x) => x !== l && x.id === old), mine = (p) => !twin || nearest(l.path, p).d <= nearest(twin.path, p).d;
@@ -301,17 +369,18 @@ export function prepare(input) {
   return g;
 }
 
+const NAMELESS = /not known here\.$|not recognised/; // what a reader says about a symbol it has no type for
 const THROUGH = ['pump', 'compressor', 'filter', 'centrifuge', 'dryer'];
 // lint() plus what it does not see. Each: { level, where, text, at: { kind, i } }
 export function check(g, uncertain = []) {
   const out = lint(g), say = (level, where, text, at) => out.push({ level, where, text, at });
   const count = {}; for (const n of [...g.equipment.map((e) => e.tag), ...g.lines.map((l) => l.id), ...g.valves.map((v) => v.tag).filter(Boolean)]) count[n] = (count[n] || 0) + 1;
   const find = (where) => { for (const [kind, list, key] of [['machine', g.equipment, 'tag'], ['line', g.lines, 'id'], ['valve', g.valves, 'tag']]) { const i = list.findIndex((x) => x[key] === where); if (i >= 0) return { kind, i }; } return null; };
-  if (!g.equipment.length) say('error', 'Plant', 'Add at least one machine.');
+  if (!g.equipment.length) return [{ level: 'error', where: 'Plant', text: 'Add at least one machine.', at: undefined }];
   g.equipment.forEach((e, i) => {
     const at = { kind: 'machine', i };
     if (!e.tag || e.tag.includes('.') || e.tag in Object.prototype) say('error', e.tag || e.name || 'Machine', badName(g, e.tag), at);
-    if (e.type === 'generic') say('warn', e.tag, 'Unknown symbol. Which machine is it?', at);
+    if (e.type === 'generic' && !uncertain.some((u) => u.where === e.tag && NAMELESS.test(u.text))) say('warn', e.tag, 'Unknown symbol. Which machine is it?', at);
     const mine = connected(g, e); // a compressor may draw air from the room
     if (THROUGH.includes(e.type) && mine.length) for (const [side, text] of [['to', 'Nothing flows in.'], ['from', 'Nothing flows out.']]) if (!mine.some((x) => x.side === side) && !(side === 'to' && e.type === 'compressor')) say('warn', e.tag, text, at);
   });
@@ -343,4 +412,35 @@ export function check(g, uncertain = []) {
   }
   const rank = { error: 0, unsure: 1, warn: 2 }, key = (p) => `${p.level} ${p.where} ${p.text}`;
   return out.filter((p, i) => out.findIndex((q) => key(q) === key(p)) === i).sort((a, b) => rank[a.level] - rank[b.level]);
+}
+
+// What somebody can answer to a point of check(). ok: what "leave it as it is" is
+// called, missing if that is not possible. fix: the way to change it, with
+//   do     'turn', 'swap', 'control', 'delete', 'in', 'out', 'add', 'goal', or nothing: just open it
+//   field  which field to go to
+export function answers(p, g) {
+  const T = p.text, fix = (label, how, field) => ({ label, do: how, field }), ok = p.level === 'unsure' ? 'It is right' : null, machine = p.at?.kind === 'machine';
+  const r = (yes, f) => ({ ok: ok && yes, fix: p.at?.i === undefined && !['goal', 'add'].includes(f?.do) ? null : f });
+  if (p.at?.kind === 'goal' || /what the plant is for/.test(T)) return r('It is right', fix('Choose another', 'goal'));
+  if (/ missing( here)?\?$/.test(T)) return r('Nothing is missing', fix('Add a machine', 'add'));
+  if (p.at?.i === undefined) return r('That is fine', null);
+  if (/flow direction is a guess/.test(T)) return r('It is right', fix('Turn it around', 'turn'));
+  if (/^Please check which two lines belong together/.test(T) && machine && streamsOf(g, g.equipment[p.at.i])) return r('It is right', fix('Pair them the other way', 'swap'));
+  if (/Is it a hand valve\?$/.test(T)) return r('It is a hand valve', fix('A control valve', 'control'));
+  if (/Is it really a pipe\?$/.test(T)) return r('It is a pipe', fix('Delete it', 'delete'));
+  const open = /^(?:The|Its) (start|end) is open\./.exec(T); if (open) return { ok: 'It goes on outside', fix: fix('Connect it', null, open[1] === 'start' ? 'from' : 'to') };
+  const flows = /^Nothing flows (in|out)\.$/.exec(T); if (flows) return r(null, fix('Connect it', flows[1]));
+  if (/^No line is connected/.test(T)) return r(null, fix('Connect it', (PORTS[g.equipment[p.at.i]?.type] && Object.values(PORTS[g.equipment[p.at.i].type]).some(([way]) => way === 'in')) ? 'in' : 'out'));
+  if (/made up\.$|appears twice|found twice|more than once|needs a tag|cannot (be used|contain)|another tag/.test(T)) return r('Keep it', fix(p.at.kind === 'line' ? 'Change the name' : 'Change the tag', null, p.at.kind === 'line' ? 'id' : 'tag'));
+  if (/^Unknown symbol|Unknown machine type/.test(T) || (NAMELESS.test(T) && machine && g.equipment[p.at.i].type === 'generic')) return r(null, fix('Choose the type', null, 'type'));
+  if (machine && /treated as|not known here|not recognised|^Is this a /.test(T)) return r('It is right', fix('Choose another type', null, 'type'));
+  if (p.at.kind === 'line' && /DN \d|pipe size/.test(T)) return r('It is right', fix('Change the size', null, 'dn'));
+  if (/can carry only/.test(T)) return r(null, fix('Change it', null, 'capacity'));
+  return r('It is right', fix('Change it', null));
+}
+// Leaves a point as it is. Returns the doubts that remain.
+export function accept(g, p, uncertain) {
+  const open = /^(?:The|Its) (start|end) is open\./.exec(p.text), l = open && g.lines[p.at?.i], side = open?.[1] === 'start' ? 'from' : 'to';
+  if (l && !l[side].tag && !l[side].line) l[side] = { ...l[side], label: l[side].label || 'Open end' };
+  return uncertain.filter((u) => !(u.where === p.where && ((u.text || 'Not sure about this one.') === p.text || (open && /is open\.$/.test(u.text)))));
 }

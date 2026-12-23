@@ -69,8 +69,8 @@ test('stopping the standby itself is explained correctly', async ({ page }) => {
   const [ok, bad, pump] = [await page.locator('.tag.ok').boundingBox(), await page.locator('.tag.bad').boundingBox(), await page.locator('.stops .failed').boundingBox()];
   const apart = (a, b) => a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height;
   expect(apart(ok, bad) && apart(ok, pump) && apart(bad, pump)).toBe(true); expect(ok.y).toBeGreaterThan(bad.y);
-  // both pumps stand above each other. A label below its pump leaves it free as well.
-  const x = pump.x + pump.width / 2, under = x > ok.x && x < ok.x + ok.width, at = { x, y: under ? ok.y - 16 : ok.y + ok.height / 2 };
+  // the standby stands 110 units of the drawing below it, the frame around the failed one is 78 wide
+  const at = { x: pump.x + pump.width / 2, y: pump.y + pump.height / 2 + (110 / 78) * pump.width };
   await page.mouse.click(at.x, at.y);
   await expect(page.locator('#answer')).toContainText('Standby feed pump stopped. Nothing else changes');
 });

@@ -163,3 +163,12 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Posts under high pipes are not on the drawing.** They are only there so that no pipe floats, nobody can stop them and they do not count. To change: `supports()` in `app/adapter.js`.
 - **High pipes come down to about 5 metres before they cross the plant,** as in a real one. That also took away the triangle over the distillation column. To change: `RACK` and `BEND` in `app/adapter.js`.
 - **The plant always fills the free part of the screen,** so a small plant looks as large as a big one. To change: `frame()` in `app/plant-view.js`.
+## Check the drawing, second round (23 December 2026)
+
+- **Each uncertain point has its own answers,** for example "Turn it around" instead of only "It is right". The app recognises them by the text of the point. To change: `answers()` in `app/edit.js`. A new text without an entry there gets "It is right" and "Change it".
+- **An answer settles only its own point.** A field that is changed by hand still settles every doubt about that part, because whoever corrects it has looked at it. To change: `change()` in `app/screens/check.js`.
+- **An open line end can be confirmed ("It goes on outside").** It then gets the text "Open end" and is no longer listed. The calculation is the same.
+- **Pulling a line moves one straight piece, both ends stay connected.** Free corners were left out, because the plant has only level and upright pipes. Own drawings where our symbol has its connection on another side can only be pulled under "Corrected". To change: `bendable()` and `bend()` in `app/edit.js`.
+- **After "Turn it around", another type or another pairing, the marks stay on the printed line,** because the drawing has not changed. To change: `onPaper()` in `app/edit.js`.
+- **In a plan built by hand the product arrives where the plant ends at the moment,** until somebody chooses the place. A choice is kept in the plant as `goalBy`.
+- **On a phone the drawing comes closer to what is selected** (up to 2.4 times), and goes back to the whole drawing in the list. To change: `NEAR` in `app/sheet-view.js`.
