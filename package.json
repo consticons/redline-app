@@ -22,6 +22,8 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@cfworker/json-schema": "^4.1.9",
     "@playwright/test": "^1.63.0",
     "vite": "^8.4.5"
   }
