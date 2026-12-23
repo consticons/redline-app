@@ -30,3 +30,4 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Red bars only for the machine that is down,** not for the top of the ranking as on the website, because the specification keeps red for failures.
 - **No automatic fix** for valves, and none where a second machine does not fit on the sheet (the distillation column). The app says so.
 - **Three spacings are tried side by side** in separate workers on devices with four or more processor cores, one after the other on smaller ones. To change: `GAPS` in `app/build.js`.
+- **On the flat drawing a label moves beside its machine** when it would hide another labelled machine, for example the failed pump above its standby. To change: `Tags.set()` in `src/tags.js`.
