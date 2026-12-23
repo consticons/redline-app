@@ -71,12 +71,12 @@ Open points that were decided without asking: what was open, what was chosen, ho
 
 ## Task 6, accounts and saving (23 December 2026)
 
-- **What is open stays in the browser, "Save" puts a copy where it belongs:** into the account, or without one into this browser. An example becomes a plant with an address of its own, a plant that was saved before is replaced. With two devices the last one to save wins. Change `save()` in `app/work.js`.
+- **What is open stays in the browser, "Save" puts a copy where it belongs:** into the account, or without one into this browser. An example becomes a plant with an address of its own, a plant that was saved before is replaced. With two devices, or two tabs with the same plant, the last one to save wins. Change `save()` in `app/work.js`.
 - **An accepted standby machine is saved as a normal part of the plant,** a proposal that was not taken is not saved.
 - **The drawing goes to the account only with a tick, off by default.** Without it the drawing stays in the browser it was opened in, because the editor needs it, and the app says so. It is removed there at sign-out. On other devices Redline then draws a clean sheet from the plant. For the examples there is no question, their drawings belong to the app. Unticking and saving deletes it from the account.
-- **Whoever signs out leaves no open plant behind.** Other tabs start again, and the same happens when a session ends in another way, so unsaved corrections are lost then. Plants saved in the browser without an account stay, and can be moved to an account. Change `app/account/index.js`.
+- **Whoever signs out leaves no open plant behind.** Other tabs start again, and the same happens when a session ends in another way, at the latest when the app is opened again, so unsaved corrections are lost then. Without a network the app cannot tell and leaves them. Plants saved in the browser without an account stay, and can be moved to an account. Change `app/account/index.js`.
 - **What was open before signing in stays open,** so that somebody can try first and create an account to save it.
 - **Links in emails work in another browser too** (the "implicit" way of Supabase). The other way, PKCE, is stricter but only works in the browser that asked. Change `flowType` in `app/account/supabase.js`.
-- **Limits:** 100 plants per account, 1 MB each, one drawing of 10 MB each (PNG, JPEG, WebP, SVG), passwords from 8 characters. Change them with a new migration, the numbers in `app/storage/supabase.js` and `SHORTEST` in `app/screens/account.js`.
+- **Limits:** 100 plants per account, 1 MB each, 100 drawings of 10 MB each (PNG, JPEG, WebP, SVG), passwords from 8 characters. Change them with a new migration, the numbers in `app/storage/supabase.js` and `SHORTEST` in `app/screens/account.js`.
 - **A secret key in `VITE_SUPABASE_PUBLISHABLE_KEY` stops the build,** see `vite.config.js`.
 - **New packages:** `@supabase/supabase-js`, loaded only when Supabase is connected, and `fake-indexeddb` for tests.

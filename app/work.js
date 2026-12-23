@@ -28,8 +28,9 @@ async function draft(id) {
   if (fallback.has(id)) return fallback.get(id);
   try { const s = await here.get(OPEN + id); return s ? JSON.parse(s) : null; } catch { return null; } // private mode or damaged
 }
+// Resolves to false if it only lasts until a reload.
 async function keepDraft(id, data) {
-  try { await here.put(OPEN + id, JSON.stringify(data), data.graph.name || ''); fallback.delete(id); } catch { fallback.set(id, data); }
+  try { await here.put(OPEN + id, JSON.stringify(data), data.graph.name || ''); fallback.delete(id); return true; } catch { fallback.set(id, data); return false; }
 }
 export async function dropDraft(id) { fallback.delete(id); try { await here.remove(OPEN + id); } catch { /* nothing to drop */ } }
 
@@ -51,20 +52,27 @@ const original = async (id) => dropStandby(await example(id).graph()); // the pr
 // Resolves to null if there is no such plant here. Rejects if the account does not answer.
 //   work       where its corrections are kept       kept      what is stored of it, if anything
 //   image      the drawing, or null: draw printed()  isSaved   it is saved and has no newer corrections
+//   place      where it is saved, see place()
 //   load()     the graph to build                    printed() the graph as it was read
 export async function find(id) {
   const ex = example(id);
   if (ex) return { ...ex, base: id, work: MINE + id, start: EXAMPLE, label: EXAMPLE, load: () => ex.graph(), printed: () => original(id) };
-  const open = await draft(id), stored = open || !isOwn(id) ? null : JSON.parse((await read(id)) ?? 'null'), kept = open ?? stored;
+  const open = await draft(id), stored = open || !isOwn(id) ? null : await read(id), kept = open ?? stored?.kept;
   const base = kept && example(kept.base ?? id.slice(MINE.length)); if (!kept || (!base && !kept.printed)) return null;
   const start = kept.label ?? EXAMPLE, own = isOwn(id) ? await pictureOf(id, kept) : null;
   return {
     id, work: id, base: base?.id, name: kept.graph.name || base?.name || 'Your plant', start, label: kept.corrected ? (base ? CORRECTED : OWN_CORRECTED) : start,
-    corrected: !!kept.corrected, kept, isSaved: !!stored, hasDrawing: !!own, image: base?.image ?? own,
+    corrected: !!kept.corrected, kept, isSaved: !!stored, place: stored?.place, hasDrawing: !!own, image: base?.image ?? own,
     load: async () => kept.graph, printed: async () => kept.printed ?? original(base.id),
   };
 }
-async function read(id) { try { return await saved().get(SAVED + id); } catch (e) { if (account?.user) throw e; } } // a browser that keeps nothing has no saved plants
+export const place = () => account?.user?.id ?? 'browser'; // where "Save" would put a plant right now
+async function read(id) {
+  const at = place(), cloud = account?.user && await saved().get(SAVED + id); if (cloud) return { kept: JSON.parse(cloud), place: at };
+  try { const text = await here.get(SAVED + id); return text ? { kept: JSON.parse(text), place: 'browser' } : null; } catch { return null; } // a browser that keeps nothing has no saved plants
+}
+// Does the account hold the drawing? A copy that is open here may be older than what another device saved.
+export async function drawingStored(id) { const text = account?.user && isOwn(id) ? await saved().get(SAVED + id) : null; return !!text && !!JSON.parse(text).drawing; }
 // The drawing as an address for an <img>. Plants without one get a clean sheet, drawn from what was read.
 export async function sheetOf(src) { if (src.image) return src.image; await fonts(); return sheetImage(await src.printed()); }
 export const newId = () => OWN + crypto.randomUUID();
@@ -83,21 +91,21 @@ export function saveDraft(src, { graph, uncertain, corrected }) {
 }
 
 // Saves a plant. An example becomes a plant of its own, everything else is saved in
-// its place. withDrawing: may the drawing go to the account, too?
-// Resolves to { id, drawing }, drawing is false if only the drawing could not be saved.
-export async function save(src, graph, { corrected, withDrawing = false }) {
-  const id = isOwn(src.id) ? src.id : newId(), store = saved(), key = SAVED + id, had = !!src.kept?.drawing, cloud = store !== here;
-  const record = { ...(src.kept ?? { base: src.base }), graph, uncertain: src.kept?.uncertain ?? [], corrected, drawing: had };
-  const put = () => store.put(key, JSON.stringify(record), (graph.name || src.name).replace(/\0/g, '').slice(0, 200));
-  await put(); let drawing = true;
-  if (cloud && src.hasDrawing && withDrawing !== had) {
-    try {
-      if (withDrawing) await store.putPicture(key, await (await fetch(src.image)).blob()); else await store.removePicture(key);
-      record.drawing = withDrawing; await put();
-    } catch (e) { console.warn(e); drawing = false; }
+// its place. withDrawing: may the drawing be in the account, too? undefined: as it was.
+// Resolves to { id, drawing }, drawing is false if only the choice about the drawing could not be saved.
+export async function save(src, graph, { corrected, withDrawing }) {
+  const opened = src.kept, id = isOwn(src.id) ? src.id : newId(), store = saved(), at = place(), key = SAVED + id, cloud = store !== here, had = await drawingStored(id), want = cloud && (withDrawing ?? had);
+  const put = async (drawing) => { const kept = { ...(opened ?? { base: src.base }), graph, uncertain: opened?.uncertain ?? [], corrected, drawing }; await store.put(key, JSON.stringify(kept), (graph.name || src.name).replace(/\0/g, '').slice(0, 200)); record = kept; };
+  // The account must never hold a drawing without saying so: it is announced before it goes there, and taken back after it is gone.
+  let record, drawing = true; await put(had || want);
+  if (cloud && want !== had) {
+    try { if (want) await store.putPicture(key, await (await fetch(src.image)).blob()); else { await store.removePicture(key); await put(false); } } catch (e) {
+      console.warn(e); drawing = false; if (want) { await put(false).catch(() => {}); record = { ...record, drawing: false }; }
+    }
   }
-  if (src.work === src.id) await dropDraft(src.id); // what was open is what was saved
-  Object.assign(src, { id, work: id, kept: record, isSaved: true, corrected });
+  if (cloud) await here.remove(key).catch(() => {}); // it has moved, if it was saved in this browser before
+  if (src.work === src.id && opened) { const now = await draft(src.id); if (now && JSON.stringify(now) === JSON.stringify(opened)) await dropDraft(src.id); } // unless it was corrected again meanwhile
+  Object.assign(src, { id, work: id, kept: record, isSaved: true, place: at, corrected });
   return { id, drawing };
 }
 
@@ -107,7 +115,7 @@ export async function listOpen() { try { return (await here.list(OPEN)).map((x) 
 // Deletes a plant for good, with its drawing.
 export async function remove(id) {
   const store = saved(), key = SAVED + id;
-  if (isOwn(id)) { await store.removePicture(key).catch((e) => { if (store !== here) throw e; }); await store.remove(key); if (store !== here) await here.removePicture(key).catch(() => {}); }
+  if (isOwn(id)) { await store.removePicture(key).catch((e) => { if (store !== here) throw e; }); await store.remove(key); if (store !== here && (await here.get(key).catch(() => '')) === undefined) await here.removePicture(key).catch(() => {}); } // a copy saved in this browser keeps its drawing
   if (shown.has(id)) { URL.revokeObjectURL(shown.get(id)); shown.delete(id); }
   await dropDraft(id);
 }
