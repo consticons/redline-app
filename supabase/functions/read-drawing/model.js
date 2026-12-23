@@ -47,9 +47,18 @@ export const request = (type, data, model = MODEL) => ({
   fallbacks: 'default', // if a safety filter declines by mistake, another model answers
 });
 
-// Asks the model. Throws if the answer cannot be used.
-export async function ask(client, type, data, { model, signal } = {}) {
+// Every attempt is paid for: also one that was declined before another model took over.
+const usageOf = ({ model, usage }) => (usage.iterations?.length ? usage.iterations : [usage]).map((u) => ({
+  model: u.model ?? model, input: u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), output: u.output_tokens,
+}));
+
+// Asks the model. Throws if the answer cannot be used. used(list) hears what was
+// paid for in both cases, scripts/ai-check.mjs turns it into dollars.
+export async function ask(client, type, data, { model, signal, used } = {}) {
   const message = await client.beta.messages.stream(request(type, data, model), { signal }).finalMessage();
+  used?.(usageOf(message));
   if (message.stop_reason !== 'end_turn') throw new Error(`no usable answer: ${message.stop_reason}`);
-  return JSON.parse(message.content.findLast((block) => block.type === 'text')?.text ?? '');
+  // If another model took over halfway, it goes on where the first one stopped, or starts again.
+  const texts = message.content.filter((block) => block.type === 'text').map((block) => block.text);
+  try { return JSON.parse(texts.join('')); } catch { return JSON.parse(texts.at(-1) ?? ''); }
 }

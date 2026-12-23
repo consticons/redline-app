@@ -61,12 +61,15 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Task 7, prepared AI reading (23 December 2026)
 
 - **Model:** `claude-opus-5-6`, medium effort. To change: the secret `AI_MODEL`, or `request()` in `supabase/functions/read-drawing/model.js`.
-- **Limits:** 5 drawings per visitor and 30 for everybody per day, 5 MB per picture, one reading at most 130 seconds. To change: secrets, see `docs/SETUP_KI.md`.
+- **Limits:** 5 drawings per visitor and 10 for everybody per day (30 until the credit was known), 5 MB per picture, one reading at most 130 seconds. To change: secrets, see `docs/SETUP_KI.md`.
 - **Visitors without an account may use it,** because the specification says that everything except saving works without one. A visitor is counted by a hash of the address that changes every day. To change: `verify_jwt` in `supabase/config.toml`.
 - **The browser puts every picture on a white 16:9 sheet of 2560 × 1440.** That is the largest size the model sees without scaling, so its positions fit the sheet exactly. To change: `WIDTH` and `HEIGHT` in `app/read-picture.js`.
 - **The function takes PNG and JPEG only.** A PDF page has to be turned into a picture in the browser first, because positions on a PDF cannot be traced back reliably.
 - **The model only describes the drawing.** Services and dependencies are derived by our own code afterwards. Broken references, double tags and missing pipe sizes are repaired and listed as uncertain, never silently.
 - **The answer starts at once with spaces,** because Supabase cuts a silent connection after 150 seconds. Errors after that point come with status 200 and `{ "error": … }`.
+- **The function says what a reading took** (`usage`: model, tokens in and out, one entry per attempt) and which model it uses. Anybody can see that, it is not a secret. To change: `usageOf()` in `model.js`.
+- **The check script counts too high rather than too low.** Before every reading it adds the most a reading can cost, a full answer that is declined and then given again by a stand-in model. That is 1.31 dollars, so it stops once about 0.69 dollars are spent, although 2 are allowed. A reading without a number counts as the most possible and ends the run. So does an error that does not come from the function itself, because the AI can have started by then. If the script stops early, it shows the command for the remaining examples. To change: `BUDGET`, `PRICES` and `mostOf()` in `scripts/ai-check.mjs`.
+- **The guide downloads `claude/night`,** because `main` does not have the function. After a merge into `main` change the link in `docs/SETUP_KI.md`.
 - **No upload button yet.** It belongs to task 5, together with the other files.
 
 ## Task 6, accounts and saving (23 December 2026)

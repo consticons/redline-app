@@ -1,6 +1,6 @@
 // GET says whether reading is switched on. POST takes one picture as its body and
 // answers { graph, uncertain } or { error }. The reasons are explained to people
-// in app/read-picture.js.
+// in app/read-picture.js. Once the model has answered, usage says what it took.
 import { fits, LARGEST, pictureOf } from './picture.js';
 import { ReadingError, toGraph } from './graph.js';
 
@@ -14,11 +14,11 @@ const STATUS = { off: 503, visitor: 429, day: 429, large: 413, type: 415, bad: 4
 const say = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: HEADERS });
 const refuse = (error) => say({ error }, STATUS[error]);
 
-// read(type, base64, signal) asks the model, missing as long as there is no key.
+// read(type, base64, signal, used) asks the model, missing as long as there is no key.
 // take(headers) counts a reading. seconds: how long one may take.
-export const handler = ({ read, take, seconds = 130, beat = 10_000 }) => async (request) => {
+export const handler = ({ read, take, model, seconds = 130, beat = 10_000 }) => async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEADERS });
-  if (request.method === 'GET') return say({ ready: !!read });
+  if (request.method === 'GET') return say({ ready: !!read, model });
   if (request.method !== 'POST') return say({ error: 'bad' }, 405);
   if (!read) return refuse('off');
 
@@ -47,15 +47,15 @@ export const handler = ({ read, take, seconds = 130, beat = 10_000 }) => async (
     start(out) {
       out.enqueue(text.encode(' ')); pulse = setInterval(() => out.enqueue(text.encode(' ')), beat);
       (async () => {
-        let result;
-        try { result = toGraph(await read(picture.type, base64(bytes), quit.signal), picture); }
+        let result, usage;
+        try { result = toGraph(await read(picture.type, base64(bytes), quit.signal, (list) => { usage = list; }), picture); }
         catch (error) {
           const e = quit.signal.aborted ? quit.signal.reason : error, reason = e instanceof ReadingError ? e.reason : 'failed';
           if (reason !== 'nothing') console.error(why(e)); // no content of a drawing may end up in the logs
           result = { error: reason };
         }
         stop();
-        try { out.enqueue(text.encode(JSON.stringify(result))); out.close(); } catch { /* nobody is listening any more */ }
+        try { out.enqueue(text.encode(JSON.stringify({ ...result, usage }))); out.close(); } catch { /* nobody is listening any more */ }
       })();
     },
     cancel() { stop(); quit.abort(new ReadingError('gone')); }, // the visitor has left, so stop paying

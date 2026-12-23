@@ -15,12 +15,12 @@ export function answerFor(graph, { width = 2560 } = {}) {
   };
 }
 
-// The answer as the API streams it.
-export function stream(text, { stop = 'end_turn' } = {}) {
-  const usage = { input_tokens: 1, output_tokens: 1 }, events = [
+// The answer as the API streams it, a list of texts as several blocks.
+export function stream(text, { stop = 'end_turn', usage = { input_tokens: 1, output_tokens: 1 } } = {}) {
+  const events = [
     { type: 'message_start', message: { id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [], stop_reason: null, stop_sequence: null, usage } },
     { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } }, { type: 'content_block_stop', index: 0 },
-    { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text } }, { type: 'content_block_stop', index: 1 },
+    ...[text].flat().flatMap((part, i) => [{ type: 'content_block_start', index: i + 1, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: i + 1, delta: { type: 'text_delta', text: part } }, { type: 'content_block_stop', index: i + 1 }]),
     { type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage }, { type: 'message_stop' },
   ];
   return new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });

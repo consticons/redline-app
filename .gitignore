@@ -9,3 +9,4 @@ playwright-report/
 supabase/.branches/
 supabase/.temp/
 dist-connected/
+ki-pruefung*.json

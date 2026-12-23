@@ -120,10 +120,22 @@ await test('the request to the model', async () => {
   for (const stop of ['max_tokens', 'refusal', 'schema_enforcement_failed']) await assert.rejects(ask(fakeClient(() => stream('{}', { stop })), 'image/png', ''), new RegExp(stop));
   await assert.rejects(ask(fakeClient(() => stream('{"a":')), 'image/png', ''), SyntaxError);
 });
+await test('an answer that another model finished or began again', async () => {
+  const whole = JSON.stringify(skid());
+  for (const parts of [[whole.slice(0, 90), whole.slice(90)], [whole.slice(0, 90), whole]]) assert.deepEqual(await ask(fakeClient(() => stream(parts)), 'image/png', ''), skid());
+});
+await test('what a reading took is reported, also if it failed', async () => {
+  const usage = { input_tokens: 40, output_tokens: 50 }, iterations = [{ type: 'message', model: 'claude-opus-5-6', input_tokens: 10, output_tokens: 20 }, { type: 'fallback_message', model: 'claude-opus-4-8', input_tokens: 30, cache_read_input_tokens: 5, output_tokens: 50 }];
+  const run = async (text, more) => (await handler({ take: async () => 'ok', read: (type, data, signal, used) => ask(fakeClient(() => stream(text, more)), type, data, { signal, used }) })(new Request('http://x/', { method: 'POST', body: png(2560, 1440) }))).json();
+  const one = [{ model: 'claude-opus-5-6', input: 40, output: 50 }], good = await run(JSON.stringify(skid()), { usage });
+  assert.ok(good.graph); assert.deepEqual(good.usage, one);
+  assert.deepEqual(await run('{}', { usage, stop: 'max_tokens' }), { error: 'failed', usage: one }); assert.deepEqual(await run('{"a":', { usage }), { error: 'failed', usage: one });
+  assert.deepEqual((await run(JSON.stringify(skid()), { usage: { ...usage, iterations } })).usage, [{ model: 'claude-opus-5-6', input: 10, output: 20 }, { model: 'claude-opus-4-8', input: 35, output: 50 }]);
+});
 
 const post = (body, headers = {}) => new Request('http://x/', { method: 'POST', body, headers, duplex: 'half' }), ok = async () => 'ok', good = async () => skid(), picture = png(2560, 1440);
 await test('GET says if reading is switched on', async () => {
-  for (const [service, ready] of [[{ take: ok }, false], [{ take: ok, read: good }, true]]) assert.deepEqual(await (await handler(service)(new Request('http://x/'))).json(), { ready });
+  for (const [service, ready] of [[{ take: ok }, false], [{ take: ok, read: good }, true]]) assert.deepEqual(await (await handler({ ...service, model: 'm' })(new Request('http://x/'))).json(), { ready, model: 'm' });
   assert.equal((await handler({})(new Request('http://x/', { method: 'OPTIONS' }))).headers.get('access-control-allow-origin'), '*');
   assert.equal((await handler({})(new Request('http://x/', { method: 'DELETE' }))).status, 405);
 });
@@ -164,8 +176,8 @@ await test('visitors are counted without storing who they are', async () => {
   assert.equal(addressOf(h({ 'x-forwarded-for': '2001:db8::1' })), addressOf(h({ 'x-forwarded-for': '2001:0db8:0:0:9:9:9:9' }))); assert.equal(addressOf(h({})), 'unknown');
 });
 await test('counting in the database', async () => {
-  let sent; const go = (body, status = 200) => async (url, init) => { sent = { url, ...init }; return Response.json(body, { status }); }, limits = { perVisitor: 5, perDay: 30 };
-  assert.equal(await take('http://db', 'sb_secret_x', 'v', limits, go('ok')), 'ok'); assert.equal(sent.url, 'http://db/rest/v1/rpc/take_ai_reading'); assert.ok(!sent.headers.authorization); assert.deepEqual(JSON.parse(sent.body), { visitor: 'v', per_visitor: 5, per_day: 30 });
+  let sent; const go = (body, status = 200) => async (url, init) => { sent = { url, ...init }; return Response.json(body, { status }); }, limits = { perVisitor: 5, perDay: 10 };
+  assert.equal(await take('http://db', 'sb_secret_x', 'v', limits, go('ok')), 'ok'); assert.equal(sent.url, 'http://db/rest/v1/rpc/take_ai_reading'); assert.ok(!sent.headers.authorization); assert.deepEqual(JSON.parse(sent.body), { visitor: 'v', per_visitor: 5, per_day: 10 });
   await take('http://db', 'eyJx', 'v', limits, go('day')); assert.equal(sent.headers.authorization, 'Bearer eyJx');
   await assert.rejects(take('http://db', 'k', 'v', limits, go({}, 404)), /404/); await assert.rejects(take('http://db', 'k', 'v', limits, go('maybe')), /could not be read/);
 });
