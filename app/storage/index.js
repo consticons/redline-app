@@ -14,7 +14,9 @@ export const OPEN = 'open/', SAVED = 'plants/'; // how the ids start
 export const saved = () => account?.user?.store ?? here;
 
 // Forgets the open plants, and drawings that belong to no plant saved in this browser.
+export const forgetters = []; // whoever holds something of a plant in memory drops it here, too
 export async function forgetOpen() {
+  for (const drop of forgetters) drop();
   for (const { id } of await here.list(OPEN)) await here.remove(id);
   const kept = new Set((await here.list(SAVED)).map(({ id }) => id));
   for (const id of await here.pictures()) if (!kept.has(id)) await here.removePicture(id);

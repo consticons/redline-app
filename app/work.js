@@ -16,7 +16,7 @@
 import { example } from './examples.js';
 import { dropStandby } from './standby.js';
 import { sheetImage, fonts } from './sheet.js';
-import { here, saved, OPEN, SAVED } from './storage/index.js';
+import { here, saved, forgetters, OPEN, SAVED } from './storage/index.js';
 import { account } from './account/index.js';
 
 const MINE = 'my-', OWN = 'p-';
@@ -35,6 +35,7 @@ export async function dropDraft(id) { fallback.delete(id); try { await here.remo
 
 // Pictures of this visit, as addresses an <img> can show.
 const shown = new Map();
+forgetters.push(() => { fallback.clear(); for (const url of shown.values()) URL.revokeObjectURL(url); shown.clear(); }); // the next person must not find them
 const show = (id, blob) => { if (shown.has(id)) URL.revokeObjectURL(shown.get(id)); const url = URL.createObjectURL(blob); shown.set(id, url); return url; };
 async function pictureOf(id, kept) {
   if (shown.has(id)) return shown.get(id);
