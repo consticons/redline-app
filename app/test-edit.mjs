@@ -102,6 +102,10 @@ for (const id of IDS) for (const e0 of load(id).equipment) for (const via of ['g
   const g = load('skid'), before = structuredClone(g), v = g.valves.find((x) => x.tag), about = [v.tag, 'P-701', 'Plant'].map((where) => ({ where, text: '?' }));
   edit.removeLine(g, l(g, v.line)); check(edit.doubtsLeft(before, g, about).map((u) => u.where).join() === 'P-701,Plant', 'a doubt about a deleted valve stays');
   const open = load('skid'); edit.removeMachine(open, m(open, 'P-701')); check(edit.check(open).filter((p) => /is open\. Redline assumes that it goes on outside/.test(p.text)).length === 2, 'an open end does not say what is assumed');
+  // and that is how it is calculated, whether a text stands at the open end or not
+  for (const [id, line, side, tag] of [['distillation', 'B-401', 'to', 'P-402'], ['cooling', 'L-121', 'from', 'V-101']]) for (const E of [{}, { label: 'Open end' }]) {
+    let x = load(id); edit.setEnd(x, l(x, line), side, E); x = again(x); check(lost(x, tag) === 0, `${id}: ${tag} still stops the plant although ${line} is open`);
+  }
 }
 let seed = 7; const rnd = (n) => { seed = (seed * 16807) % 2147483647; return seed % n; }, any = (a) => a[rnd(a.length)];
 let steps = 0;
