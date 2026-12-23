@@ -330,7 +330,7 @@ export function check(g, uncertain = []) {
   for (const u of uncertain) say('unsure', u.where, u.text || 'Not sure about this one.');
   if (!out.some((p) => p.level === 'error')) try { // too weak even while everything runs
     const have = solve(model(g)).out;
-    if (have < 0.995) for (const s of Object.values(g.services)) for (const q of s.groups) { const tags = Object.keys(q.m), sum = tags.reduce((a, t) => a + q.m[t], 0); if (sum < 0.995 && !q.bypass) say('warn', tags[0], `${tags.length > 1 ? 'Together with the ones beside it, this' : 'This'} can carry only ${Math.round(sum * 100)}% of what the plant needs.`); }
+    if (have < 0.995) for (const s of Object.values(g.services)) for (const q of s.groups) { const tags = Object.keys(q.m), sum = tags.reduce((a, t) => a + q.m[t], 0); if (sum < 0.995 && !q.bypass) say('warn', tags.find((t) => names(g).has(t)) ?? 'Plant', `${tags.length > 1 ? 'Together with the ones beside it, this' : 'This'} can carry only ${Math.round(sum * 100)}% of what the plant needs.`); }
   } catch { /* the editor says so itself */ }
   const seen = {}; // the second of two equal tags is the one to change
   for (const p of out) {

@@ -6,15 +6,18 @@
 - **Task 1, base** (23 December 2026): first screen, list of examples, plant screen in 3D with ranking and failure, hash routes, messages for wrong addresses and missing WebGL. Plants are built in a web worker with progress, get a new `id` each time and are disposed. More than 127 parts are refused. Clicked through with all five examples at 1440 × 900 and 390 × 844.
 
 - **Task 2, whole story** (23 December 2026): pick an example, the drawing is marked with running counters, it folds up into the plant, a slider goes back and forth, the weakest point fails, a standby machine brings the output back to 100 %. All five examples, at 1440 × 900 and 390 × 844. Standby machines also work for every other machine that costs output, except the distillation column. New tests: `tests/story.spec.js` and `app/test-fixes.mjs`, which also compares the ranking with `expected.json`.
-- **Task 3, dependencies** (23 December 2026): `app/dependencies.js` derives services, groups, `needs`, `stops` and the output from machines, lines and valves alone. The app uses it for all five examples. All losses in `expected.json` are met, except for eleven tanks and drums that count now (see DECISIONS.md). A second, separate walk through the drawing checks that every part without which nothing reaches the output also brings the calculation to zero, `lint()` reports a difference. New tests: `app/test-dependencies.mjs` (examples, 17 small plants, 600 damaged drawings). Every machine that stops now says why.
+- **Task 3, dependencies** (23 December 2026): `app/dependencies.js` derives services, groups, `needs`, `stops` and the output from machines, lines and valves alone. The app uses it for all five examples. All losses in `expected.json` are met, except for eleven tanks and drums that count now (see DECISIONS.md). A second, separate walk through the drawing checks that every part without which nothing reaches the output also brings the calculation to zero, `lint()` reports a difference. New tests: `app/test-dependencies.mjs` (examples, 37 small plants, 500 random nets against a path search, 600 damaged drawings). Every machine that stops now says why.
 
 - **Task 2, independent check** (23 December 2026): all five examples clicked through again at 1440 × 900 and 390 × 844, every machine and valve stopped once, by someone who did not write the code. Fixed after it: the label of a standby machine no longer hides the failed machine on the flat drawing, label lines no longer run through the text of other labels, long names in the ranking are shown in full, the tag of P-402B is no longer cut off at the sheet edge.
+- **Task 4, check and correct** (23 December 2026): "Check the drawing" opens an editor beside the drawing. Machines, lines and valves can be added, changed, moved and deleted, with undo. It lists what is wrong or uncertain, asks what is not on the drawing ("Can P-101A run the plant alone?"), derives the dependencies again after every change and builds the corrected plant. A deliberately wrong graph is repaired only through the interface in `tests/editor.spec.js`. `app/test-edit.mjs` makes 750 random changes and checks the lines after each. Checked by a subagent that did not write it, at 1440 × 900 and 390 × 844, its findings are fixed.
 
 ## Open
 
-Tasks 4 to 10, see TASKS.md.
+Tasks 5 to 10, see TASKS.md.
 
-- `derive()` also returns the questions for the check step ("Can P-101A run the plant alone?", "Is there a way around FV-101?", "What is the output of the plant?"). Nothing shows them yet, that belongs to task 4.
+- Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed. Corrections are lost when the tab is closed (task 6).
+- Editor on a phone: machines cannot be dragged with a finger, and the switch between original and corrected drawing is missing.
+- Where two different streams meet, both count as needed. There is no question about it yet.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
 - In "Distillation column" the vapour pipe looks like a triangle above the column. The route is correct (up, back, across, down behind the column), it only looks odd from this side.
 - On the flat drawing a label can still cover machines next to it, for example the electrolyser stacks at 1024 × 768. Labels only make room for other labelled machines, and only where there is a free spot.
@@ -26,3 +29,4 @@ Tasks 4 to 10, see TASKS.md.
 
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.
+- The editor with a screen reader, and with more than 48 parts.

@@ -45,7 +45,11 @@ export function dropStandby(graph) { // the plant without the proposal
 export function keepStandby(graph) { // the proposal becomes a normal part of the plant
   const g = structuredClone(graph);
   for (const k of ['equipment', 'lines', 'valves']) for (const x of g[k] || []) delete x.standby;
-  for (const s of Object.values(g.services)) for (const q of s.groups || []) if (q.fix) { q.m = { ...q.m, ...q.fix }; delete q.fix; }
+  const branches = new Set(Object.values(g.services).flatMap((s) => s.groups || []).flatMap((q) => Object.keys(q.m)));
+  for (const [k, s] of Object.entries(g.services)) for (const q of s.groups || []) if (q.fix) {
+    q.m = { ...q.m, ...q.fix }; delete q.fix;
+    if (!branches.has(k)) for (const e of g.equipment) if (e.tag in q.m) e.capacity ??= q.m[e.tag]; // one more machine must not change what each of them can carry
+  }
   return g;
 }
 export const hasStandby = (graph) => graph.equipment.some((e) => e.standby);
