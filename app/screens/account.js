@@ -99,13 +99,18 @@ export const newPasswordScreen = (_, { signal }) => (!account.user ? go('#/forgo
   async send({ password }) { await account.setPassword(password); if (!signal.aborted) location.hash = goal; },
 })));
 export const accountScreen = (_, { signal }) => (!account.user ? go('#/sign-in') : screen('Your account', signal, (root) => {
-  const said = tell(), leave = el('button', { class: 'btn', onclick: async () => {
+  const said = tell(), left = el('div', { role: 'alert' }); let anyway = false; const leave = el('button', { class: 'btn', onclick: async () => {
     if (leave.getAttribute('aria-disabled')) return; leave.setAttribute('aria-disabled', 'true');
-    await signOut(); typed = ''; goal = '#/drawings'; location.hash = '#/';
+    leave.textContent = 'One moment'; const open = await signOut(anyway); // it finishes first what is still being saved
+    if (open.length) {
+      anyway = true; left.replaceChildren(...open.map((text) => el('p', { class: 'entry-p' }, text)));
+      leave.textContent = 'Sign out anyway'; leave.removeAttribute('aria-disabled'); return;
+    }
+    typed = ''; goal = '#/drawings'; location.hash = '#/';
   } }, 'Sign out');
   root.replaceChildren(...page('Your account', account.user.email, said ? el('p', { class: 'entry-p', role: 'alert' }, said) : null,
     el('h2', {}, 'What is stored'),
     el('p', {}, 'The plants you save. A drawing of your own is only stored if you tick the box for that plant.'),
     el('p', {}, 'When you sign out, plants that are open here and not saved are removed from this browser.'),
-    el('div', { class: 'ways' }, leave, el('a', { class: 'btn ghost', href: '#/forgot' }, 'Change password'))));
+    left, el('div', { class: 'ways' }, leave, el('a', { class: 'btn ghost', href: '#/forgot' }, 'Change password'))));
 }));

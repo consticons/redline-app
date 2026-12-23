@@ -159,6 +159,8 @@ function weld(open, tol, stay = () => false) {
   const mate = new Map();
   const boxes = parts.map((q) => grow(boxOf(q.pts), tol)), passes = (n) => parts.some((q, i) => has(boxes[i], n.p) && !n.ends.some((e) => e.q === q) && onPath(q.pts, n.p).d < tol); // two lines that end on a third one both branch off
   for (const n of nodes) {
+    const piece = (e) => (e.q.pts.length === 2 && !stay(n.p) ? dist(...e.q.pts) : 0), soft = n.ends.length > 1 && n.ends.flatMap((x, i) => n.ends.slice(i + 1).map((y) => { const [ax, ay] = unit(n.p, next(x)), [bx, by] = unit(n.p, next(y)); return { x, y, v: -(ax * bx + ay * by), k: piece(x) / (piece(y) || Infinity) }; })).filter((c) => c.v > 0.7 && c.v < 0.9998 && c.k > 0.5 && c.k < 2); // the next piece of a circle, whatever else touches it
+    const alike = soft && soft.length > 1 ? soft.filter((c) => c.k > 0.97 && c.k < 1.03) : soft; if (alike && alike.length === 1) { mate.set(alike[0].x, alike[0].y); mate.set(alike[0].y, alike[0].x); continue; }
     if (n.ends.length < 2 || stay(n.p) || passes(n)) continue; let free = n.ends.slice(); const straight = (a, b) => { const [ax, ay] = unit(n.p, next(a)), [bx, by] = unit(n.p, next(b)); return -(ax * bx + ay * by); };
     if (free.length > 2) { let best = null; for (const a of free) for (const b of free) if (a !== b && (!best || straight(a, b) > best.v + 1e-6)) best = { a, b, v: straight(a, b) }; free = best && best.v > 0.9 ? [best.a, best.b] : []; } // the others branch off
     if (free.length === 2 && straight(...free) > -0.98) { mate.set(free[0], free[1]); mate.set(free[1], free[0]); }
@@ -171,9 +173,37 @@ function weld(open, tol, stay = () => false) {
     let pts = q.pts.slice(); const bits = [q], add = (trail) => { for (const m of trail) { const p = m.last ? m.q.pts.slice().reverse() : m.q.pts; pts.push(...p.slice(1)); bits.push(m.q); } };
     add(run(q, true)); const back = run(q, false); pts.reverse(); add(back); if (!back.length) pts.reverse();
     const loop = pts.length > 3 && dist(pts[0], pts.at(-1)) <= tol; if (loop) pts.pop();
-    out.push({ ...q, pts, closed: loop || q.closed, curved: bits.some((b) => b.curved), w: Math.max(...bits.map((b) => b.w)), dash: bits.some((b) => b.dash) });
+    out.push({ ...q, pts, closed: loop || q.closed, curved: bits.some((b) => b.curved) || bent(pts, loop || q.closed), w: Math.max(...bits.map((b) => b.w)), dash: bits.some((b) => b.dash) });
   }
   return out;
+}
+
+// CAD programs draw circles and round heads as many short straight pieces: at least five in a row that turn the same way by a little.
+function bent(pts, closed) {
+  const p = closed ? [...pts, ...pts.slice(0, 5)] : pts; let run = 0, before = 0;
+  for (let i = 1; i + 1 < p.length; i++) {
+    const [ax, ay] = unit(p[i - 1], p[i]), [bx, by] = unit(p[i], p[i + 1]), turn = Math.atan2(ax * by - ay * bx, ax * bx + ay * by), t = Math.abs(turn), ratio = dist(p[i - 1], p[i]) / (dist(p[i], p[i + 1]) || 1);
+    const soft = t > 0.02 && t < 0.8 && ratio > 0.3 && ratio < 3.3; run = soft ? (Math.sign(turn) === before ? run + 1 : 1) : 0; before = soft ? Math.sign(turn) : 0; if (run >= 4) return true;
+  }
+  return false;
+}
+
+// CAD programs often draw an open arrowhead as two single strokes. Put them together, before they are taken for branches of the pipe.
+function chevrons(open, T) {
+  const spots = new Map(), key = (p) => p.map((v) => Math.round(v)).join(), at = (p) => [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => spots.get(key([p[0] + i, p[1] + j])) || [])).filter((e) => dist(e.p, p) < 0.8);
+  for (const q of open) for (const [p, far] of [[q.pts[0], q.pts[1]], [q.pts.at(-1), q.pts.at(-2)]]) { const k = key(p); if (!spots.has(k)) spots.set(k, []); spots.get(k).push({ q, p, far, short: q.pts.length === 2 && !q.curved && dist(p, far) < 1.6 * T }); }
+  const gone = new Set(), made = [];
+  for (const list of spots.values()) for (const a of list) {
+    if (!a.short || gone.has(a.q)) continue; const here = at(a.p).filter((e) => e.q !== a.q && !gone.has(e.q));
+    for (const b of here) {
+      const L = dist(a.p, a.far); if (!b.short || Math.abs(L - dist(b.p, b.far)) > 0.1 * L) continue;
+      const u = unit(a.p, a.far), v = unit(b.p, b.far), cos = u[0] * v[0] + u[1] * v[1]; if (cos < 0.05 || cos > 0.97) continue;
+      const mid = unit([0, 0], [u[0] + v[0], u[1] + v[1]]), shaft = here.some((e) => { const w = unit(e.p, e.far); return e !== b && dist(e.p, e.far) > 0.8 * L && w[0] * mid[0] + w[1] * mid[1] > 0.99; }); // the pipe runs between them
+      if (!shaft || at(a.far).some((e) => dist(e.far, b.far) < 0.8 && e.q !== a.q)) continue;
+      gone.add(a.q); gone.add(b.q); made.push({ ...a.q, pts: [a.far, a.p, b.far] }); break;
+    }
+  }
+  return made.length ? [...open.filter((q) => !gone.has(q)), ...made] : open;
 }
 
 // Four single lines that form a rectangle, also if something else touches its corners.
@@ -268,18 +298,26 @@ export function readPlan(input) {
   // Filled strips are thin lines in some programs, large filled areas are background.
   const strokes = visible.flatMap((q) => { const b = boxOf(q.pts), thin = Math.min(b[2] - b[0], b[3] - b[1]); return q.closed && q.fill === 'dark' && !q.stroke && !q.curved && thin < 0.35 * T && longest(b) > 4 * thin ? [{ ...q, closed: false, stroke: 'dark', w: thin, pts: b[2] - b[0] > b[3] - b[1] ? [[b[0], (b[1] + b[3]) / 2], [b[2], (b[1] + b[3]) / 2]] : [[(b[0] + b[2]) / 2, b[1]], [(b[0] + b[2]) / 2, b[3]]] }] : [q]; });
   const { shapes, texts: words, name, drawing } = withoutFrame(rectangles(once(strokes), T), texts, T);
-  const solid = shapes.filter((q) => !q.dash), dashed = shapes.filter((q) => q.dash && !q.closed);
-  const loops = weld(solid.filter((q) => !q.closed && q.stroke), 0.8), closed = [...solid.filter((q) => q.closed), ...loops.filter((q) => q.closed)];
+  const solid = shapes.filter((q) => !q.dash).map((q) => (!q.curved && q.pts.length > 5 && bent(q.pts, q.closed) ? { ...q, curved: true } : q)), dashed = shapes.filter((q) => q.dash && !q.closed);
+  const loops = weld(chevrons(solid.filter((q) => !q.closed && q.stroke), T), 0.8), closed = [...solid.filter((q) => q.closed), ...loops.filter((q) => q.closed)];
   const small = smallParts(closed, words, T), { open: strokesLeft, arrows: vees, valves: more } = openParts(loops.filter((q) => !q.closed), small.dots, T);
   let open = strokesLeft; const arrows = [...small.arrows, ...vees, ...sheet.arrows], valves = [...small.valves, ...more.filter((v) => !small.valves.some((o) => gapOf(o.b, v.b) < 1))];
   // A check valve drawn as a triangle with a bar at its tip, often with a second bar behind it.
-  const open3 = small.rest.filter((f) => f.c.length === 3 && f.size < 3 * T).flatMap((f) => f.c.map((tip) => { const o = f.c.filter((q) => q !== tip), base = [(o[0][0] + o[1][0]) / 2, (o[0][1] + o[1][1]) / 2]; return { f, tip, base, dir: unit(base, tip), size: f.size, even: Math.abs(dist(o[0], tip) - dist(o[1], tip)) < 0.1 * f.size }; })).filter((a) => a.even);
+  const open3 = small.rest.filter((f) => f.c.length === 3 && f.size < 3 * T).concat(small.rest.filter((f) => f.c.length === 4 && f.size < 1.5 * T && area(f.c) < 0.45 * (f.b[2] - f.b[0]) * (f.b[3] - f.b[1])).map((f) => Object.assign(f, { c: dartOf(f.c) }))).flatMap((f) => f.c.map((tip) => { const o = f.c.filter((q) => q !== tip), base = [(o[0][0] + o[1][0]) / 2, (o[0][1] + o[1][1]) / 2]; return { f, tip, base, dir: unit(base, tip), size: f.size, even: Math.abs(dist(o[0], tip) - dist(o[1], tip)) }; })).filter((a) => a.even < 0.2 * a.size);
   for (const a of [...arrows, ...open3]) {
-    const barAt = (p) => open.find((q) => q.pts.length === 2 && !q.curved && dist(...q.pts) > 0.5 * a.size && dist(...q.pts) < 1.6 * a.size && dist(centre(boxOf(q.pts)), p) < 0.2 * a.size && Math.abs((q.pts[1][0] - q.pts[0][0]) * a.dir[0] + (q.pts[1][1] - q.pts[0][1]) * a.dir[1]) < 0.1 * a.size), bar = barAt(a.tip); if (!bar || (!a.f && !barAt(a.base))) continue; // a filled one alone is an arrow at a flange
+    const barAt = (p) => open.find((q) => q.pts.length === 2 && !q.curved && dist(...q.pts) > 0.5 * a.size && dist(...q.pts) < 1.6 * a.size && dist(centre(boxOf(q.pts)), p) < 0.2 * a.size && Math.abs((q.pts[1][0] - q.pts[0][0]) * a.dir[0] + (q.pts[1][1] - q.pts[0][1]) * a.dir[1]) < 0.1 * a.size), bar = barAt(a.tip); if (!bar || (!a.f && !barAt(a.base)) || a.even > 0.1 * a.size) continue; // a filled one alone is an arrow at a flange
     const b = [[a.base, a.tip], bar.pts].map(boxOf).reduce(join); if (words.some((t) => t.kind === 'tag' && /[A-Z]+/.exec(t.s)[0] in TAGS && gapOf(textBox(t), b) < 3 * T && !small.rest.some((f) => f !== a.f && f.size > a.size && gapOf(textBox(t), f.b) < (f.round && f.size < 6 * T ? 8 * T : gapOf(textBox(t), b))))) continue; // a small pump or fan
     if (valves.some((v) => gapOf(v.b, b) < 1)) continue;
     const back = barAt(a.base); open = open.filter((q) => q !== bar && q !== back); if (a.f) small.rest = small.rest.filter((f) => f !== a.f); valves.push({ p: centre(b), b });
   }
+  // An arrowhead that is only outlined: slim, small, and the pipe comes in at its base.
+  const drawnArrows = arrows.length; // where arrowheads are filled or open, an outlined triangle is rather a reducer
+  for (const a of open3) {
+    if (!small.rest.includes(a.f) || a.size > 1.8 * T || dist(...a.f.c.filter((q) => q !== a.tip)) > 1.1 * dist(a.f.c.find((q) => q !== a.tip), a.tip)) continue;
+    const shaft = open.some((q) => segs(q.pts).some(([p, e]) => { const w = unit(p, e); return Math.abs(w[0] * a.dir[0] + w[1] * a.dir[1]) > 0.99 && onSeg([p, e], a.base).d < 0.25 * T && dist(p, e) > 0.5 * a.size; })); if (!shaft) continue;
+    small.rest = small.rest.filter((f) => f !== a.f); arrows.push({ tip: a.tip, base: a.base, dir: a.dir, size: a.size, sure: true, hollow: true });
+  }
+  const reducers = drawnArrows > arrows.length - drawnArrows;
   // A tank without a lid is a U with both ends free.
   const lonely = (p, me) => !open.some((q) => q !== me && onPath(q.pts, p).d < 0.5 * T) && !closed.some((q) => onPath(ring(q), p).d < 0.5 * T) && !arrows.some((a) => dist(a.tip, p) < 0.5 * T);
   for (const q of open.slice()) {
@@ -416,7 +454,8 @@ export function readPlan(input) {
   for (const o of [...found, ...free, ...valves]) if (o.words && (!o.name || (valves.includes(o) && !o.tagAt?.name))) o.name = o.words.sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.s).join(' ').slice(0, 60);
 
   // --- types ---
-  const flow = pipes.map((q) => arrowOn(q, pipes, arrows, T)); // 1: as drawn, -1: against it, 0: nothing found
+  const flow = pipes.map((q) => arrowOn(q, pipes, reducers ? arrows.filter((a) => !a.hollow) : arrows, T)); // 1: as drawn, -1: against it, 0: nothing found
+  const doubtful = pipes.filter((q, i) => { const mine = flow[i] ? arrows.filter((a) => onPath(q.pts, a.tip).d < 0.5 * T) : []; return mine.length && mine.every((a) => a.hollow && Math.min(dist(a.tip, q.pts[0]), dist(a.tip, q.pts.at(-1))) > T); });
   const wide = Math.max(...pipes.map((q) => q.w)), thin = Math.min(...pipes.map((q) => q.w)), twoWidths = wide > 1.35 * thin && pipes.some((q) => q.w > 1.35 * thin);
   const usedTags = new Set(found.map((m) => m.tag).filter(Boolean));
   found.forEach((m, i) => {
@@ -473,7 +512,7 @@ export function readPlan(input) {
   const bare = pipes.filter((q, i) => !q.dn && !vents.has(i)).length, many = sized && bare > 3; if (many) doubt('Plant', `${bare} lines have no pipe size. DN 80 is assumed for them.`);
   const lines = pipes.flatMap((q, i) => {
     if (vents.has(i)) return []; const [a, b] = flow[i] > 0 ? [0, 1] : [1, 0], path = flow[i] > 0 ? q.pts : q.pts.slice().reverse();
-    if (guessed[i]) doubt(ids[i], 'No arrow was found. The flow direction is a guess.'); if (sized && !q.dn && !many) doubt(ids[i], 'No pipe size was found. DN 80 is assumed.');
+    if (guessed[i]) doubt(ids[i], 'No arrow was found. The flow direction is a guess.'); else if (doubtful.includes(q)) doubt(ids[i], 'Only a small triangle shows the flow direction here. Is it an arrow?'); if (sized && !q.dn && !many) doubt(ids[i], 'No pipe size was found. DN 80 is assumed.');
     for (const j of [0, 1]) if (!ends[i][j].m && !ends[i][j].on && !ends[i][j].name && !ends[i][j].flag) doubt(ids[i], `Its ${j === a ? 'start' : 'end'} is open.`);
     return [{ id: ids[i], ...(q.dn || !sized ? { dn: q.dn } : { dn: 80 }), ...(twoWidths ? { main: q.w > 1.35 * thin } : {}), from: endOf(i, a), to: endOf(i, b), path }];
   });
@@ -592,7 +631,7 @@ function portsFor(m, at, say) {
     const A = fit(ins[0], outs[0]) + fit(ins[1], outs[1]), B = fit(ins[0], outs[1]) + fit(ins[1], outs[0]); pair = A >= B ? [[ins[0], outs[0]], [ins[1], outs[1]]] : [[ins[0], outs[1]], [ins[1], outs[0]]];
     const cross = (P) => [[P[0][0], P[1][1]], [P[1][0], P[0][1]]], other = cross(pair), hits = (P) => P.reduce((n, [i, o]) => n + sameStream(at[i], at[o]), 0), names = hits(pair) - hits(other);
     // Each side has one way in and one way out: the streams may go straight through or turn back. Only the names can tell.
-    const turns = pair.every(([i, o]) => S[i] === opp[S[o]]) && other.every(([i, o]) => S[i] === S[o]), clear = !turns && Math.abs(A - B) >= 0.35;
+    const turns = pair.every(([i, o]) => S[i] === opp[S[o]]) && other.every(([i, o]) => S[i] === S[o]), clear = !turns && Math.abs(A - B) >= 0.35 && Math.max(A, B) > 2.5;
     if (names < 0 && (!clear || hits(other) >= 2)) pair = other;
     const strong = pair.some(([i, o]) => sameStream(at[i], at[o]) === 2), loop = [...pair, ...other].some(([i, o]) => at[i].of && at[i].of === at[o].of); // to a machine and back: one stream through a heater or tank, or feed and product of a reactor
     if (names < 0 || ((!clear || loop) && !strong) || hits(other) > 0) say(`Please check which two lines belong together here. Read as one stream: ${pair.map(([i, o]) => [i, o].map((x) => (at[x].of?.tag ?? at[x].said.slice(0, 32)) || 'a line without a name').join(' to ')).join(', and ')}.`);
