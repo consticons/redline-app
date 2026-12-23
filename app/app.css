@@ -40,6 +40,7 @@
 .actions .wait{height:44px;font-weight:500;font-size:16px}.actions i,.read-b i{display:block;height:4px;margin-top:10px;background:#1c2a5c;overflow:hidden}
 .actions u,.read-b u{display:block;height:100%;background:#4d78ff;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
 .plant #rank li:first-child i u{background:#4d78ff}.plant #rank li button.down i u{background:#ff4b35} /* red only for failures */
+.plant #rank span{white-space:normal;line-height:1.2} /* long names in full */
 .plant .lab-l .read-l{color:#b9c6ee;font-size:16px;font-weight:500;margin-top:6px}.plant .paper .lab-l .read-l{color:var(--cob)}
 .wait:focus{outline:none}
 /* text and tools sit in the middle of what the panel leaves free */

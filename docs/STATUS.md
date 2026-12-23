@@ -7,6 +7,8 @@
 
 - **Task 2, whole story** (23 December 2026): pick an example, the drawing is marked with running counters, it folds up into the plant, a slider goes back and forth, the weakest point fails, a standby machine brings the output back to 100 %. All five examples, at 1440 × 900 and 390 × 844. Standby machines also work for every other machine that costs output, except the distillation column. New tests: `tests/story.spec.js` and `app/test-fixes.mjs`, which also compares the ranking with `expected.json`.
 
+- **Task 2, independent check** (23 December 2026): all five examples clicked through again at 1440 × 900 and 390 × 844, every machine and valve stopped once, by someone who did not write the code. Fixed after it: the label of a standby machine no longer hides the failed machine on the flat drawing, label lines no longer run through the text of other labels, long names in the ranking are shown in full, the tag of P-402B is no longer cut off at the sheet edge.
+
 ## Open
 
 Tasks 3 to 10, see TASKS.md.
@@ -14,6 +16,9 @@ Tasks 3 to 10, see TASKS.md.
 - Tanks and some vessels are in no service of the examples, so stopping them changes nothing. The app says that this is not known. Task 3 should cover them.
 - In "Heating skid" only the failed machine gets a label. The prepared graph names no machine that depends on the water, so none is reported as stopped.
 - In "Distillation column" the vapour pipe looks like a triangle above the column. The route is correct (up, back, across, down behind the column), it only looks odd from this side.
+- On the flat drawing a label can still cover machines next to it, for example the electrolyser stacks at 1024 × 768. Labels only make room for other labelled machines, and only where there is a free spot.
+- On the flat drawing a failed machine is marked by its label and red pipes, its symbol stays grey.
+- In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
 - `app/read.js` is the one way in for drawings, but only knows examples so far.
 
 ## Not verified
