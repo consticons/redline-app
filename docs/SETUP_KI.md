@@ -18,7 +18,7 @@ Der Schlüssel gehört nur dorthin, nie in eine Datei und nie in eine Variable, 
 
 Im Supabase-Projekt den **Table Editor** öffnen. Steht dort schon `ai_readings`, weiter mit Schritt 3.
 
-Sonst [diese Datei](https://github.com/consticons/redline-app/blob/claude/night/supabase/migrations/20261223030000_ai_readings.sql) öffnen, den ganzen Inhalt kopieren, in Supabase im **SQL Editor** einfügen und **Run** klicken. Ohne die Tabelle liest die Funktion nichts, damit nie ungezählt Geld ausgegeben wird.
+Sonst [diese Datei](https://github.com/consticons/redline-app/blob/main/supabase/migrations/20261223030000_ai_readings.sql) öffnen, den ganzen Inhalt kopieren, in Supabase im **SQL Editor** einfügen und **Run** klicken. Ohne die Tabelle liest die Funktion nichts, damit nie ungezählt Geld ausgegeben wird.
 
 ## 3. Redline herunterladen (2 Minuten)
 
@@ -26,9 +26,9 @@ Windows-Taste drücken, `cmd` tippen, Enter. In der **Eingabeaufforderung** (nic
 
 ```
 cd %USERPROFILE%\Downloads
-curl -L -o redline.zip https://github.com/consticons/redline-app/archive/refs/heads/claude/night.zip
+curl -L -o redline.zip https://github.com/consticons/redline-app/archive/refs/heads/main.zip
 tar -xf redline.zip
-cd redline-app-claude-night
+cd redline-app-main
 ```
 
 ## 4. Funktion hochladen (4 Minuten)
