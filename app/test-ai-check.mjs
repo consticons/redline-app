@@ -26,11 +26,11 @@ async function run(words, { reply = (n) => stream(perfect(ORDER[n]), { usage: us
     res.writeHead(r.status, Object.fromEntries(r.headers)); for await (const part of r.body ?? []) res.write(part); res.end();
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  fs.rmSync(path.join(dir, 'ki-pruefung.json'), { force: true, recursive: true }); if (blocked) fs.mkdirSync(path.join(dir, 'ki-pruefung.json'));
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { force: true, recursive: true }); if (blocked) fs.mkdirSync(path.join(dir, 'ki-pruefung-skid.json'));
   const child = spawn(process.execPath, [path.resolve('scripts/ai-check.mjs'), `http://127.0.0.1:${server.address().port}`, ...words], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000 });
   let text = ''; child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   const code = await new Promise((done) => child.on('close', done)); server.closeAllConnections(); server.close();
-  const file = path.join(dir, 'ki-pruefung.json');
+  const file = path.join(dir, `ki-pruefung${ORDER.filter((id) => words.includes(id)).map((id) => `-${id}`).join('')}.json`);
   return { code, text, asked, report: fs.statSync(file, { throwIfNoEntry: false })?.isFile() && JSON.parse(fs.readFileSync(file)) };
 }
 
@@ -52,6 +52,8 @@ await test('it stops before 2 dollars could be passed', async () => {
     const r = await run(['--ja'], { reply: (n) => stream(perfect(ORDER[n]), { usage: usage(12_000, each) }) });
     assert.ok(r.report.dollars <= 2, `${r.report.dollars}`); assert.equal(r.asked < 5, each > 4000); assert.equal(/Abgebrochen vor/.test(r.text), each > 4000);
   }
+  const half = await run(['--ja'], { reply: (n) => stream(perfect(ORDER[n]), { usage: usage(6000, 10_000) }) }); // the rest is offered as a second run
+  assert.equal(half.asked, 4); assert.match(half.text, /ai-check\.mjs http:\/\/127\.0\.0\.1:\d+ hydrogen\n/);
   const declined = { iterations: [{ type: 'message', model: MODEL, input_tokens: 12_000, output_tokens: 24_000 }, { type: 'fallback_message', model: 'claude-opus-4-8', input_tokens: 36_000, output_tokens: 24_000 }] };
   const r = await run(['--ja'], { reply: (n) => stream(perfect(ORDER[n]), { usage: usage(1, 1, declined) }) });
   assert.equal(r.asked, 1); assert.ok(Math.abs(r.report.dollars - 1.308) < 1e-9); assert.match(r.text, /einzelne Lesung kostet höchstens 1,31 Dollar/);
@@ -69,11 +71,19 @@ await test('a failed reading counts, and the next one goes on', async () => {
   assert.equal(r.asked, 5); assert.equal(r.code, 1); assert.match(r.text, /4 von 5 gelesen/); assert.ok(Math.abs(r.report.dollars - (5 * 0.024 + 0.48 + 4 * 0.02)) < 1e-9);
 });
 await test('it gives up where going on makes no sense', async () => {
-  let r = await run(['--ja'], { taken: (n) => (n === 2 ? 'visitor' : 'ok') }); assert.equal(r.asked, 2); assert.match(r.text, /AI_READINGS_PER_VISITOR/); assert.match(r.text, /Kosten: 0,248 Dollar/);
+  let r = await run(['--ja'], { taken: (n) => (n === 2 ? 'visitor' : 'ok') }); assert.equal(r.asked, 2); assert.match(r.text, /AI_READINGS_PER_VISITOR/); assert.match(r.text, / pharma distillation hydrogen\n/); assert.match(r.text, /Kosten: 0,248 Dollar/);
   r = await run(['--ja'], { taken: () => 'day' }); assert.equal(r.asked, 0); assert.match(r.text, /AI_READINGS_PER_DAY/);
   r = await run(['--ja'], { reply: () => Response.json({ type: 'error', error: { type: 'authentication_error', message: 'invalid' } }, { status: 401 }) }); assert.equal(r.asked, 1); assert.match(r.text, /Schlüssel ungültig/); assert.match(r.text, /Kosten unbekannt/);
   r = await run(['--ja'], { seconds: 0.1, reply: (n, { signal }) => new Promise((yes, no) => { signal.addEventListener('abort', () => no(signal.reason)); }) }); assert.match(r.text, /AI_SECONDS/); assert.equal(r.asked, 1); assert.match(r.text, /Kosten: höchstens 1,31 Dollar/);
   r = await run(['--ja'], { taken: () => { throw new Error('no table'); } }); assert.equal(r.asked, 0); assert.match(r.text, /ai_readings fehlt/); assert.match(r.text, /Kosten: 0,000 Dollar/);
+});
+await test('answers that are no answers never count as free', async () => {
+  const get = () => Response.json({ ready: true, model: MODEL }), odd = (post) => { let posts = 0; return { serve: async (q) => (q.method === 'GET' ? get() : (posts++, post())), posts: () => posts }; }, graph = JSON.parse(fs.readFileSync('fixtures/skid/graph.json'));
+  for (const post of [
+    () => Response.json({ code: 'TIMEOUT', message: 'late' }, { status: 504 }), () => new Response('<h1>502</h1>', { status: 502 }), () => new Response(' '), () => Response.json(null), () => Response.json({ error: 'odd' }, { status: 500 }),
+    () => Response.json({ graph, uncertain: [], usage: [{ model: MODEL }] }), () => Response.json({ graph, uncertain: [], usage: [] }), () => Response.json({ graph, uncertain: [], usage: [{ model: MODEL, input: -5, output: null }] }), () => Response.json({ graph, uncertain: [], usage: 'x' }), () => Response.json({ graph, uncertain: [], usage: [{ model: MODEL, input: 0, output: 0 }] }), () => Response.json({ graph, uncertain: [], usage: [{ model: MODEL, input: 6000, output: 0 }] }), () => Response.json({ graph, uncertain: [] }),
+  ]) { const o = odd(post), r = await run(['--ja'], o); assert.equal(o.posts(), 1, r.text); assert.match(r.text, /Kosten: höchstens 1,31 Dollar/); assert.ok(Math.abs(r.report.dollars - 1.308) < 1e-9); }
+  const broken = await run(['skid', '--ja'], odd(() => Response.json({ graph: { equipment: [null] }, usage: [{ model: MODEL, input: 1000, output: 1000 }] }))); assert.match(broken.text, /beschädigt/); assert.match(broken.text, /0 von 1 gelesen/); assert.match(broken.text, /Kosten: 0,024 Dollar/);
 });
 await test('a report that cannot be written does not lose the result', async () => { const r = await run(['skid', '--ja'], { blocked: true }); assert.match(r.text, /1 von 1 gelesen/); assert.match(r.text, /ließ sich nicht schreiben/); });
 await test('what is wrong before anything starts', async () => {

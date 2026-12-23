@@ -40,7 +40,9 @@ npx supabase login
 npx supabase functions deploy read-drawing --use-api --remote=DEIN-PROJEKT
 ```
 
-Fragen mit `y` und Enter bestätigen. Beim Anmelden öffnet sich der Browser. Docker ist nicht nötig.
+Fragen mit `y` und Enter bestätigen. Beim Anmelden öffnet sich der Browser. Zeigt er einen Code, tippst du ihn in der Eingabeaufforderung ein. Docker ist nicht nötig.
+
+In der Liste der hochgeladenen Dateien müssen auch `drawing.schema.json` und `types.js` stehen. Fehlen sie, Docker Desktop starten und den zweiten Befehl ohne `--use-api` wiederholen. Dieser Schritt ist noch nie mit einem echten Projekt gelaufen.
 
 ## 5. Prüfen (bis zu 10 Minuten, läuft allein)
 
@@ -48,7 +50,9 @@ Fragen mit `y` und Enter bestätigen. Beim Anmelden öffnet sich der Browser. Do
 node scripts/ai-check.mjs https://DEIN-PROJEKT.supabase.co
 ```
 
-Das Skript zeigt zuerst die höchstmöglichen Kosten und wartet auf Enter. Dann liest es die fünf Beispiele und vergleicht sie mit den richtigen Werten: Maschinen, Verbindungen, schwächste Stelle, Dauer und Kosten. Es hört auf, bevor 2 Dollar überschritten werden können. Alles steht danach auch in `ki-pruefung.json`.
+Das Skript zeigt zuerst die höchstmöglichen Kosten und wartet auf Enter. Dann liest es die fünf Beispiele und vergleicht sie mit den richtigen Werten: Maschinen, Verbindungen, schwächste Stelle, Dauer und Kosten. Alles steht danach auch in `ki-pruefung.json`, bei einzelnen Beispielen mit deren Namen in der Datei.
+
+Es hört auf, bevor 2 Dollar überschritten werden können. Weil es vorsichtig rechnet, passiert das schon ab etwa 70 Cent, also vielleicht vor dem fünften Beispiel. Dann zeigt es den Befehl für den Rest. Der hat eine eigene Grenze von 2 Dollar, und die übrigen Lesungen von heute reichen dafür.
 
 - Nur ein Beispiel: `skid` hinten anhängen. Es gibt `skid`, `cooling`, `pharma`, `distillation` und `hydrogen`.
 - Ein ganzer Durchlauf verbraucht deine 5 Lesungen für heute. Für einen zweiten am selben Tag die Secrets `AI_READINGS_PER_VISITOR` und `AI_READINGS_PER_DAY` auf `20` setzen und danach wieder löschen.
