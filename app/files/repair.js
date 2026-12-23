@@ -8,6 +8,7 @@ import { endAt, nearest, pickPort, portsOf, settle, sizeOf } from '../edit.js';
 import { FileError } from './error.js';
 import { typeOfWord } from './kinds.js';
 
+const ROLES = ['must', 'one', 'share', 'extra']; // answers about streams that meet
 const DN = 80; // assumed where no pipe size is known
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const list = (x, what) => { if (x === undefined || x === null) return []; if (!Array.isArray(x) || !x.every(isObject)) throw new FileError(`This file is damaged: "${what}" is not a list.`); return x; };
@@ -46,6 +47,7 @@ export function repair(input, doubts = []) {
     for (const [k, v] of Object.entries(isObject(m.options) ? m.options : {})) { if (OPTIONS[k] && number(v) !== null) options[k] = within(k === 'n' ? Math.round(v) : v, ...OPTIONS[k]); else if (['flip', 'rail'].includes(k) && typeof v === 'boolean') options[k] = v; }
     if (Object.keys(options).length) e.options = options;
     if (m.reserve === true) e.reserve = true;
+    for (const k of ['bypass', 'needed', 'output']) if (typeof m[k] === 'boolean') e[k] = m[k]; // answers given in the check step
     const [w, h] = sizeOf(e); e.x = within(m.x, w / 2, SHEET.w - w / 2); e.y = within(m.y, h / 2, SHEET.h - h / 2);
     if (m.x < 0 || m.y < 0 || m.x > SHEET.w || m.y > SHEET.h) doubt(tag, 'It lay outside the sheet.');
     if (T.vessel) e.reliefValve = m.reliefValve === true;
@@ -94,7 +96,7 @@ export function repair(input, doubts = []) {
   const next = (l) => { const on = lines.filter((x) => x.from.tag === l.to.tag); return on.length === 1 ? on[0].to.tag ?? on[0].to.line ?? null : null; }, typeOfTag = (t) => equipment.find((e) => e.tag === t);
   const joined = (a, b) => { const [p, q] = [next(a), next(b)], own = (x) => lines.find((y) => y.from.tag === x.to.tag)?.id; return p && (p === q || p === own(b) || q === own(a)); };
   lines.forEach((l, i) => { const e = typeOfTag(l.from.tag); if (!e || !TYPES[e.type].vessel || l.fromPort?.port) return; const twin = lines.slice(0, i).find((o) => o.from.tag === l.from.tag && o.to.tag && o.to.tag !== l.to.tag && typeOfTag(o.to.tag).type === typeOfTag(l.to.tag)?.type && joined(o, l)); if (twin) l.from = { ...twin.from }; });
-  for (const l of lines) { delete l.fromPort; delete l.toPort; }
+  for (const l of lines) { delete l.fromPort; delete l.toPort; for (const side of ['from', 'to']) if (ROLES.includes(raws.get(l)[side]?.role)) l[side].role = raws.get(l)[side].role; }
 
   // --- paths: only level and upright pieces, from port to port ---
   const spot = (E, seen = 0) => { const e = equipment.find((x) => x.tag === E.tag), on = lines.find((x) => x.id === E.line); return e ? [e.x, e.y] : on && seen < 9 ? on.path[0] ?? spot(on.from, seen + 1) ?? spot(on.to, seen + 1) : null; };
@@ -119,7 +121,7 @@ export function repair(input, doubts = []) {
     if (tag) { doubt(where, tag.note); renamed.set(r, tag.name); }
     const kind = r.kind ?? r.type, control = /^(control|regel)/i.test(kind);
     if (tag && !control && !/^(hand|manual)/i.test(kind) && /^(?:\d{1,3}-)?[FLTPQX]C?V-?\d/.test(tag.name)) doubt(tag.name, 'Its tag says control valve, but the file does not. Is it a hand valve?');
-    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
+    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}), ...(ROLES.includes(r.role) ? { role: r.role } : {}) }];
   });
   g.instruments = (Array.isArray(input.instruments) ? input.instruments : []).filter(isObject).slice(0, 200).flatMap((n) => { const a = point([n.x, n.y]), b = point([n.tx, n.ty]); return a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 1 ? [{ letters: clean(n.letters, 6), number: clean(n.number, 10), x: a[0], y: a[1], tx: b[0], ty: b[1] }] : []; });
 

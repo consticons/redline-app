@@ -1,12 +1,13 @@
 // The derived dependencies against expected.json, against the drawing itself, and
 // on small plants made up here. Nothing is built in 3D, so this is quick.
 import fs from 'fs';
-import { lint } from './adapter.js'; import { derive, answerAlone, contradictions, reaches } from './dependencies.js'; import { model } from './model.js'; import { suggestStandby, keepStandby, dropStandby } from './standby.js';
+import { lint } from './adapter.js'; import { derive, answer, contradictions, reaches } from './dependencies.js'; import { model } from './model.js'; import { suggestStandby, keepStandby, dropStandby } from './standby.js';
 import { TYPES } from '../src/scene/types.js'; import { reasons } from '../src/failure.js'; import * as sim from '../src/engine/sim.js';
 
 let bad = 0; const check = (ok, text) => { if (!ok) { bad++; console.log('  !', text); } };
 const lost = (g, ...tags) => 1 - sim.solve(model(g), new Set(tags)).out, near = (a, b) => Math.abs(a - b) < 0.002;
 const strip = (g) => { const o = structuredClone(g); for (const k of ['services', 'needs', 'stops', 'product', 'why']) delete o[k]; for (const l of o.lines) { delete l.service; delete l.main; } return o; };
+const answerAlone = (g, tags, yes) => answer(g, { kind: 'alone', tags }, yes);
 const errors = (g) => lint(g).filter((p) => p.level === 'error' || /calculation/.test(p.text)).map((p) => `${p.where}: ${p.text}`);
 
 // 1. The examples. expected.json leaves tanks and drums out (they lose nothing
@@ -147,6 +148,33 @@ for (const [name, raw, want] of cases) {
   check(near(lost(said(true), 'R1'), 0) && near(lost(said(false), 'R1'), 0.4) && near(lost(said(false)), 0), `answers for reactors: ${lost(said(true), 'R1')}, ${lost(said(false), 'R1')}, ${lost(said(false))}`);
   const { graph: row } = derive(plant(['T1 > P1', 'P1 > E1', 'E1 > T2']));
   for (const t of ['T1', 'P1', 'E1', 'T2']) { const s = suggestStandby(row, t), again = derive(keepStandby(s.graph)).graph; check(near(1 - sim.solve(model(s.graph), new Set([t]), true).out, 0), `${t}: the standby does not help`); check(near(lost(again, t), 0), `${t}: a kept standby is lost when deriving again`); }
+}
+{ // every question brings its answers, and each answer does what it says
+  // [name, plant, kind of question, tags, answer or null for the assumption, what is lost]
+  const three = plant(['T1 > P1', '@1 > P2', '@1 > P3', 'P1 > T2', 'P2 > @4', 'P3 > @4']), meet = plant(['T1 > P1', 'T3 > P2', 'P1 > T4', 'P2 > @3', 'T4 > P5', 'P5 > T6']), valves = plant(['T1 > P1', 'T3 > P2', 'P1 > T4', 'P2 > @3'], ['V1 L3 20', 'V2 L4']);
+  const tank = plant(['T1 > P1', 'T3 > P2', 'P1 > T4', 'P2 > T4.front', 'T4 > P5', 'P5 > T6']), react = plant(['T1 > P1', 'T3 > P2', 'P1 > R1', 'P2 > R1.dose', 'R1 > T6']), many = plant(['T1 > P1', 'T3 > P2', 'T5 > P3', 'P1 > T4', 'P2 > @4', 'P3 > @4']);
+  const outlet = plant(['T1 > P1', 'P1 > T2', '@2 > T3'], [], { goal: 'T2' }); for (const e of outlet.equipment) if (e.tag !== 'T1') e.name = 'Product tank'; const three2 = structuredClone(outlet); three2.lines.push({ ...structuredClone(three2.lines[2]), id: 'L4', to: { tag: 'T5', port: 'left' } }); three2.equipment.push({ ...three2.equipment.at(-1), tag: 'T5', x: 900 });
+  const round = plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > @3']), roundV = plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > @3'], ['V1 L4']), dose = plant(['T1 > P1', 'P1 > R1', 'T3 > R1.dose > 40', 'R1 > P2', 'P2 > T2']);
+  for (const [name, raw, kind, tags, value, want] of [
+    ['three pumps', three, 'alone', 'P1,P2,P3', null, { P1: 0.2, 'P1 P2': 0.6 }], ['three pumps', three, 'alone', 'P1,P2,P3', 3, { P1: 0.2 }], ['three pumps', three, 'alone', 'P1,P2,P3', 2, { P1: 0, P2: 0, P3: 0, 'P1 P2': 0.45, 'P1 P2 P3': 1 }], ['three pumps', three, 'alone', 'P1,P2,P3', 1, { P1: 0, 'P1 P2': 0, 'P1 P2 P3': 1 }],
+    ['two streams', meet, 'streams', 'P1,P2', null, { P1: 1, T3: 1 }], ['two streams', meet, 'streams', 'P1,P2', 'must', { P1: 1, T3: 1 }], ['two streams', meet, 'streams', 'P1,P2', 'one', { P1: 0, T3: 0, 'P1 T3': 1, P5: 1 }], ['two streams', meet, 'streams', 'P1,P2', 'share', { P1: 0.4, T3: 0.4, 'P1 T3': 1 }], ['two streams', meet, 'streams', 'P1,P2', 'only P1', { P1: 1, T1: 1, P2: 0, T3: 0 }],
+    ['two streams with a valve each', valves, 'streams', 'P1,P2', 'one', { V1: 0, V2: 0, 'V1 P2': 1 }], ['two streams with a valve each', valves, 'streams', 'P1,P2', 'only P2', { V1: 0, V2: 1, P1: 0 }],
+    ['two inlets of a tank', tank, 'streams', 'P1,P2', null, { P1: 1, P2: 1 }], ['two inlets of a tank', tank, 'streams', 'P1,P2', 'one', { P1: 0, P2: 0, 'P1 P2': 1 }], ['two inlets of a tank', tank, 'streams', 'P1,P2', 'share', { P1: 0.4, T3: 0.4 }],
+    ['feed and dosing', react, 'streams', 'P1,P2', null, { P1: 1, P2: 1 }], ['feed and dosing', react, 'streams', 'P1,P2', 'only P1', { P1: 1, P2: 0, T3: 0 }], ['feed and dosing', react, 'streams', 'P1,P2', 'one', { P1: 0, P2: 0, 'T1 T3': 1 }],
+    ['three streams', many, 'streams', 'P1,P2,P3', null, { P1: 1, P3: 1 }], ['three streams', many, 'streams', 'P1,P2,P3', 'one', { P1: 0, 'P1 P2': 0, 'P1 P2 P3': 1 }], ['three streams', many, 'streams', 'P1,P2,P3', 'share', { P1: 0.2 }], ['three streams', many, 'streams', 'P1,P2,P3', 'only P2', { P1: 0, P2: 1, 'P1 P3': 0 }],
+    ['two tanks at the outlet', outlet, 'outlet', 'T2,T3', null, { T2: 0.4, T3: 0.4, P1: 1 }], ['two tanks at the outlet', outlet, 'outlet', 'T2,T3', 'one', { T2: 0, T3: 0, 'T2 T3': 1 }], ['two tanks at the outlet', outlet, 'outlet', 'T2,T3', 'share', { T2: 0.4 }], ['two tanks at the outlet', outlet, 'outlet', 'T2,T3', 'only', { T2: 1, T3: 0, P1: 1 }], ['three tanks at the outlet', three2, 'outlet', 'T2,T3,T5', 'only', { T2: 1, T3: 0, T5: 0, 'T3 T5': 0 }],
+    ['a pipe around a heater', round, 'around', 'E1', null, { E1: 0 }], ['a pipe around a heater', round, 'around', 'E1', true, { E1: 0 }], ['a pipe around a heater', round, 'around', 'E1', false, { E1: 1, P1: 1, T2: 1 }],
+    ['a pipe with a valve around a heater', roundV, 'around', 'E1,V1', null, { E1: 0, V1: 0 }], ['a pipe with a valve around a heater', roundV, 'around', 'E1,V1', true, { E1: 0, V1: 0, 'E1 V1': 1 }], ['a pipe with a valve around a heater', roundV, 'around', 'E1,V1', 'half', { E1: 0.5, V1: 0 }], ['a pipe with a valve around a heater', roundV, 'around', 'E1,V1', false, { E1: 1, V1: 0 }],
+    ['a small dosing tank', dose, 'side', 'T3', null, { T3: 0 }], ['a small dosing tank', dose, 'side', 'T3', false, { T3: 0 }], ['a small dosing tank', dose, 'side', 'T3', true, { T3: 1, P1: 1 }],
+  ]) {
+    const first = derive(raw), find = (d) => d.questions.find((x) => x.kind === kind && x.tags.join() === tags), q = find(first), what = `${name}, answer ${value}`;
+    if (!q) { check(false, `${name}: no question ${kind} ${tags}, only ${first.questions.map((x) => `${x.kind} ${x.tags}`)}`); continue; }
+    check(q.assumed && q.options.some((o) => o.value === q.value), `${name}: the assumption is not marked`);
+    const d = value === null ? first : derive(answer(first.graph, q, value)), g = d.graph;
+    if (value !== null) check(q.options.some((o) => o.value === value) && find(d)?.value === value && !find(d).assumed, `${what}: shown as ${find(d)?.value}, assumed ${find(d)?.assumed}`);
+    check(near(lost(g), 0), `${what}: does not run`); check(!errors(g).length, `${what}: ${errors(g)}`); check(JSON.stringify(derive(g).graph) === JSON.stringify(g), `${what}: deriving twice changes the result`);
+    for (const [t, x] of Object.entries(want)) check(near(lost(g, ...t.split(' ')), x), `${what}: ${t} loses ${lost(g, ...t.split(' ')).toFixed(3)}, expected ${x}`);
+  }
 }
 { // keeping a standby changes nothing for the others
   for (const raw of [plant(['T1 > P1', '@1 > P2', '@1 > P3', 'P1 > T2', 'P2 > @4', 'P3 > @4']), plant(['T1 > P1', 'T3 > @1', 'P1 > T2']), plant(['T1 > P1', 'P1 > F1', 'P1.out > T2'].slice(0, 2).concat('F1 > T2', '@1 > P2 > 50', 'P2 > @3 > 50')), derive(JSON.parse(fs.readFileSync('fixtures/cooling/graph.json'))).graph]) {
