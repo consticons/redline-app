@@ -40,6 +40,34 @@ test('the flat drawing frames the failed machine and shades the ones that stoppe
   await expect(page.locator('.stops polygon')).toHaveCount(0);
 });
 
+test('on the flat drawing no label touches another machine', async ({ page }) => {
+  for (const id of ['distillation', 'cooling']) {
+    await page.goto('/#/plant/' + id); await ready(page); await flat(page);
+    for (const i of [0, 2]) {
+      await page.locator('#rank button').nth(i).evaluate((b) => b.click()); await expect(page.locator('.stops .failed')).toHaveCount(1); await page.waitForTimeout(2500);
+      const { shown, touching } = await page.evaluate(() => {
+        const labels = [...document.querySelectorAll('.tag')].filter((t) => +t.style.opacity > 0.5).map((t) => [t.firstChild.textContent, t.getBoundingClientRect()]), marks = [...document.querySelectorAll('.stops polygon')].map((m) => [m.dataset.t, m.getBoundingClientRect()]);
+        return { shown: labels.length, touching: labels.flatMap(([a, p]) => marks.filter(([b, q]) => a !== b && p.x < q.right - 3 && p.right > q.x + 3 && p.y < q.bottom - 3 && p.bottom > q.y + 3).map(([b]) => `${a} on ${b}`)) };
+      });
+      expect(shown).toBeGreaterThan(0); expect(touching, id + i).toEqual([]);
+    }
+  }
+});
+
+test('on a phone one row opens the reasons of all stopped machines', async ({ page, hasTouch }) => {
+  await page.goto('/#/plant/hydrogen'); await ready(page); const why = page.locator('.why');
+  await expect(why).toBeHidden();
+  await page.locator('#rank button').first().click(); await expect(page.locator('#rank .down')).toHaveCount(1);
+  if (!hasTouch) { await expect(why).toBeHidden(); return; } // there the labels have room, and the list stays whole
+  await expect(why).toContainText('machines stand still'); const n = +(await why.textContent()).match(/^\d+/)[0];
+  await why.click(); const list = page.getByRole('dialog', { name: 'Why the machines stand still' }); await expect(list).toBeVisible();
+  await expect(list.locator('li')).toHaveCount(n + 1); await expect(list.locator('li').first()).toContainText('Failed');
+  for (const text of await list.locator('em').allTextContents()) expect(text.length).toBeGreaterThan(5);
+  expect(await list.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
+  await list.getByRole('button', { name: 'Close' }).click(); await expect(list).toBeHidden();
+  await page.locator('#rank .down').click(); await expect(why).toBeHidden();
+});
+
 test('a drawing at rest is not drawn again and again, and still reacts', async ({ page }) => {
   await page.addInitScript(() => { window.frames3d = 0; const clear = WebGL2RenderingContext.prototype.clear; let at = 0; WebGL2RenderingContext.prototype.clear = function (...a) { const t = document.timeline.currentTime; if (t !== at) { at = t; window.frames3d++; } return clear.apply(this, a); }; });
   await page.goto('/#/plant/skid'); await ready(page); await flat(page);
