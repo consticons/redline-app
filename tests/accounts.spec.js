@@ -154,7 +154,7 @@ test('what cannot be saved is said before signing out, and never reaches the nex
   fakeOnly(); allowed.push(/status of 40[13]/); fake.add('anna@example.com'); fake.add('ben@example.com'); let hold = false; const waiting = [];
   await page.context().route(/rest\/v1\/saved_plants/, async (route) => { if (hold && route.request().method() === 'GET') await new Promise((done) => waiting.push(done)); await route.fallback().catch(() => {}); });
   await enter(page, 'anna@example.com'); await own(page); hold = true; await open(page, `#/plant/${OWN}`); await ready(page); await press(page, 'Save'); await leave(page);
-  await expect(page.getByRole('alert')).toHaveText('“My own skid” is not saved yet. If you sign out now, you may lose it.'); await expect(me(page, 'anna@example.com')).toBeVisible(); await shot(page, info, 'not-saved-yet');
+  await expect(page.getByRole('alert')).toHaveText('“My own skid” is not saved yet. If you sign out now, you may lose it.'); await expect(page.locator('.entry')).toContainText('anna@example.com'); await shot(page, info, 'not-saved-yet');
   hold = false; await press(page, 'Sign out anyway'); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible(); await open(page, '#/sign-in'); await fill(page, 'ben@example.com', LONG); await press(page, 'Sign in'); await expect(me(page, 'ben@example.com')).toBeVisible();
   for (const go of waiting) go(); await page.waitForTimeout(1500); expect(fake.rows).toEqual([]); expect(await shelves(page)).toEqual(['owner']);
 });
@@ -218,7 +218,7 @@ test('what was undone is not listed, a copy in the browser keeps its drawing, an
   await page.goto('/#/check/skid'); await rename('Other'); await expect.poll(async () => (await kept(page, 'open/my-skid'))?.graph.name).toBe('Other');
   await page.getByRole('button', { name: 'Undo' }).first().click(); await expect.poll(() => kept(page, 'open/my-skid')).toBe(null);
   await page.goto('/#/check/my-skid'); await expect(page.locator('.ed-label')).toHaveText('Heating skid. Example, prepared result.'); // the way back still leads somewhere
-  await own(page, 'plants'); await page.goto(`/#/check/${OWN}`); await rename('Other'); await expect.poll(async () => (await kept(page, `open/${OWN}`))?.graph.name).toBe('Other');
+  await own(page, 'plants'); await page.goto(`/#/check/${OWN}`); await expect(page.locator('.ed-label')).toHaveText('My own skid. Read from your file.'); await rename('Other'); await expect.poll(async () => (await kept(page, `open/${OWN}`))?.graph.name).toBe('Other');
   await page.getByRole('button', { name: 'Undo' }).first().click(); await expect.poll(() => kept(page, `open/${OWN}`)).toBe(null);
   if (!REAL) {
     fake.add('anna@example.com'); await enter(page, 'anna@example.com'); await own(page, 'plants'); await own(page); await page.reload();
