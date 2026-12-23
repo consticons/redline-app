@@ -55,6 +55,10 @@ function netsOf(g, valves) {
     const on = E.line && g.lines.find((x) => x.id === E.line);
     if (on) up.set(root(mine), root(piece(on.id, along(on.path, p))));
   }
+  const port = new Map(); // two pipes at the same port of a machine hang together too
+  for (const l of g.lines) for (const [E, mine, way] of [[l.from, `${l.id}#0`, 'out'], [l.to, `${l.id}#${cuts[l.id].length}`, 'in']]) if (E.tag) {
+    const key = `${way} ${E.port} ${E.tag}`; if (port.has(key)) up.set(root(mine), root(port.get(key))); else port.set(key, mine);
+  }
   const at = {}; // valve tag -> [net before, net after]
   for (const l of g.lines) cuts[l.id].forEach((c, i) => (at[c.v.tag] = [root(`${l.id}#${i}`), root(`${l.id}#${i + 1}`)]));
   return { at, start: (l) => root(`${l.id}#0`), end: (l) => root(`${l.id}#${cuts[l.id].length}`) };
