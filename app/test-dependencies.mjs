@@ -130,6 +130,7 @@ const cases = [
   ['a day tank with two inlets and a pipe back', plant(['T1 > P2', 'T1 > P4', 'P2 > T5.left', 'P4 > T5.front', 'T5 > P6', 'P6 > T7', '@6:50 > T5.top > 50'], [], { goal: 'T7' }), { T1: 1, P2: 0.4, P4: 0.4, T5: 1, P6: 1 }],
   ['a closed loop with two heaters into a tank', plant(['T1 > P1', 'P1 > H1', 'H1 > E1', '@3:50 > E2', 'E1 > T1.left', 'E2 > T1.front'], [], { goal: 'H1' }), { P1: 1, E1: 0.4, E2: 0.4, 'E1 E2': 1 }],
   ['a loop where the pumps meet again', plant(['P1 > H1', 'H1 > C1', 'C1 > P1', '@3:50 > P2', 'P2 > @1'], [], { goal: 'H1' }), { P1: 0.4, P2: 0.4, C1: 1, 'P1 P2': 1 }],
+  ['a circle beside the way to the output, with one source', plant(['T1 > E2A', 'E2A > T3.front', 'E2A > E4.ci', 'E4 > T6.front > 50', 'T3 > T6.front', '@5:49 > F26 > 50', 'F26 > T3.top > 50'], [], { goal: 'T6' }), { T1: 1, E2A: 1, T6: 1 }],
   ['an output that leaves the sheet', plant(['T1 > P1', 'P1 > "Product"']), { P1: 1, T1: 1 }],
 ];
 for (const [name, raw, want] of cases) {

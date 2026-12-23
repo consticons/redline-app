@@ -191,9 +191,10 @@ function share(list, type, sizes = []) {
 
 // --- 4. All together ----------------------------------------------------------
 export function derive(input) {
-  let lone = [], r; while ((r = work(input, [], lone)).again) lone = [...lone, ...r.again]; // second outlets that cannot be told apart from the first
-  const must = contradictions(r.graph).filter((t) => Object.values(r.graph.services).some((s) => (s.side || s.between) && s.groups.some((q) => t in q.m)));
-  const out = must.length ? work(input, must, lone) : r; // a small vessel on the side that turns out to be the only source
+  let lone = []; // second outlets that cannot be told apart from the first
+  const run = (must) => { let r; while ((r = work(input, must, lone)).again) lone = [...lone, ...r.again]; return r; };
+  const r = run([]), must = contradictions(r.graph).filter((t) => Object.values(r.graph.services).some((s) => (s.side || s.between) && s.groups.some((q) => t in q.m)));
+  const out = must.length ? run(must) : r; // a small vessel on the side that turns out to be the only source
   // Drawings with odd connections can still slip through: without a way to the goal the output is zero, always.
   const S = out.graph.services;
   for (const t of contradictions(out.graph)) S[out.graph.product].groups.push({ name: [...out.graph.equipment, ...(out.graph.valves || [])].find((x) => x.tag === t).name || t, m: { [t]: ALONE } });
@@ -626,7 +627,7 @@ export function answer(graph, q, value) {
 // --- 5. The check ----------------------------------------------------------------
 // Walks the drawing itself, without services: does anything still reach the goal
 // when these parts are gone? Deliberately simple and separate from derive().
-export function reaches(graph, down) {
+export function reaches(graph, down, circle = true) { // circle: does a flow that runs in a circle count?
   const g = { ...graph, recycles: recyclesOf(graph) };
   const nets = netsOf(g, (g.valves || []).filter((v) => down.has(v.tag) && !v.bypass)), real = { ...g, lines: g.lines.filter((l) => !l.standby) }, ports = portsOf(real, nets).filter((p) => !down.has(p.tag));
   const wanted = g.outlets || [g.goal];
@@ -634,7 +635,7 @@ export function reaches(graph, down) {
   const goalLines = real.lines.filter((l) => wanted.includes(l.id)), seen = new Set();
   const sideOf = (p) => { const s = SIDES[g.equipment.find((e) => e.tag === p.tag)?.type], outs = new Set(ports.filter((q) => q.tag === p.tag && q.out).map((q) => q.net)); return s && outs.size > 1 ? s.findIndex((names) => names.includes(p.port)) : 0; };
   const back = (net, trail) => { // true: comes from a source, or runs in a circle
-    if (trail.has(net)) return true;
+    if (trail.has(net)) return circle;
     if (seen.has(net)) return false;
     seen.add(net); trail = new Set(trail).add(net);
     if (real.lines.some((l) => !l.from.tag && !l.from.line && nets.start(l) === net)) return true;
@@ -648,5 +649,13 @@ export function contradictions(g) {
   if (!g.goal || !g.services?.[g.product]) return [];
   const m = model(g), tags = [...g.equipment, ...(g.valves || [])].filter((x) => x.tag && !x.standby).map((x) => x.tag);
   if (!reaches(g, new Set())) return [];
-  return tags.filter((t) => !reaches(g, new Set([t])) && solve(m, new Set([t])).out > 0.005);
+  // A closed loop needs no source. But where the output is not part of a circle, a circle on the way does not feed it.
+  const circle = !reaches(g, new Set(), false) || turns(g);
+  return tags.filter((t) => !reaches(g, new Set([t]), circle) && solve(m, new Set([t])).out > 0.005);
+}
+// Does what leaves the goal come back to it?
+function turns(graph) {
+  const g = { ...graph, recycles: recyclesOf(graph) }, nets = netsOf(g, []), ports = portsOf(g, nets), wanted = g.outlets || [g.goal], seen = new Set(), todo = ports.filter((p) => p.out && wanted.includes(p.tag)).map((p) => p.net);
+  while (todo.length) { const n = todo.pop(); if (seen.has(n)) continue; seen.add(n); for (const p of ports) if (!p.out && p.net === n) { if (wanted.includes(p.tag)) return true; todo.push(...ports.filter((q) => q.out && q.tag === p.tag).map((q) => q.net)); } }
+  return false;
 }
