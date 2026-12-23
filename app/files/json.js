@@ -14,6 +14,6 @@ export function fromJson(text) {
 // What a saved file looks like. The proposed standby machine is left out, it is not part of the plant.
 export function toJson(graph, uncertain = []) {
   const { derived, ...whole } = graph, rest = derived ? { ...whole, services: {}, needs: {}, stops: {}, product: '' } : whole; // worked out again when the file is opened
-  return `${JSON.stringify({ format: 'redline', version: 1, graph: { ...rest, equipment: graph.equipment.filter((e) => !e.standby).map(({ before, ...e }) => e), lines: graph.lines.filter((l) => !l.standby).map((l) => ({ ...l, from: plain(l.from), to: plain(l.to) })) }, ...(uncertain.length ? { uncertain } : {}) }, null, 1)}\n`;
+  return `${JSON.stringify({ format: 'redline', version: 1, graph: { ...rest, equipment: graph.equipment.filter((e) => !e.standby).map(({ before, ...e }) => e), lines: graph.lines.filter((l) => !l.standby).map((l) => ({ ...l, from: plain(l.from), to: plain(l.to), drawn: undefined })), valves: graph.valves.filter((v) => !v.standby).map((v) => ({ ...v, drawn: undefined })) }, ...(uncertain.length ? { uncertain } : {}) }, null, 1)}\n`;
 }
 const plain = ({ before, ...E }) => E; // notes of the editor

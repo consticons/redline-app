@@ -10,9 +10,9 @@ import { Viewer, calm, COMPACT } from '../src/viewer.js';
 import { playFailure, reasons } from '../src/failure.js';
 import { TYPES } from '../src/scene/types.js';
 import { SHEET, toGround } from '../src/plants/index.js';
+import { low } from '../src/names.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
-const low = (s) => s[0].toLowerCase() + s.slice(1);
 const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5;
 
 export class PlantView {
@@ -25,7 +25,7 @@ export class PlantView {
     this.rank = el('ol', { id: 'rank' }); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.actions = el('div', { class: 'actions' });
     this.ui = el('div', { class: 'labui' },
       el('div', { class: 'lab-l' }, this.name, this.label = el('p', { class: 'read-l' })),
-      el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), this.rank, this.actions, el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
+      el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), this.rank, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
       el('div', { class: 'lab-b' }, this.answer));
     this.node = el('div', { class: 'lab' },
       el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a machine to stop it, or use the list.' }),
@@ -64,12 +64,12 @@ export class PlantView {
   unfold({ focus } = {}) { this.age = 0; this.setFlat(false); if (focus) this.actions.querySelector('button')?.focus({ preventScroll: true }); }
   close() {
     this.visit++; this.building?.abort(); this.building = null; cancelAnimationFrame(this.raf); if (this.viewer.full) this.viewer.setFull(false);
-    this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.plant = null; this.node.remove();
+    this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.plant = null; this.changed = null; this.keep.replaceChildren(); this.node.remove();
   }
 
   idle() { this.answer.textContent = this.flatTo > 0.05 && this.flatTo < 0.95 ? 'Slide to either end to pick a machine.' : `${matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click'} any machine to stop it.`; }
   setFlat(on) { this.flatTo = on ? 1 : 0; this.sliding = false; this.viewer.home(); if (this.plant && !this.down) this.idle(); }
-  refresh() { this.drawRank(); this.drawActions(); }
+  refresh() { this.drawRank(); this.drawActions(); this.changed?.(); } // changed: set by the save panel
 
   drawRank() {
     const at = [...this.rank.querySelectorAll('button')].indexOf(document.activeElement);

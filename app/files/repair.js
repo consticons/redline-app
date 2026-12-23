@@ -95,8 +95,11 @@ export function repair(input, doubts = []) {
   const bare = lines.filter((l) => l.path.length < 2);
   for (const l of bare) { const a = spot(l.from) ?? spot(l.to) ?? [800, 450], b = spot(l.to); l.path = b && b !== a ? [a, b] : [a, [within(a[0] + 140, 0, SHEET.w), a[1]]]; if (l.from.label !== undefined && spot(l.to)) l.path = [[within(a[0] - 140, 0, SHEET.w), a[1]], a]; }
   for (const l of lines) l.path = square(l.path);
+  const drawn = new Map(input.drawn === true ? lines.map((l) => [l, l.path.map((p) => p.slice())]) : []); // app/drawn.js
   for (const l of lines) settle(g, l, { fresh: bare.includes(l) });
   for (const l of lines) for (const [side, i] of [['from', 0], ['to', -1]]) if (l[side].line) { const on = lines.find((x) => x.id === l[side].line); if (nearest(on.path, l.path.at(i)).d > TIDY) settle(g, l, { fresh: true }); }
+
+  for (const [l, path] of drawn) if (String(path) !== String(l.path)) l.drawn = { path, now: String(l.path) };
 
   // --- valves sit on a line, instruments anywhere ---
   g.valves = rawValves.flatMap((r) => {
@@ -105,7 +108,7 @@ export function repair(input, doubts = []) {
     const [x, y] = nearest(line.path, at ?? middle(line.path)).p, tag = clean(r.tag, 40) ? nameOf(r.tag, 'V') : null, where = tag?.name ?? line.id;
     if (!known) doubt(where, tag ? 'It is not clear which line it sits in.' : 'It is not clear if a valve sits in this line.');
     if (tag) { doubt(where, tag.note); renamed.set(r, tag.name); }
-    return [{ line: line.id, x, y, kind: r.kind === 'control' ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
+    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: r.kind === 'control' ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
   });
   g.instruments = (Array.isArray(input.instruments) ? input.instruments : []).filter(isObject).slice(0, 200).flatMap((n) => { const a = point([n.x, n.y]), b = point([n.tx, n.ty]); return a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 1 ? [{ letters: clean(n.letters, 6), number: clean(n.number, 10), x: a[0], y: a[1], tx: b[0], ty: b[1] }] : []; });
 

@@ -386,9 +386,10 @@ export function readPlan(input) {
   for (const s of seated) if (psv.includes(s.v)) { const m = ends[s.i].find((e) => e.m && TYPES[e.m.type].vessel)?.m; if (m && ends[s.i].some((e) => !e.m && !e.on)) { m.relief = true; vents.add(s.i); } } // a way out for emergencies, not for the product
   for (const v of psv) if (!seated.some((s) => s.v === v)) { const m = found.filter((x) => TYPES[x.type].vessel).map((x) => ({ x, d: gapOf(x.b, v.b) })).sort((a, b) => a.d - b.d)[0]; if (m?.d < 2.5 * T) m.x.relief = true; }
   const endOf = (i, j) => { const e = ends[i][j]; if (e.m) { const k = e.m.at.findIndex((a) => a.pipe === i && a.side === j); return { tag: e.m.tag, ...ways.get(e.m)[k] }; } if (e.on) return { line: ids[pipes.indexOf(e.on)] }; return { label: e.name || 'Open end' }; };
+  const bare = pipes.filter((q, i) => !q.dn && !vents.has(i)).length, many = sized && bare > 3; if (many) doubt('Plant', `${bare} lines have no pipe size. DN 80 is assumed for them.`);
   const lines = pipes.flatMap((q, i) => {
     if (vents.has(i)) return []; const [a, b] = flow[i] > 0 ? [0, 1] : [1, 0], path = flow[i] > 0 ? q.pts : q.pts.slice().reverse();
-    if (guessed[i]) doubt(ids[i], 'No arrow was found. The flow direction is a guess.'); if (sized && !q.dn) doubt(ids[i], 'No pipe size was found. DN 80 is assumed.');
+    if (guessed[i]) doubt(ids[i], 'No arrow was found. The flow direction is a guess.'); if (sized && !q.dn && !many) doubt(ids[i], 'No pipe size was found. DN 80 is assumed.');
     for (const j of [0, 1]) if (!ends[i][j].m && !ends[i][j].on && !ends[i][j].name && !ends[i][j].flag) doubt(ids[i], `Its ${j === a ? 'start' : 'end'} is open.`);
     return [{ id: ids[i], ...(q.dn || !sized ? { dn: q.dn } : { dn: 80 }), ...(twoWidths ? { main: q.w > 1.35 * thin } : {}), from: endOf(i, a), to: endOf(i, b), path }];
   });
@@ -409,7 +410,7 @@ export function readPlan(input) {
   const lone = found.filter((m) => !m.at.length); if (lone.length > found.length / 2) throw unclear('Most machines in this plan are not connected to a line.');
 
   return {
-    plant: { name, drawing, equipment, lines, valves: valveList, instruments: instruments.map((n) => ({ letters: n.letters, number: n.number, x: n.p[0], y: n.p[1], tx: n.to[0], ty: n.to[1] })) },
+    plant: { drawn: true, name, drawing, equipment, lines, valves: valveList, instruments: instruments.map((n) => ({ letters: n.letters, number: n.number, x: n.p[0], y: n.p[1], tx: n.to[0], ty: n.to[1] })) },
     uncertain, view: sheet.view,
   };
 }

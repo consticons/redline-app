@@ -49,7 +49,7 @@
   "machines": ["B-301 hdrum","K-301 column","P-300 pump","P-301A pump","P-301B pump","P-302 pump","W-301 stx","W-302 stx","W-303 stx"],
   "lines": ["@L-11 > K-301.reflux 80","@L-19 > P-302.in 80","@L-4 > zur Fackel 80","@L-9 > P-301B.in 80","B-301.bot > P-301A.in 80","Dampf 4 bar > W-301.sb 80","Feed > P-300.in 80","K-301.bot > W-301.ti 80","K-301.vap > W-302.st 200","Kühlwasser Vorlauf > W-302.ti 80","P-300.out > W-303.st 80","P-301A.out > Destillat 50","P-301B.out > @L-11 80","P-302.out > W-303.ti 80","W-301.st > Kondensat 80","W-301.to > K-301.boil 80","W-302.sb > B-301.top 80","W-302.to > Kühlwasser Rücklauf 80","W-303.sb > K-301.feed 80","W-303.to > Sumpf 80"],
   "valves": ["FV-301 control","SV-301 hand","hand hand","hand hand"],
-  "uncertain": ["L-1","L-5","L-6","L-7","L-8","L-9","L-10","L-12","L-12","L-13","L-14","L-15","L-16","L-17","L-18","L-19","L-20"],
+  "uncertain": ["Plant","L-12"],
   "stops": ["P-300","W-302"],
   "spare": ["P-301A","P-301B"]
  },
@@ -58,7 +58,7 @@
   "machines": ["CF-101 filter","MF-101 filter","P-101 pump","P-102 pump","P-103 pump","P-104 pump","RO-101 filter","TK-101 tank","TK-102 tank","TK-103 tank"],
   "lines": ["@L-10 > @L-5 80","CF-101.out > P-102.in 80","MF-101.out > CF-101.in 80","P-101.out > MF-101.in 80","P-102.out > RO-101.in 80","P-103.out > @L-4 80","P-104.out > To network 80","RO-101.out > Brine to drain 80","RO-101.out > TK-102.left 80","TK-101.right > P-101.in 80","TK-102.right > P-104.in 80","TK-103.right > P-103.in 80","Well water > TK-101.top 80"],
   "valves": ["CV-107 hand","HV-105 hand","HV-106 hand"],
-  "uncertain": ["L-1","L-2","L-5","L-6","L-7","L-8","L-9","L-10","L-11","L-12","L-13"],
+  "uncertain": ["Plant"],
   "stops": ["P-101","P-102","P-104"],
   "spare": []
  },
@@ -76,7 +76,7 @@
   "machines": ["C-1 compressor","C-2 compressor","D-1 dryer","E-1 hx","E-2 hx","F-1 filter","R-1 tank","S-1 tank"],
   "lines": ["@L-5 > Open end 80","@L-7 > @L-8 80","C-1.out > E-1.hi 80","C-2.out > E-2.hi 80","D-1.out > F-1.in 80","E-1.co > R-1.left 65","E-2.co > @L-13 80","F-1.out > Druckluftnetz 80","Luft > C-1.in 80","Luft > C-2.in 80","R-1.front > S-1.top 80","R-1.gas > D-1.in 80","R-1.top > ins Freie 80","S-1.right > Kanal 80"],
   "valves": ["SV-1 hand","V-1 hand","V-2 hand","V-3 hand"],
-  "uncertain": ["C-1","C-2","L-1","L-2","L-3","L-4","L-5","L-6","L-6","L-6","L-7","L-8","L-9","L-10","L-10","L-11","L-12","L-14","L-14"],
+  "uncertain": ["C-1","C-2","Plant","L-6","L-6","L-10","L-14"],
   "stops": ["F-1"],
   "spare": []
  },

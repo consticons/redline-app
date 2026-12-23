@@ -1,17 +1,23 @@
 /* The upload box on the screen with the drawings. */
-.up{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:30px 32px;border:2px dashed #9fb2da;border-radius:6px;transition:background .2s,border-color .2s}
-.up.over{background:var(--pale);border-color:var(--cob)}
-.up>svg{width:44px;fill:none;stroke:var(--cob);stroke-width:1.5}
-.up b{display:block;font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
-.up p{color:var(--soft);font-size:16px;line-height:1.45;max-width:44em;margin-top:4px;text-wrap:pretty}
-.up input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.up .btn:disabled{opacity:.5;cursor:default}
+.upl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 24px;padding:30px 32px;border:2px dashed #9fb2da;border-radius:6px;transition:background .2s,border-color .2s}
+.upl.over{background:var(--pale);border-color:var(--cob)}
+.upl>svg{width:44px;fill:none;stroke:var(--cob);stroke-width:1.5}
+.upl b{display:block;font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
+.upl p{color:var(--soft);font-size:16px;line-height:1.45;max-width:44em;margin-top:4px;text-wrap:pretty}
+.upl input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.upl .btn:disabled{opacity:.5;cursor:default}
 .up-said{grid-column:1/-1}.up-said:empty{display:none}
 .up-said>p{color:var(--cob);font-weight:600}
 .up-error{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-top:14px;padding-top:16px;border-top:1.5px solid var(--ink)}
 .up-error p{flex:1 1 320px;margin:0;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
-.up .ghost{background:none;color:var(--cob);box-shadow:inset 0 0 0 1.5px var(--cob)}.up .ghost:hover{background:var(--pale)}
+.up-ask{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:16px;border-top:1.5px solid var(--ink)}.up-ask p{flex:1 1 100%;margin:0;color:var(--ink);font-weight:500}
+.upl .ghost{background:none;color:var(--cob);box-shadow:inset 0 0 0 1.5px var(--cob)}.upl .ghost:hover{background:var(--pale)}
 .pick h2{font-size:clamp(28px,2.6vw,42px);margin:clamp(44px,4.6vw,72px) 0 8px}.pick h2+p{color:var(--soft);margin-bottom:26px}
 .up-reading{position:relative;min-height:100vh;min-height:100svh;max-width:none;padding:0!important}
 .read.own .read-b{display:none}
-@media(max-width:720px){.up{grid-template-columns:auto minmax(0,1fr);padding:20px;gap:14px 16px}.up>svg{width:34px;align-self:start}.up .btn{grid-column:1/-1;width:100%}}
+@media(max-width:720px){.upl{grid-template-columns:auto minmax(0,1fr);padding:20px;gap:14px 16px}.upl>svg{width:34px;align-self:start}.upl .btn{grid-column:1/-1;width:100%}}
+.keep .keep-file{min-height:44px;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-align:left;justify-self:start}
+/* Names from other files can be long. */
+.read h1,.ed-panel h1,.plant .lab-l h1,.ed-label{overflow-wrap:anywhere}
+@media (max-width:960px),(max-aspect-ratio:9/10){.plant .lab-l h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.16em;margin-bottom:-.16em}}
+@media (max-width:720px){.read.own h1{font-size:28px}}

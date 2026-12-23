@@ -1,6 +1,7 @@
 // "Redline finds the fix": adds a second machine next to a weak one, connected
 // to the same lines. Returns a new graph, the old one stays as it is.
 import { TYPES } from '../src/scene/types.js';
+import { low } from '../src/names.js';
 import { model } from './model.js';
 import * as sim from '../src/engine/sim.js';
 
@@ -17,7 +18,7 @@ export function suggestStandby(graph, tag) {
   const y = [1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3, 4, -4, 5, -5].map((k) => e.y + k * (h + 62)).find(free) ?? e.y + h + 62;
   if (y > 880) return null; // a tall column, for example: a second one does not fit on the sheet
   const names = new Set([...g.equipment, ...(g.valves || [])].map((x) => x.tag)), spare = [...'BCDEFGH'].map((c) => tag.replace(/[A-H]$/, '') + c).find((n) => !names.has(n));
-  g.equipment.push({ ...e, tag: spare, name: `Standby ${e.name[0].toLowerCase()}${e.name.slice(1)}`.replace(/ (\d+|[A-H])$/, ''), y, standby: true });
+  g.equipment.push({ ...e, tag: spare, name: `Standby ${low(e.name)}`.replace(/ (\d+|[A-H])$/, ''), y, standby: true });
 
   const branch = (l, atEnd) => {
     const p = atEnd ? l.path : l.path.slice().reverse(), port = p[p.length - 1], before = p[p.length - 2]; // port on the old machine and the corner before it
