@@ -76,7 +76,7 @@
 /* a phone held sideways: the drawing on the left, the list beside it, as on a laptop */
 @media (max-width:960px) and (max-height:560px) and (min-aspect-ratio:9/10){
  .editor{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,36vw,330px);gap:14px;height:100vh;height:100svh;min-height:0;padding:60px 0 0 var(--g)}
- .editor::before{height:60px}.ed-problems>p{display:none}
+ .editor::before{height:60px}.ed-problems>p{display:none}.ed-field input,.ed-field select{scroll-margin:0}
  .ed-l{position:static;width:min(100%,(100vh - 124px)*16/9);width:min(100%,(100svh - 124px)*16/9);justify-self:center;justify-content:flex-start;border:0;padding:0;overflow-y:auto;scrollbar-width:none}
  .ed-below:has(select,button){position:fixed;z-index:10;inset:60px 0 0 auto;width:clamp(270px,36vw,330px);background:#fff;border-left:1.5px solid var(--line)} /* what to do now, in place of the list */
  .ed-bar{padding:2px 2px 0;margin-bottom:6px}.ed-l .ed-sheet{flex:none;margin:0 2px}.ed-below{padding:16px}.ed-hint{gap:10px 18px}.ed-hint select{width:100%!important}
