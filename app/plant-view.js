@@ -63,7 +63,7 @@ export class PlantView {
     return true;
   }
   // down: the parts that failed, in the order they failed. adding: the next click stops one more.
-  reset() { Object.assign(this, { down: new Set(), adding: false, failure: null, solution: null, comeback: null, fixed: false }); }
+  reset() { Object.assign(this, { down: new Set(), helped: new Set(), adding: false, failure: null, solution: null, comeback: null, fixed: false }); }
   unfold({ focus } = {}) { this.age = 0; this.setFlat(false); if (focus) this.actions.querySelector('button')?.focus({ preventScroll: true }); }
   close() {
     this.visit++; this.building?.abort(); this.building = null; cancelAnimationFrame(this.raf); if (this.viewer.full) this.viewer.setFull(false);
@@ -92,7 +92,7 @@ export class PlantView {
     if (this.building) out.push(el('p', { class: 'wait', role: 'status', tabindex: -1 }, 'Finding a place for it', el('i', {}, this.fill = el('u'))));
     else if (this.down.size) {
       const one = this.down.size === 1, [first] = this.down, next = this.next();
-      if (next) out.push(btn(`Add a ${low(next.name)}`, () => (next.ready ? this.setFixed(true) : this.addStandby(next))));
+      if (next) out.push(btn(`Add a ${low(next.name)}`, () => (next.ready ? this.setFixed(true, next.tag) : this.addStandby(next))));
       if (this.fixed && [...this.down].some((t) => this.covered(t))) out.push(btn('Take the standby out', () => this.setFixed(false), true));
       out.push(one ? btn(['Start ', el('span', {}, first, ' '), 'again'], () => this.toggle(first), true) : btn('Start all again', () => this.startAll(), true));
       if (one) { const b = btn(['Stop another', el('span', {}, ' one too')], () => this.addMore(!this.adding), true); b.setAttribute('aria-pressed', String(this.adding)); out.push(b); }
@@ -113,14 +113,16 @@ export class PlantView {
   // The graph the next proposal starts from: an accepted standby stays, one that was not taken goes.
   base() { return this.fixed ? keepStandby(this.graph) : dropStandby(this.graph); }
   suggest(tag) { const s = suggestStandby(this.base(), tag); return s && { ...s, name: s.graph.equipment.find((e) => e.tag === s.tag).name }; }
+  // What is down, those that already got a standby last: they are not what the plant waits for.
+  waiting() { return new Set([...this.down].sort((a, b) => this.helped.has(a) - this.helped.has(b))); }
   // The standby that helps next: the one in this plant if it fits, or a new one.
   next() {
     const spare = this.plant.eq.find((e) => e.fix), ready = (t) => !this.fixed && this.covered(t);
-    const tag = nextFix(this.plant, this.down, this.fixed, (t) => ready(t) || !!this.suggest(t), ready);
-    return tag && (ready(tag) ? { tag, ready: true, name: spare.name } : { tag, ...this.suggest(tag) });
+    const tag = nextFix(this.plant, this.waiting(), this.fixed, (t) => ready(t) || !!this.suggest(t), ready);
+    return tag && (ready(tag) ? { tag, ready: true, name: spare.name } : { ...this.suggest(tag), tag });
   }
   // Parts that must run again, but for which there is no second machine.
-  stuck() { return blockers(this.plant, this.down, this.fixed).filter((t) => !(!this.fixed && this.covered(t)) && !this.suggest(t)); }
+  stuck() { return blockers(this.plant, this.waiting(), this.fixed).filter((t) => !(!this.fixed && this.covered(t)) && !this.suggest(t)); }
 
   // Stops a part, or starts it again if it is down. Another part takes the place
   // of the first one, unless the visitor asked for several.
@@ -128,10 +130,10 @@ export class PlantView {
     this.building?.abort(); this.building = null;
     if (this.down.has(tag)) { if (this.down.size === 1) this.startAll(); else this.start(tag); return; }
     if (this.down.size && (this.adding || this.down.size > 1)) this.failToo(tag);
-    else { this.down = new Set([tag]); this.fail(); }
+    else { this.down = new Set([tag]); this.helped.clear(); this.fail(); }
     this.adding = false; this.refresh();
   }
-  startAll() { this.building?.abort(); this.building = null; this.down = new Set(); this.adding = false; this.direction = -1; this.refresh(); this.idle(); }
+  startAll() { this.building?.abort(); this.building = null; this.down = new Set(); this.helped.clear(); this.adding = false; this.direction = -1; this.refresh(); this.idle(); }
   addMore(on) {
     this.adding = on; this.refresh(); const [t] = this.down;
     this.answer.textContent = on ? `Now ${matchMedia('(pointer:coarse)').matches ? 'tap' : 'click'} the next machine. ${t} stays stopped.` : this.told;
@@ -159,7 +161,7 @@ export class PlantView {
   // One of several starts again. Only that comes back which no longer waits for another one.
   start(tag) {
     const was = this.solution.out;
-    this.down = new Set([...this.down].filter((t) => t !== tag)); this.bringBack(tag);
+    this.down = new Set([...this.down].filter((t) => t !== tag)); this.helped.delete(tag); this.bringBack(tag);
     this.tell(`${tag} runs again. ${this.result(was)}`); this.refresh();
   }
   // The flow returns, starting at the part from.
@@ -190,8 +192,9 @@ export class PlantView {
   }
   // What the output does after something started.
   result(was) {
-    const out = this.solution.out, still = blockers(this.plant, this.down, this.fixed), why = still.length ? `, because ${and(still)} ${still.length > 1 ? 'are' : 'is'} still down` : '';
-    return out > this.whole() - 0.005 ? `The output is back at ${pct(out)}.` : out > was + 0.005 ? `The output rises to ${pct(out)}. It is not more${why}.` : `The output stays at ${pct(out)}${why}.`;
+    const out = this.solution.out, still = blockers(this.plant, this.waiting(), this.fixed), why = still.length ? `${and(still)} ${still.length > 1 ? 'are' : 'is'} still down` : '';
+    const full = this.whole() - 0.005;
+    return out > full && was < full ? `The output is back at ${pct(out)}.` : out > was + 0.005 ? `The output rises to ${pct(out)}. ${why && why + '.'}`.trim() : `The output stays at ${pct(out)}${why && ', because ' + why}.`;
   }
 
   // A phone only has room for a few labels: the failed machine, one machine for
@@ -203,7 +206,8 @@ export class PlantView {
   }
 
   // Shows or hides the standby machine that is already part of this plant.
-  setFixed(on) {
+  setFixed(on, tag) {
+    if (on) this.helped.add(tag); else this.helped.clear();
     if (!on) this.down = new Set([...this.down].filter((t) => !this.plant.by[t]?.fix)); // a standby that is taken out cannot be broken
     this.fixed = on; this.adding = false;
     if (!this.down.size) { if (this.failure) this.direction = -1; this.idle(); }
@@ -225,7 +229,7 @@ export class PlantView {
       if (signal.aborted || !(await this.use(plant, visit))) return;
       this.graph = next; if (this.building === quit) this.building = null;
       if (!this.down.has(tag)) { this.fixed = false; this.refresh(); return; } // started again in the last moment
-      this.fixed = false; this.fail(); this.setFixed(true);
+      this.fixed = false; this.fail(); this.setFixed(true, tag);
     } catch (e) {
       if (signal.aborted) return;
       console.error(e); this.building = null; this.refresh();
