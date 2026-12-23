@@ -20,7 +20,7 @@ test('from the first screen to a stopped pump', async ({ page }) => {
   await ready(page);
   await expect(page.locator('.meter b')).toHaveText('100%');
 
-  const pump = page.getByRole('button', { name: /P-701/ });
+  const pump = page.locator('#rank').getByRole('button', { name: /P-701/ });
   await pump.click();
   await expect(page.locator('.meter b')).toHaveText('0%');
   await expect(page.locator('.tag', { hasText: 'P-701' })).toContainText('Failed');

@@ -9,13 +9,14 @@ import { Reading } from '../reading.js';
 import { PlantView } from '../plant-view.js';
 import { message } from './message.js';
 
+const LABEL = 'Example, prepared result'; // on every screen that shows one
 let view = null; // one WebGL view for the whole visit, browsers only allow a few
 
 export function plant({ id }, app) {
   const ex = example(id);
   if (!ex) return message('This plant is not here', 'It may have been saved in another browser, or the address is mistyped.');
   const quit = new AbortController(), { signal } = quit;
-  const reading = new Reading({ name: ex.name, image: ex.image, label: 'Example, prepared result', text: 'The result for this drawing was prepared by hand. The marks show what is on it.' });
+  const reading = new Reading({ name: ex.name, image: ex.image, label: LABEL, text: 'The result for this drawing was prepared by hand. The marks show what is on it.' });
   const node = el('section', { class: 'plant' }, reading.node);
 
   (async () => {
@@ -26,9 +27,9 @@ export function plant({ id }, app) {
       const [plant] = await Promise.all([built, reading.play(graph, signal), document.fonts.load('16px B612').catch(() => {})]); // the 3D view writes tags with it
       if (signal.aborted) return;
       node.prepend(view.node);
-      if (!(await view.open(plant, graph, app, { flat: true }))) return;
+      if (!(await view.open(plant, graph, app, { flat: true, label: LABEL }))) return;
       await reading.handOver(view.sheetRect());
-      if (!signal.aborted) view.unfold();
+      if (!signal.aborted) view.unfold({ focus: reading.quick }); // the focus was on Skip, which is gone
     } catch (e) {
       if (signal.aborted) return;
       if (e instanceof GraphError) return fail('This drawing has a problem', e.message);

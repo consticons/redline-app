@@ -26,5 +26,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The fix for the weakest machine is built in from the start** and hidden, so it appears at once. For any other machine the plant is built once more, which can take several seconds and may move machines a little.
 - **An accepted standby stays** when another machine gets one too. Only the latest can be taken out again.
 - **A standby machine is assumed to be as strong as the one it replaces** and to need the same supplies. To change: `suggestStandby()` in `app/standby.js`.
+- **A standby counts as available for its whole group.** With a third chiller, for example, the plant also gets by with one cooling tower less, so those leave the ranking. That comes from the simple model in `src/engine/sim.js` and is generous. To change: count `fix` there only while its partner is down.
+- **Red bars only for the machine that is down,** not for the top of the ranking as on the website, because the specification keeps red for failures.
 - **No automatic fix** for valves, and none where a second machine does not fit on the sheet (the distillation column). The app says so.
 - **Three spacings are tried side by side** in separate workers on devices with four or more processor cores, one after the other on smaller ones. To change: `GAPS` in `app/build.js`.

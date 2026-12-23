@@ -35,10 +35,19 @@
 .plant .meter.bad b{color:#ff5a45}
 .plant .paper .lab-r{background:var(--night)}
 .actions{display:grid;gap:8px;margin-top:18px}
-.actions .btn{width:100%;white-space:pre;background:var(--cobl)}.actions .btn:hover{background:#4d78ff}
+.actions .btn{width:100%;white-space:pre-wrap;height:auto;min-height:44px;padding:8px 14px;line-height:1.2;background:var(--cobl)}.actions .btn:hover{background:#4d78ff}
 .actions .ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #4a5da6}.actions .ghost:hover{background:#223272}
 .actions .wait{height:44px;font-weight:500;font-size:16px}.actions i,.read-b i{display:block;height:4px;margin-top:10px;background:#1c2a5c;overflow:hidden}
 .actions u,.read-b u{display:block;height:100%;background:#4d78ff;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+.plant #rank li:first-child i u{background:#4d78ff}.plant #rank li button.down i u{background:#ff4b35} /* red only for failures */
+.plant .lab-l .read-l{color:#b9c6ee;font-size:16px;font-weight:500;margin-top:6px}.plant .paper .lab-l .read-l{color:var(--cob)}
+.wait:focus{outline:none}
+/* text and tools sit in the middle of what the panel leaves free */
+@media (min-width:961px) and (min-aspect-ratio:9/10){
+ .plant .lab{--p:calc(352px + var(--g) - 24px)}
+ .plant .lab:not(.full) .tools{left:calc((100% - var(--p))/2)}.plant .lab-b{right:var(--p)}
+}
+@media (min-width:961px) and (max-width:1240px) and (min-aspect-ratio:9/10){.plant .lab{--p:calc(318px + var(--g) - 24px)}.plant .hint{display:none}}
 .fold{display:flex;align-items:center;margin:0 6px}.fold button{padding:0 10px;font-size:15px;font-weight:600}
 .fold input{width:130px;height:40px}.fold input::-webkit-slider-runnable-track{background:#4a5da6}.fold input::-moz-range-track{background:#4a5da6}
 .fold input::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9px;background:#fff;box-shadow:none}.fold input::-moz-range-thumb{width:22px;height:22px;background:#fff;box-shadow:none}
@@ -63,13 +72,13 @@
  .plant .lab-r{bottom:0;padding-bottom:72px}
  .plant .lab-r h2{display:none}
  .plant .note{grid-column:1/3;margin-top:4px;padding-top:8px}
- .plant .lab-b{top:120px;bottom:auto;padding:0;background:none}
+ .plant .lab-b{top:142px;bottom:auto;padding:0;background:none}
  .plant #answer{height:auto}
  .plant .paper #answer{color:var(--ink)}
  .start img{-webkit-mask-image:none;mask-image:none}
  .read{grid-template-columns:minmax(0,1fr);align-content:center;gap:22px;padding:76px var(--g) 24px}
  .read-sheet{justify-self:center}
  .read h1{font-size:32px}.read p{margin-top:8px}.read dl{grid-template-columns:repeat(4,auto);gap:8px 14px;margin:16px 0;padding-top:12px}.read dd{font-size:30px}.read dt{font-size:13px}
- .plant .actions{grid-column:1/3;margin-top:8px;display:flex}.plant .actions .btn{flex:1 1 auto;width:auto;padding:0 10px;font-size:15px;line-height:1.15;white-space:normal}.plant .actions .ghost{flex:0 1 auto}.plant .actions .ghost:first-child{flex:1}.plant .actions .btn span{display:none}.plant .actions .wait{flex:1}
+ .plant .actions{grid-column:1/3;margin-top:8px;display:flex}.plant .actions .btn{flex:1 1 auto;width:auto;padding:0 10px;font-size:15px;line-height:1.15}.plant .actions .ghost{flex:0 1 auto}.plant .actions .ghost:first-child{flex:1}.plant .actions .btn span{display:none}.plant .actions .wait{flex:1}
  .plant .tools .zo,.plant .tools .zi{display:none}.fold input{width:84px}.fold button{padding:0 8px}
 }

@@ -42,6 +42,19 @@ test('a second machine gets a standby too, and the first one stays', async ({ pa
   await expect(page.locator('#answer')).toContainText('no automatic fix for valves yet');
 });
 
+test('stopping the standby itself is explained correctly', async ({ page }) => {
+  await page.goto('/#/plant/skid'); await ready(page);
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click();
+  await page.getByRole('button', { name: 'Add a standby feed pump' }).click();
+  await expect(out(page)).toHaveText('100%');
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
+  await expect(page.locator('.fold input')).toHaveValue('0');
+  await page.waitForTimeout(1500); // the camera comes to rest
+  const at = await page.locator('.tag.ok').evaluate((t) => { const b = t.getBoundingClientRect(), v = (k) => parseFloat(t.style.getPropertyValue(k)); return { x: b.x + v('--l'), y: b.bottom + v('--s') + 12 }; }); // its line points at the machine
+  await page.mouse.click(at.x, at.y);
+  await expect(page.locator('#answer')).toContainText('Standby feed pump stopped. Nothing else changes');
+});
+
 test('the slider goes from the plant to its drawing and back', async ({ page }) => {
   await page.goto('/#/plant/skid'); await ready(page);
   const slider = page.getByRole('slider', { name: 'From the drawing to the plant' });

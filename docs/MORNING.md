@@ -37,4 +37,5 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 
 ## Was du entscheiden solltest
 
+- Eine Reservemaschine hilft im Modell der ganzen Gruppe. Mit einem dritten Kühler verkraftet die Anlage deshalb auch den Ausfall eines Kühlturms. Das ist großzügig gerechnet. Soll die Reserve nur zählen, wenn ihre Partnermaschine steht?
 - Ist das Einlesen mit fünf Sekunden richtig, oder soll es kürzer sein? Man kann es überspringen.
