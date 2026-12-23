@@ -10,7 +10,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 
 ## Task 1, base (23 December 2026)
 
-- **No upload yet.** The screen "Pick a drawing" shows only the five examples until task 5 works, so there is no dead button. To change: add it in `app/screens/drawings.js`.
+- **No upload yet** (done with task 5). Until then the screen showed only the five examples, so there was no dead button.
 - **Order of examples:** the heating skid comes first, it is the smallest and builds in the shortest time. To change: the list in `app/examples.js`.
 - **Browser tests are part of `npm test`.** They need Chromium, version as for `@playwright/test` 1.63.0. To change: take `test:e2e` out of `test` in `package.json`.
 - **`app/preview.js` was removed.** `app/plant-view.js` does the same and more.
@@ -80,3 +80,16 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Limits:** 100 plants per account, 1 MB each, 100 drawings of 10 MB each (PNG, JPEG, WebP, SVG), passwords from 8 characters. Change them with a new migration, the numbers in `app/storage/supabase.js` and `SHORTEST` in `app/screens/account.js`.
 - **A secret key in `VITE_SUPABASE_PUBLISHABLE_KEY` stops the build,** see `vite.config.js`.
 - **New packages:** `@supabase/supabase-js`, loaded only when Supabase is connected, and `fake-indexeddb` for tests.
+
+## Task 5, machine-readable files (23 December 2026)
+
+- **One new package, `pdfjs-dist` (Mozilla, Apache-2.0).** It opens PDF files in the browser and is only loaded when somebody picks a PDF. SVG and JSON are read with our own code, so that a file can never run anything. To change: `app/files/`.
+- **Plans are read by their geometry, not by layers or symbol libraries.** SVG and PDF both become plain lines, shapes and texts. `app/files/plan.js` finds machines, lines, valves, bubbles and arrows in them, `app/files/kinds.js` guesses the machine type from name, tag and shape. So it does not matter which program drew the plan. The price: it is made for simple plans with up to about 15 machines, at most 40 symbols.
+- **What is a guess is listed in the check step.** For example a flow direction without an arrow, or a pipe size. Missing sizes become DN 80, with one note for the whole plan if there are more than three.
+- **The marks follow the uploaded drawing, the plant follows its nozzles.** A machine in Redline has fixed connections, so a line can run differently in the plant than on the drawing. `drawn` keeps the original place for the marks (`app/drawn.js`). It is dropped as soon as a line is changed.
+- **Things Redline has no type for:** a boiler becomes a heat exchanger with a note. Water treatment with an inlet becomes a filter, because the existing type is a source without an inlet. Engines, flares, turbines and homogenisers stay "Unknown symbol", and the check step asks.
+- **What the plant is for** is guessed when nothing leaves the drawing, as in closed loops. A note says so.
+- **Only the first page of a PDF is read**, with a note. Limits: 40 MB for PDF and pictures, 12 MB for SVG and JSON, and 6 seconds of searching. Above that there is a message.
+- **Photos and scans** are recognised by content. If AI reading is switched on, the app first says that the picture goes to an AI service, and sends it only after "Send and read". Otherwise the plant can be built by hand on top of the picture.
+- **JSON export** is a link on the plant screen. It holds the plant without the proposed standby machine and without the drawing.
+- **Names keep their capital letter inside a sentence** if they are not English ("Add a standby Rohwasserpumpe"). `src/names.js` holds the list of English words.
