@@ -37,7 +37,8 @@ export async function supabaseAccount(url, key, home, arrival) {
     try { know((await ask(() => auth.setSession(arrival.tokens))).session); } catch (e) { failed = e.code === 'offline' ? 'offline' : 'otp_expired'; }
   }
   // Without a network this can take long. The app starts signed out then, and hears about it later.
-  if (!user) await Promise.race([auth.getSession().then(({ data }) => know(data.session)), new Promise((done) => setTimeout(done, START))]);
+  let sure = !!user; // is it certain who is signed in, or did nobody answer?
+  if (!user) await Promise.race([auth.getSession().then(({ data, error }) => { know(data.session); sure = !isAuthRetryableFetchError(error); }), new Promise((done) => setTimeout(done, START))]);
 
   const account = {
     get user() { return user; },
@@ -55,5 +56,5 @@ export async function supabaseAccount(url, key, home, arrival) {
       await auth.signOut({ scope: 'others' }).catch(() => {}); // whoever knew the old password is out now
     },
   };
-  return { account, failed };
+  return { account, failed, sure };
 }

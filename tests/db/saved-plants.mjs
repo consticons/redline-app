@@ -69,6 +69,14 @@ test('a drawing needs its plant, the right type and a fair size', async () => {
   await store.remove('plants/x'); await store.removePicture('plants/x'); assert.equal(await store.picture('plants/x'), undefined, 'can still be deleted after its plant');
 });
 
+test('one account cannot fill the storage by deleting plants', async () => {
+  const { client, id, store } = await person(); await store.put('plants/x', ''); await store.putPicture('plants/x', png());
+  await sql(`insert into storage.objects (bucket_id, name, owner_id) select 'drawings', '${id}/plants/gone' || n, '${id}' from generate_series(1, 99) as n`);
+  await store.putPicture('plants/x', png(5)); // one that is there can still be replaced
+  await store.put('plants/y', ''); await assert.rejects(store.putPicture('plants/y', png()));
+  await client.storage.from('drawings').remove([`${id}/plants/gone1`]); await store.putPicture('plants/y', png());
+});
+
 test('nobody gets in without an account', async () => {
   const table = connect().from('saved_plants');
   for (const call of [table.select(), table.insert({ id: 'x', body: 'x' }), table.update({ body: 'x' }).eq('id', 'x'), table.delete().eq('id', 'x')]) assert.equal((await call).error?.code, '42501');

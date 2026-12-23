@@ -1,6 +1,6 @@
 // The row "Save" under the actions of a plant, with the question about the drawing.
 import { el } from './ui.js';
-import { save } from './work.js';
+import { save, place, drawingStored } from './work.js';
 import { account } from './account/index.js';
 import { FullError, LargeError } from './storage/index.js';
 import { plantLink } from './router.js';
@@ -13,17 +13,19 @@ export class SavePanel {
   // renamed() is called when the plant got an address of its own
   constructor(src, view, { signal, renamed }) {
     Object.assign(this, { src, view, renamed, signal });
-    this.first = this.state(); this.stored = src.isSaved ? this.first : null; // what is saved right now, if anything
+    this.first = this.state(); this.stored = src.isSaved ? this.first : null; this.place = src.place; // what is saved right now, if anything
     this.say = el('p', { role: 'status' });
     this.button = el('button', { class: 'btn ghost', onclick: () => this.save() });
-    this.tick = el('input', { type: 'checkbox', checked: !!src.kept?.drawing, onchange: () => this.draw() });
+    this.tick = el('input', { type: 'checkbox', checked: !!src.kept?.drawing, onchange: () => { this.chosen = true; this.draw(); } });
     this.ask = el('label', {}, this.tick, el('span', {}, 'Store my drawing in my account, too.', el('span', { class: 'wide-only' }, ' If not, it stays in this browser.')));
     view.keep.replaceChildren(this.ask, this.button, this.say); view.changed = () => this.draw();
-    account?.watch(() => this.draw(), signal);
-    this.draw();
+    account?.watch(() => { this.look(); this.draw(); }, signal);
+    this.look(); this.draw();
   }
+  // Is the drawing in the account? What is open here may be older than that.
+  look() { this.looking = drawingStored(this.src.id).then((is) => { this.inAccount = is; if (!this.chosen) this.tick.checked = is; this.draw(); }).catch(() => {}); }
   state() { return JSON.stringify(this.view.base()); }
-  get fresh() { return this.stored === this.state() && (this.ask.hidden || this.tick.checked === !!this.src.kept?.drawing); }
+  get fresh() { return this.stored === this.state() && this.place === place() && (this.ask.hidden || !this.chosen || this.tick.checked === !!this.inAccount); }
   draw() {
     this.ask.hidden = !(account?.user && this.src.hasDrawing); // examples are ours, there is nothing to ask
     const done = this.fresh; if (this.busy) return;
@@ -33,14 +35,15 @@ export class SavePanel {
   async save() {
     if (this.busy || this.fresh) return;
     this.busy = true; this.button.textContent = 'Saving'; this.button.setAttribute('aria-disabled', true); this.say.replaceChildren();
-    const graph = this.view.base(), state = JSON.stringify(graph), was = this.src.id, cloud = !!account?.user; let text;
+    const graph = this.view.base(), state = JSON.stringify(graph), was = this.src.id, cloud = !!account?.user, at = place(); let text;
     try {
-      const { id, drawing } = await save(this.src, graph, { corrected: this.src.corrected || state !== this.first, withDrawing: this.tick.checked });
-      this.stored = state;
+      await this.looking;
+      const { id, drawing } = await save(this.src, graph, { corrected: this.src.corrected || state !== this.first, withDrawing: this.ask.hidden ? undefined : this.tick.checked });
+      this.stored = state; this.place = at; this.inAccount = !!this.src.kept.drawing;
       text = [!drawing ? 'The plant is saved, but not your choice about the drawing. Try again.' : cloud ? 'Saved in your account.' : 'Saved in this browser.', ...(account && !cloud ? [' ', el('a', { href: '#/sign-in' }, 'Sign in'), ' to have it on every device.'] : [])];
       if (id !== was && !this.signal.aborted) { history.replaceState(null, '', plantLink(id)); this.renamed(); }
     } catch (e) { console.warn(e); text = [whySaveFailed(e)]; }
     this.busy = false; if (this.signal.aborted) return;
-    this.said = false; this.draw(); this.say.replaceChildren(...text); this.said = true;
+    this.said = false; this.draw(); this.say.replaceChildren(...text); this.said = true; this.say.scrollIntoView({ block: 'nearest' }); // the panel may be longer than the window
   }
 }

@@ -11,12 +11,14 @@ import { withStandby } from '../standby.js';
 import { Reading } from '../reading.js';
 import { PlantView } from '../plant-view.js';
 import { SavePanel } from '../save-panel.js';
+import { remember } from './account.js';
 import { message, missing } from './message.js';
 
 let view = null; // one WebGL view for the whole visit, browsers only allow a few
 
 export async function plant({ id }, app) {
   const src = await find(id); // an example, your corrected version of it, or a plant of your own
+  if (app.signal.aborted) return null;
   if (!src) return missing();
   const quit = new AbortController(), { signal } = quit;
   const reading = new Reading({ name: src.name, image: src.image ?? '', label: src.label, text: src.corrected ? 'This is the drawing with your corrections. The plant is built from it.' : !src.base ? 'The marks show what was found on your drawing.' : 'The result for this drawing was prepared by hand. The marks show what is on it.' });
@@ -35,7 +37,7 @@ export async function plant({ id }, app) {
       if (!(await view.open(plant, graph, app, { flat: true, label: src.label }))) return;
       await reading.handOver(view.sheetRect());
       if (signal.aborted) return;
-      new SavePanel(src, view, { signal, renamed: () => app.nav(nav()) });
+      new SavePanel(src, view, { signal, renamed: () => { remember(location.hash); app.nav(nav()); } });
       view.unfold({ focus: reading.quick && !src.corrected && !src.isSaved }); // the focus was on Skip, which is gone
     } catch (e) {
       if (signal.aborted) return;
@@ -47,5 +49,5 @@ export async function plant({ id }, app) {
 
   function fail(title, text) { if (signal.aborted) return; app.night(false); node.replaceChildren(message(title, text).node); }
   const nav = () => [[['Check', el('span', { class: 'wide-only' }, ' the drawing')], checkLink(src.id.startsWith('p-') ? src.id : src.base)], ['All drawings', '#/drawings']];
-  return { node, title: src.name, nav: nav(), leave() { quit.abort(); view?.close(); } };
+  return { node, title: src.name, nav: nav(), leave() { quit.abort(); if (view && node.contains(view.node)) view.close(); } };
 }

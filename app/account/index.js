@@ -38,7 +38,7 @@ export async function connect(home) {
   // Such a link can also be opened in a tab in which the app is already there. Only the start of the app reads it.
   addEventListener('hashchange', () => { if (readArrival(location.hash)) location.reload(); });
   const { supabaseAccount } = await import('./supabase.js');
-  const { account: found, failed } = await supabaseAccount(url, key, home, arrival);
+  const { account: found, failed, sure } = await supabaseAccount(url, key, home, arrival);
   account = found;
   let before = account.user?.id;
   account.watch(() => {
@@ -48,6 +48,7 @@ export async function connect(home) {
     if (gone && (left || (now && now !== gone))) void startAgain(gone);
     else if (now) void takeOver();
   });
+  if (sure && !before) await atMost(leaveNothing().catch(() => {})); // the session has ended while the app was closed
   await atMost(takeOver());
   if (failed) return { to: 'failed', error: new AccountError(failed === 'access_denied' ? 'otp_expired' : failed).message };
   return arrival && { to: arrival.reset ? 'reset' : 'in' };
@@ -59,7 +60,7 @@ export async function signUp(email, password) { const how = await inThisTab(() =
 // Drops everything of the person who is gone, on the screen too. Plants of whoever came after them stay.
 async function startAgain(gone) {
   closed = true;
-  const clear = async () => { if ((await here.get(OWNER)) === gone) await forgetOpen(); };
+  const clear = async () => { if ((await here.get(OWNER)) === gone) await leaveNothing(); };
   await atMost(clear().catch(() => {}));
   location.reload();
 }
@@ -71,5 +72,7 @@ async function inThisTab(work) { busy = true; try { return await work(); } final
 export async function signOut() {
   await inThisTab(() => account.signOut());
   holder = undefined;
-  await forgetOpen().catch(() => {});
+  await leaveNothing().catch(() => {});
 }
+// Nobody is signed in any more. Visitors without an account own nothing here, so their plants stay.
+async function leaveNothing() { if (await here.get(OWNER)) { await forgetOpen(); await here.remove(OWNER); } }

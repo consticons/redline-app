@@ -43,6 +43,7 @@ export async function route() {
   remember(location.hash);
   const hit = match(location.hash), make = hit && (SCREENS[hit.name] ?? (account && SIGNS[hit.name]));
   const wait = setTimeout(() => show({ node: el('section', { class: 'wrap plain' }, el('p', { role: 'status' }, 'One moment')) }), SLOW);
+  signal.addEventListener('abort', () => clearTimeout(wait));
   let screen;
   try {
     if (hit && !make) return void location.replace('#/'); // sign-in, but there is none

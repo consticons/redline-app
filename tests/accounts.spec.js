@@ -25,7 +25,7 @@ const shot = async (page, info, name) => { expect(await page.evaluate(() => docu
 const someone = () => `anna-${randomUUID().slice(0, 8)}@example.com`;
 // a file that was read, as app/work.js add() leaves it behind
 const OWN = 'p-11111111-1111-4111-8111-111111111111', SHEET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900"><rect width="1600" height="900" fill="#fff"/><path d="M200 450H1400" stroke="#000"/></svg>';
-const own = async (page) => { const graph = { ...skid(), name: 'My own skid' }; await keep(page, `open/${OWN}`, { label: 'Read from your file', printed: graph, unsure: [], graph, uncertain: [], corrected: false }, SHEET); };
+const own = async (page, where = 'open', more = {}, id = OWN) => { const graph = { ...skid(), name: 'My own skid' }; await keep(page, `${where}/${id}`, { label: 'Read from your file', printed: graph, unsure: [], graph, uncertain: [], corrected: false, ...more }, SHEET); };
 
 test('without an account: corrections outlast the tab, and a plant with its fix is saved in the browser', async ({ page, context }, info) => {
   await page.goto('/#/check/skid'); await page.locator('.ed-panel [data-k="plant-name"]').fill('Skid of Anna'); await page.locator('.ed-panel [data-k="plant-name"]').press('Tab');
@@ -148,4 +148,53 @@ test('without a network the app goes on and says what was not saved', async ({ p
   fake.down = true; await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page).getByRole('alert')).toHaveText('Your saved plants could not be loaded.');
   await page.goto(`${CONNECTED}#/plant/${OWN}`); await expect(page.getByRole('alert')).toContainText('This could not be opened');
   fake.down = false; await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page).getByRole('link', { name: /^My own skid/ })).toBeVisible();
+});
+
+test('signing in from a plant that was just saved leads back to it, and nothing says "Saved" too early', async ({ page, context }) => {
+  fakeOnly(); allowed.push(/status of 401/); fake.add('anna@example.com');
+  await page.goto(`${CONNECTED}#/plant/skid`); await ready(page); await press(page, 'Save'); await expect(page).toHaveURL(/plant\/p-/); const at = page.url();
+  const other = await context.newPage(); await enter(other, 'anna@example.com'); // in another tab: this one notices that the account has nothing yet
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible(); expect(fake.rows).toEqual([]);
+  await other.goto(`${CONNECTED}#/account`); await other.getByRole('button', { name: 'Sign out' }).click(); await expect(other.getByRole('link', { name: 'Create account' })).toBeVisible(); await other.close(); // a question of this tab may still be on its way then, and is refused
+  await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible(); await ready(page);
+  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
+  await expect(page).toHaveURL(at); await ready(page); await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.rows).toHaveLength(1);
+  await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page).getByRole('listitem')).toHaveCount(1); await expect(mine(page).getByRole('button', { name: /^Move/ })).toHaveCount(0);
+});
+
+test('a slow answer disturbs nothing, and corrections made while saving stay', async ({ page }) => {
+  fakeOnly(); fake.add('anna@example.com'); let late = 0; const slow = async (route) => { await new Promise((done) => setTimeout(done, late)); await route.fallback(); };
+  await page.context().route(/rest\/v1\/saved_plants/, slow); await enter(page, 'anna@example.com');
+  await own(page); await page.goto(`${CONNECTED}#/plant/${OWN}`); await ready(page);
+  late = 1500; await press(page, 'Save'); await page.goto(`${CONNECTED}#/check/${OWN}`); await page.locator('.ed-panel [data-k="plant-name"]').fill('Newer name'); await page.locator('.ed-panel [data-k="plant-name"]').press('Tab');
+  await expect.poll(() => fake.rows.length).toBe(1); await page.waitForTimeout(3500); expect((await kept(page, `open/${OWN}`))?.graph.name).toBe('Newer name');
+  late = 0; await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page)).toContainText('Changed, not saved again yet'); await press(page, 'Delete My own skid'); await press(page, 'Delete'); await expect(mine(page)).toContainText('Nothing saved yet.');
+
+  late = 2000; await page.evaluate(() => { location.hash = '#/plant/p-elsewhere'; }); await page.waitForTimeout(150); await page.evaluate(() => { location.hash = '#/check/skid'; });
+  await expect(page.locator('.ed-sheet')).toBeVisible(); await page.waitForTimeout(3000); await expect(page.locator('.ed-sheet')).toBeVisible(); await expect(page.getByText('One moment')).toHaveCount(0);
+});
+
+test('the box always tells the truth about the drawing', async ({ page }) => {
+  fakeOnly(); allowed.push(/status of 500/); const { id } = fake.add('anna@example.com'); await enter(page, 'anna@example.com');
+  // Another device has stored the drawing. What is open here is older and does not know that.
+  await own(page); const body = JSON.stringify({ ...(await kept(page, `open/${OWN}`)), drawing: true });
+  fake.rows.push({ user_id: id, id: `plants/${OWN}`, title: 'My own skid', body, saved_at: new Date().toISOString() }); fake.drawings.set(`${id}/plants/${OWN}`, { type: 'image/svg+xml', body: Buffer.from(SHEET) });
+  await page.goto(`${CONNECTED}#/plant/${OWN}`); await ready(page); const box = page.getByRole('checkbox'); await expect(box).toBeChecked();
+  await box.uncheck(); fake.noDrawings = true; await press(page, 'Save'); await expect(page.locator('.keep')).toContainText('not your choice about the drawing'); expect(JSON.parse(fake.rows[0].body).drawing).toBe(true);
+  fake.noDrawings = false; await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.drawings.size).toBe(0); expect(JSON.parse(fake.rows[0].body).drawing).toBe(false);
+});
+
+test('what was undone is not listed, a copy in the browser keeps its drawing, and a browser that keeps nothing says so', async ({ page, context }) => {
+  const name = page.locator('.ed-panel [data-k="plant-name"]'), rename = async (to) => { await name.fill(to); await name.press('Tab'); };
+  await page.goto('/#/check/skid'); await rename('Other'); await expect.poll(async () => (await kept(page, 'open/my-skid'))?.graph.name).toBe('Other');
+  await page.getByRole('button', { name: 'Undo' }).first().click(); await expect.poll(() => kept(page, 'open/my-skid')).toBe(null);
+  await own(page, 'plants'); await page.goto(`/#/check/${OWN}`); await rename('Other'); await expect.poll(async () => (await kept(page, `open/${OWN}`))?.graph.name).toBe('Other');
+  await page.getByRole('button', { name: 'Undo' }).first().click(); await expect.poll(() => kept(page, `open/${OWN}`)).toBe(null);
+  if (!REAL) {
+    fake.add('anna@example.com'); await enter(page, 'anna@example.com'); await own(page, 'plants'); await own(page); await page.reload();
+    await press(page, 'Delete My own skid'); await press(page, 'Delete'); await expect(mine(page).getByRole('listitem')).toHaveCount(0); await press(page, 'Move 1 plant from this browser to your account');
+    await mine(page).getByRole('link').waitFor(); await page.goto(`${CONNECTED}#/check/${OWN}`); await expect(page.locator('.ed-sheet')).toBeVisible(); expect(await page.locator('.ed-sheet img').evaluate((i) => i.src.startsWith('blob:'))).toBe(true);
+  }
+  const blocked = await context.newPage(); await blocked.addInitScript(() => { IDBFactory.prototype.open = () => { throw new Error('not allowed'); }; });
+  await blocked.goto('/#/check/skid'); await blocked.locator('.ed-panel [data-k="plant-name"]').fill('Lost'); await blocked.locator('.ed-panel [data-k="plant-name"]').press('Tab'); await expect(blocked.locator('.ed-left')).toContainText('This browser keeps nothing.');
 });

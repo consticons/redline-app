@@ -36,12 +36,12 @@ export async function check({ id }) {
 }
 
 class Editor {
-  constructor(root, src) { Object.assign(this, { root, src, past: [], future: [], sel: null, mode: null, first: null, clean: false, shut: { line: true, valve: true } }); }
+  constructor(root, src) { Object.assign(this, { root, src, past: [], future: [], sel: null, mode: null, first: null, clean: false, lost: false, shut: { line: true, valve: true } }); }
 
   open(printed, image, saved) {
     this.printed = printed; this.start = this.derived({ graph: printed, uncertain: saved?.unsure || [] }); // with the dependencies, but nothing corrected
     this.now = saved ? this.derived({ graph: edit.prepare(saved.graph), uncertain: saved.uncertain || [] }) : this.start;
-    this.touched = false;
+    this.touched = false; this.opened = this.state();
     this.view = new SheetView({ image, name: this.src.name, on: {
       pick: (hit) => this.select(hit), nudge: (dx, dy) => { const e = this.item; this.change((g, x) => edit.moveMachine(g, x, e.x + dx, e.y + dy)); },
       move: (i, x, y, done) => this.move(i, x, y, done), place: (p, hit) => this.place(p, hit),
@@ -81,7 +81,14 @@ class Editor {
     if (this.item === undefined) this.sel = null;
     this.say(typeof said === 'string' ? said : '', typeof said === 'string'); this.save(); this.draw();
   }
-  save() { return this.touched ? saveDraft(this.src, { graph: this.graph, uncertain: this.now.uncertain, corrected: !this.same() }) : undefined; }
+  state() { return JSON.stringify([this.graph, this.now.uncertain]); }
+  get copy() { return this.src.work === `my-${this.src.base}`; } // an open copy of an example, not a plant of its own
+  async save() {
+    if (!this.touched) return;
+    if (this.copy ? this.same() : this.src.isSaved && this.state() === this.opened) return dropDraft(this.src.work); // everything was undone
+    const kept = await saveDraft(this.src, { graph: this.graph, uncertain: this.now.uncertain, corrected: !this.same() });
+    if (this.lost === kept) { this.lost = !kept; this.draw(); }
+  }
   step(from, to) { const s = from.pop(); if (!s) return; to.push({ now: this.now, sel: this.sel }); this.now = s.now; this.sel = s.sel; this.mode = this.first = null; if (this.item === undefined) this.sel = null; this.say(''); this.save(); this.draw(); }
   undo() { this.step(this.past, this.future); }
   redo() { this.step(this.future, this.past); }
@@ -127,7 +134,7 @@ class Editor {
     this.pressed = false; this.draw(); // a change made by this very click is not on the screen yet
     const bad = this.problems.find((p) => p.level === 'error');
     if (bad) { if (bad.at?.i !== undefined) this.select(bad.at); else { this.select(null); this.panel.querySelector('[data-k="goal"]')?.focus(); } return this.say(`${bad.where}: ${bad.text}`); }
-    const { work, base } = this.src, copy = work === `my-${base}`; // an open copy of an example, not a plant of its own
+    const { work, base } = this.src, { copy } = this;
     if (copy && this.same()) { await dropDraft(work); location.hash = plantLink(base); return; }
     this.touched ||= copy; await this.save(); if (!this.quit) location.hash = plantLink(work);
   }
@@ -150,7 +157,7 @@ class Editor {
     this.addM.setAttribute('aria-pressed', this.mode === 'machine'); this.addL.setAttribute('aria-pressed', this.mode === 'line'); this.look.forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.clean));
     this.drawHint(); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
     const errors = this.problems.filter((p) => p.level === 'error').length;
-    this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : ''; this.build.classList.toggle('ghost', !!errors);
+    this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : this.lost ? 'This browser keeps nothing. Your corrections are gone when you close or reload this page.' : ''; this.build.classList.toggle('ghost', !!errors);
   }
   drawHint() {
     const quit = el('button', { onclick: () => this.setMode(null) }, 'Cancel');
