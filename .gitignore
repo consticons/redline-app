@@ -8,3 +8,4 @@ playwright-report/
 .vite/
 supabase/.branches/
 supabase/.temp/
+dist-connected/

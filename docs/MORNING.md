@@ -19,13 +19,16 @@ Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für 
 
 Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
 
+„Save“ rechts in der Anlage speichert sie, ohne Konto in deinem Browser. Gespeicherte Anlagen und offene Korrekturen stehen unter „Your plants“ bei den Beispielen, auch nachdem der Tab zu war.
+
 ## So probierst du es aus
 
 `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen. Am schnellsten geht „Heating skid“.
 
 ## Was noch nicht geht
 
-- Eigene Zeichnungen hochladen, anmelden und speichern. Korrekturen im Editor sind weg, sobald du den Tab schließt.
+- Eigene Zeichnungen hochladen.
+- Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.
 
@@ -41,6 +44,7 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 - Das Einlesen der Beispiele ist eine Vorführung. Die Ergebnisse sind von Hand vorbereitet, und das steht auch dabei.
 - Eine Reservemaschine ist so stark wie die, die sie ersetzt.
 - Knöpfe für Hochladen und Anmelden erscheinen erst, wenn sie funktionieren.
+- Die Anlage wird im Konto gespeichert, die Zeichnung nur mit Häkchen. Ohne Häkchen bleibt sie im Browser, bis man sich abmeldet.
 
 ## Was du entscheiden solltest
 

@@ -4,6 +4,8 @@ const ROUTES = [
   ['drawings', /^\/drawings$/],
   ['check', /^\/check\/([^/]+)$/, 'id'],
   ['plant', /^\/plant\/([^/]+)$/, 'id'],
+  // only while Supabase is connected
+  ['signIn', /^\/sign-in$/], ['signUp', /^\/sign-up$/], ['forgot', /^\/forgot$/], ['newPassword', /^\/new-password$/], ['account', /^\/account$/],
 ];
 
 export function match(hash) {
