@@ -68,7 +68,8 @@ test('stopping the standby itself is explained correctly', async ({ page }) => {
   // both pumps stay visible: the label of the standby sits beside it, not on the failed one above
   const [ok, bad] = [await page.locator('.tag.ok').boundingBox(), await page.locator('.tag.bad').boundingBox()];
   expect(ok.y).toBeGreaterThan(bad.y + bad.height + 20);
-  const at = { x: ok.x - 14, y: ok.y + ok.height / 2 };
+  // both pumps stand above each other, the line of the first label shows where. A label below its pump leaves it free as well.
+  const x = bad.x + await page.locator('.tag.bad').evaluate((n) => parseFloat(n.style.getPropertyValue('--l'))), under = x > ok.x && x < ok.x + ok.width, at = { x, y: under ? ok.y - 16 : ok.y + ok.height / 2 };
   await page.mouse.click(at.x, at.y);
   await expect(page.locator('#answer')).toContainText('Standby feed pump stopped. Nothing else changes');
 });
