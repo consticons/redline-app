@@ -53,7 +53,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Only errors stop the building of the plant.** Open ends and unknown symbols are only marked. The type "Not known" (`generic`) is drawn as a box with a question mark, with an assumed typical life of 8 years.
 - **Typical life can be changed per machine** (new field `mtbf` in the graph). It is not yet possible for valves, and the assumed flow of a service has no field, because nothing in the app shows it.
 - **The marks in the editor are blue and ink, never red,** also for errors, because the specification keeps red for failures.
-- **With a finger the drawing scrolls,** so machines are moved with a mouse or the arrow keys. Everything else works on a phone.
+- **With a finger the drawing scrolls,** except on the selected machine (changed in task 8, see there).
 - **If a machine beside another one is added or deleted, the assumed share of the others is reset,** because it was meant for the group as it was. Otherwise the last of two filters would only carry 70 %. To change: `resetShares()` in `app/edit.js`. If the machines are still too weak, the editor says so and the plant screen shows the lower output.
 - **After a wrong type the old connections come back** if the type is chosen again. If they have to be guessed on a machine with two circuits, the editor asks to check them.
 - **In a list the keyboard choice counts after Tab or Enter,** a choice with the mouse at once.
@@ -89,3 +89,10 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **"Take the standby out" takes out only the latest one,** also after several failures.
 - **The ranking still looks at every part alone,** not at pairs. All failed parts are kept in the list so that they can be started again.
 - **A standby is never placed on top of another machine on the sheet.** If there is no free spot, there is no automatic fix. That is the case for V-502 in "Hydrogen electrolysis" once V-501 has a standby. To change: `suggestStandby()` in `app/standby.js`.
+
+## Task 8, errors, phone, speed (23 December 2026)
+
+- **A finger moves only the machine that is selected.** Tap it first, then drag. Everywhere else the finger scrolls the page. To change: `.ed-grip` in `app/check.css` and `down()` in `app/sheet-view.js`.
+- **Every plant chooses the side it is shown from,** out of seven angles between -14 and -50 degrees. -32 is preferred, another one wins if clearly less is hidden. To change: `VIEWS` in `app/adapter.js`.
+- **When the browser takes the 3D view away, the page is loaded again** with a button, not by itself, so that it cannot go round in circles. A standby that was not saved is lost.
+- **Without WebGL there is no flat replacement for the result,** only the editor. To change: the message in `app/screens/plant.js`.

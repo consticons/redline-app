@@ -16,18 +16,18 @@
 
 - **Task 9, several failures** (23 December 2026): "Stop another one too" stops more parts while the first stays down. Red spreads from the new one, each part can start again alone, and standby machines are offered one after the other until the output is back or a part without a fix is named. A standby now only replaces a partner that is down. New tests: `app/test-several.mjs` (30,000 random sets of failures, every step on screen compared with the calculation, all 462 pairs of parts in the examples repaired) and `tests/several.spec.js`. Checked by a subagent that did not write it, at 1440 × 900, 1280 × 720 and 390 × 844, its five findings are fixed.
 
+- **Task 8, errors, phone, speed, first part** (23 December 2026): finding the pipe routes takes about a fifth of the time, with exactly the same routes ("Data center cooling": 3.6 to 4.1 seconds per spacing before, 0.7 after, measured in Node). A made-up plan with 95 parts takes under 2 seconds. Without WebGL the message leads to the editor, which works without 3D. If the browser takes the graphics memory away, a message with "Try again" appears. The drawing shows before 3D starts. A finger drags the selected machine in the editor, and a phone can switch between the original and the corrected drawing. A plant is shown from another side where a tall machine would hide others, so the vapour pipe of the distillation no longer looks like a triangle. Labels on the flat drawing make room for every machine. New tests: `tests/errors.spec.js`.
+
 ## Open
 
-Tasks 5, 8 and 10, see TASKS.md.
+Tasks 5 and 10, and of task 8 the broken and huge files, which need task 5. See TASKS.md.
 
 - Several failures: the ranking does not show dangerous pairs, for example two pumps that back each other up. On a phone the list shows only two parts, the others are tapped in the plant or on the drawing.
 
 - Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed.
-- Editor on a phone: machines cannot be dragged with a finger, and the switch between original and corrected drawing is missing.
 - Where two different streams meet, both count as needed. There is no question about it yet.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
-- In "Distillation column" the vapour pipe looks like a triangle above the column. The route is correct (up, back, across, down behind the column), it only looks odd from this side.
-- On the flat drawing a label can still cover machines next to it, for example the electrolyser stacks at 1024 × 768. Labels only make room for other labelled machines, and only where there is a free spot.
+- On the flat drawing a label can still cover a machine, instrument or line where there is no free spot, above all on a phone.
 - On the flat drawing a failed machine is marked by its label and red pipes, its symbol stays grey.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
 - `app/read.js` is the one way in for drawings. It knows examples and, once a key is set, pictures. JSON, SVG and PDF are missing.
@@ -37,7 +37,7 @@ Tasks 5, 8 and 10, see TASKS.md.
 ## Not verified
 
 - Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
-- Several failures: choosing the second machine on the flat drawing was not clicked through, and only one failure at a time was tried in the browser for pharma, and for distillation and hydrogen on a phone. The calculation is tested for all five.
+- Several failures: choosing the second machine on the flat drawing was not clicked through.
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.
