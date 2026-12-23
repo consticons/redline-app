@@ -332,18 +332,18 @@ function work(input, must) {
     }
     if (item.branches) {
       // A branch is one machine, or a service of its own if there is more in it.
-      const kinds = item.branches.map((b) => typesOf(b.items)), kind = kinds[0].find((t) => kinds.every((k) => k.includes(t)));
+      const kinds = item.branches.map((b) => typesOf(b.items)), pipe = kinds.map((k) => !k.length), real = kinds.filter((k) => k.length), kind = real[0]?.find((t) => real.every((k) => k.includes(t))); // pipe: nothing but valves
       const reps = item.branches.map((b) => { const t = tagsOf(b.items).filter((x) => by[x] && !by[x].standby); return t.find((x) => by[x].type === kind) || t[0] || tagsOf(b.items)[0]; });
       const wide = Math.max(...item.branches.map(dnOf).filter(Number.isFinite)), m = {}, sole = item.branches.map((b) => tagsOf(b.items).length === 1);
       item.branches.forEach((b, i) => {
-        const x = by[reps[i]] || valve[reps[i]], dn = dnOf(b), usual = kind ? share(reps, kind) : ALONE * (dn < wide ? (dn / wide) ** 2 : 1); // a thin pipe carries less
+        const x = by[reps[i]] || valve[reps[i]], dn = dnOf(b), usual = kind && !pipe[i] ? share(reps.filter((_, j) => !pipe[j]), kind) : ALONE * (dn < wide ? (dn / wide) ** 2 : 1); // a thin pipe carries less
         m[sole[i] ? reps[i] : build({ ...b, in: [], out: [] }, reps[i])] = x.capacity ?? usual;
       });
       // A way with nothing but valves leads around the machines beside it. Whether that is of any use, nobody can see on a drawing.
-      const pipe = item.branches.map((b) => !typesOf(b.items).length), keys = Object.keys(m), name = (i) => words(i.map((k) => reps[k])), idx = [...pipe.keys()], round = idx.filter((i) => pipe[i]), work = idx.filter((i) => !pipe[i]);
+      const keys = Object.keys(m), name = (i) => words(i.map((k) => reps[k])), idx = [...pipe.keys()], round = idx.filter((i) => pipe[i]), work = idx.filter((i) => !pipe[i]);
       if (round.length && work.length) {
         const known = by[reps[work[0]]].bypass, sum = round.reduce((n, i) => n + m[keys[i]], 0);
-        questions.push({ kind: 'around', tags: [...work, ...round].map((i) => reps[i]), text: `Can the plant run without ${name(work)}?`, note: `There is a way around it through ${name(round)}.`, options: [YES[0], { value: 'half', label: 'About half' }, YES[1]], value: known === false ? false : sum >= 0.995 ? true : 'half', assumed: known === undefined });
+        questions.push({ kind: 'around', tags: [...work, ...round].map((i) => reps[i]), text: `Can the plant run without ${name(work)}?`, note: `There is a way around it through ${name(round)}.`, options: [YES[0], { value: 'half', label: 'Only partly' }, YES[1]], value: known === false ? false : sum >= 0.995 ? true : 'half', assumed: known === undefined });
         if (work.length > 1) ask(work.map((i) => reps[i]), work.map((i) => by[reps[i]]), work.map((i) => m[keys[i]]));
         if (known === false) return [{ name: work.map((i) => by[reps[i]].name || reps[i]).join(' or '), m: Object.fromEntries(work.map((i) => [keys[i], work.length > 1 ? m[keys[i]] : Math.max(m[keys[i]], 1)])) }, { name: name(round), m: Object.fromEntries(round.map((i) => [keys[i], ALONE])), bypass: true }];
       } else ask(reps, reps.map((t) => by[t] || valve[t]), Object.values(m));
@@ -366,7 +366,7 @@ function work(input, must) {
     e.key = k; keyOf.set(e.items, k); return k;
   }
   for (const e of [...els, ...apart]) build(e);
-  const beside = twins({ ...g, equipment: g.equipment.map(({ output, ...e }) => e) }, ports).find((c) => c.some((e) => e.tag === goal)) || [];
+  const beside = twins({ ...g, equipment: g.equipment.map(({ output, ...e }) => e) }, portsOf(g, whole)).find((c) => c.some((e) => e.tag === goal)) || [];
   if (beside.some((e) => by[e.tag].output === false && e.tag !== goal)) askOutlet(beside.map((e) => e.tag), [], true);
   for (const e of apart) if (e.around) for (const x of takers(e.around)) add((S[x.key].upstream ??= []), e.key); // all of it has to go through this one
   const inner = (items, k) => { for (const i of items) for (const b of i.branches || []) { const s = keyOf.get(b.items); if (s) S[s].into = [k]; inner(b.items, s || k); } }; // a branch stands still with the whole

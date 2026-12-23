@@ -1,0 +1,206 @@
+{
+ "name": "Mixing plant",
+ "outputName": "Product",
+ "equipment": [
+  {
+   "tag": "T-1",
+   "type": "tank",
+   "name": "River water",
+   "x": 150,
+   "y": 250
+  },
+  {
+   "tag": "T-2",
+   "type": "tank",
+   "name": "Well water",
+   "x": 150,
+   "y": 650
+  },
+  {
+   "tag": "P-1",
+   "type": "pump",
+   "name": "Feed pump 1",
+   "x": 420,
+   "y": 150
+  },
+  {
+   "tag": "P-2",
+   "type": "pump",
+   "name": "Feed pump 2",
+   "x": 420,
+   "y": 300
+  },
+  {
+   "tag": "P-3",
+   "type": "pump",
+   "name": "Feed pump 3",
+   "x": 420,
+   "y": 450
+  },
+  {
+   "tag": "P-4",
+   "type": "pump",
+   "name": "Well pump",
+   "x": 420,
+   "y": 700
+  },
+  {
+   "tag": "T-3",
+   "type": "tank",
+   "name": "Mixing tank",
+   "x": 800,
+   "y": 300
+  },
+  {
+   "tag": "P-5",
+   "type": "pump",
+   "name": "Transfer pump",
+   "x": 1000,
+   "y": 500
+  },
+  {
+   "tag": "T-4",
+   "type": "tank",
+   "name": "Product tank",
+   "x": 1300,
+   "y": 300
+  },
+  {
+   "tag": "T-5",
+   "type": "tank",
+   "name": "Product tank",
+   "x": 1300,
+   "y": 650
+  }
+ ],
+ "lines": [
+  {
+   "id": "L-1",
+   "dn": 100,
+   "from": {
+    "tag": "T-1",
+    "port": "right"
+   },
+   "to": {
+    "tag": "P-1",
+    "port": "in"
+   }
+  },
+  {
+   "id": "L-2",
+   "dn": 100,
+   "from": {
+    "line": "L-1"
+   },
+   "to": {
+    "tag": "P-2",
+    "port": "in"
+   }
+  },
+  {
+   "id": "L-3",
+   "dn": 100,
+   "from": {
+    "line": "L-1"
+   },
+   "to": {
+    "tag": "P-3",
+    "port": "in"
+   }
+  },
+  {
+   "id": "L-4",
+   "dn": 100,
+   "from": {
+    "tag": "P-1",
+    "port": "out"
+   },
+   "to": {
+    "tag": "T-3",
+    "port": "left"
+   }
+  },
+  {
+   "id": "L-5",
+   "dn": 100,
+   "from": {
+    "tag": "P-2",
+    "port": "out"
+   },
+   "to": {
+    "line": "L-4"
+   }
+  },
+  {
+   "id": "L-6",
+   "dn": 100,
+   "from": {
+    "tag": "P-3",
+    "port": "out"
+   },
+   "to": {
+    "line": "L-4"
+   }
+  },
+  {
+   "id": "L-7",
+   "dn": 100,
+   "from": {
+    "tag": "T-2",
+    "port": "right"
+   },
+   "to": {
+    "tag": "P-4",
+    "port": "in"
+   }
+  },
+  {
+   "id": "L-8",
+   "dn": 100,
+   "from": {
+    "tag": "P-4",
+    "port": "out"
+   },
+   "to": {
+    "line": "L-4"
+   }
+  },
+  {
+   "id": "L-9",
+   "dn": 100,
+   "from": {
+    "tag": "T-3",
+    "port": "right"
+   },
+   "to": {
+    "tag": "P-5",
+    "port": "in"
+   }
+  },
+  {
+   "id": "L-10",
+   "dn": 100,
+   "from": {
+    "tag": "P-5",
+    "port": "out"
+   },
+   "to": {
+    "tag": "T-4",
+    "port": "left"
+   }
+  },
+  {
+   "id": "L-11",
+   "dn": 100,
+   "from": {
+    "line": "L-10"
+   },
+   "to": {
+    "tag": "T-5",
+    "port": "left"
+   }
+  }
+ ],
+ "valves": [],
+ "goal": "T-4"
+}
