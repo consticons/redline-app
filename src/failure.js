@@ -1,6 +1,6 @@
 // Plays a failure on the stage: T runs from 0 to cascade.end. With r and H the
 // flow comes back again, starting at the standby machine.
-import { clamp } from './story.js'; import { setOf } from './engine/sim.js';
+import { clamp } from './story.js'; import { low } from './names.js'; import { setOf } from './engine/sim.js';
 export const SPEED = 9;
 export function playFailure(stage, c, T, { keep = null, r = null, H = 0 } = {}) {
   const b = stage.b, X = stage.x, heal = r && H > 0, stays = setOf(keep);
@@ -15,5 +15,5 @@ export const reasons = (pl, sol, tag, t) => {
   const dead = [...(pl.needs[t] || []), ...(pl.stops?.[t] || [])].filter((k) => sol.svc[k] < 0.05).sort((a, b) => mine(a) - mine(b) || when(a) - when(b)), k = dead[0];
   if (!k) return 'Stopped';
   const outlet = [S[k].upstream || []].flat().some(mine); // the way out of this machine
-  return outlet || sol.died?.[k]?.blocked && mine(k) ? 'Nothing takes its flow' : `No ${/^[A-Z][a-z]/.test(S[k].name) ? S[k].name[0].toLowerCase() + S[k].name.slice(1) : S[k].name}`;
+  return outlet || sol.died?.[k]?.blocked && mine(k) ? 'Nothing takes its flow' : `No ${low(S[k].name)}`;
 };

@@ -1,6 +1,7 @@
 // "Redline finds the fix": adds a second machine next to a weak one, connected
 // to the same lines. Returns a new graph, the old one stays as it is.
 import { TYPES } from '../src/scene/types.js';
+import { low } from '../src/names.js';
 import { model } from './model.js';
 import * as sim from '../src/engine/sim.js';
 
@@ -20,7 +21,7 @@ export function suggestStandby(graph, tag) {
   const names = new Set([...g.equipment, ...(g.valves || [])].map((x) => x.tag)), spare = [...'BCDEFGH'].map((c) => tag.replace(/[A-H]$/, '') + c).find((n) => !names.has(n));
   if (!spare) return null;
   const { reserve, ...same } = e;
-  g.equipment.push({ ...same, tag: spare, name: /^Standby /.test(e.name) ? e.name : `Standby ${e.name[0].toLowerCase()}${e.name.slice(1)}`.replace(/ (\d+|[A-H])$/, ''), y, standby: true });
+  g.equipment.push({ ...same, tag: spare, name: /^Standby /.test(e.name) ? e.name : `Standby ${low(e.name)}`.replace(/ (\d+|[A-H])$/, ''), y, standby: true });
 
   const branch = (l, atEnd) => {
     const p = atEnd ? l.path : l.path.slice().reverse(), port = p[p.length - 1], before = p[p.length - 2]; // port on the old machine and the corner before it

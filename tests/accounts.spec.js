@@ -44,7 +44,7 @@ test('without an account: corrections outlast the tab, and a plant with its fix 
   await expect(page.locator('.lab-l')).toContainText('Example, corrected by you'); await expect(page.locator('#rank')).not.toContainText('P-701'); await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await page.goto('/#/drawings'); await expect(mine(page).getByRole('listitem')).toHaveCount(1); await expect(mine(page)).toContainText(/Saved \d/);
   await press(page, 'Delete Skid of Anna'); await expect(mine(page)).toContainText('Delete “Skid of Anna” for good?'); await press(page, 'Cancel'); await press(page, 'Delete Skid of Anna'); await press(page, 'Delete');
-  await expect(mine(page)).toBeHidden(); await page.reload(); await expect(h1(page)).toHaveText('Pick a drawing'); await expect(mine(page)).toBeHidden();
+  await expect(mine(page)).toBeHidden(); await page.reload(); await expect(h1(page)).toHaveText('Upload your drawing'); await expect(mine(page)).toBeHidden();
 });
 
 test('corrections of a saved plant', async ({ page }) => {
@@ -76,7 +76,7 @@ test('from an empty account to a plant that is saved in it', async ({ page, brow
   await fill(page, undefined, 'wrong password'); await press(page, 'Sign in'); await expect(alert).toHaveText('Email and password do not fit together.');
   await fill(page, undefined, LONG); await press(page, 'Sign in'); await expect(h1(page)).toHaveText('Check your email'); // not confirmed yet
 
-  await page.goto(await service.link(email)); await expect(h1(page)).toHaveText('Pick a drawing'); await expect(page).toHaveURL(`${CONNECTED}#/drawings`); await expect(me(page, email)).toBeVisible();
+  await page.goto(await service.link(email)); await expect(h1(page)).toHaveText('Upload your drawing'); await expect(page).toHaveURL(`${CONNECTED}#/drawings`); await expect(me(page, email)).toBeVisible();
   await expect(mine(page)).toContainText('Nothing saved yet.'); await press(page, 'Move 1 plant from this browser to your account');
   await expect(mine(page).getByRole('link', { name: /^My own skid/ })).toBeVisible(); await expect(mine(page).getByRole('button', { name: /^Move/ })).toHaveCount(0); await shot(page, info, '4-list');
 
@@ -93,7 +93,7 @@ test('from an empty account to a plant that is saved in it', async ({ page, brow
 
   await box.uncheck(); await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.drawings.size).toBe(0); // gone again
   await me(page, email).click(); await shot(page, info, '7-account'); await press(page, 'Sign out'); await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
-  await follow(page, 'Try it without an account'); await expect(h1(page)).toHaveText('Pick a drawing'); await expect(mine(page)).toBeHidden();
+  await follow(page, 'Try it without an account'); await expect(h1(page)).toHaveText('Upload your drawing'); await expect(mine(page)).toBeHidden();
   await page.goto(`${CONNECTED}#/plant/${OWN}`); await expect(page.getByRole('alert')).toContainText('It may be saved in your account.');
   await page.getByRole('alert').getByRole('link', { name: 'Sign in' }).click(); await expect(h1(page)).toHaveText('Welcome back'); await fill(page, email, LONG); await press(page, 'Sign in'); await expect(page).toHaveURL(new RegExp(OWN)); await ready(page);
   await expect(page.getByRole('checkbox')).toBeHidden(); // its drawing was not kept, a clean one is drawn instead
@@ -108,10 +108,10 @@ test('a forgotten password', async ({ page }, info) => {
   await page.goto(await service.link(email)); await expect(h1(page)).toHaveText('Choose a new password'); await expect(page).toHaveURL(`${CONNECTED}#/new-password`);
   await page.reload(); await expect(h1(page)).toHaveText('Choose a new password');
   await fill(page, undefined, LONG); await press(page, 'Save password'); await expect(alert).toHaveText('This is your old password. Choose another one.'); await shot(page, info, 'new-password');
-  await fill(page, undefined, 'long enough 2'); await press(page, 'Save password'); await expect(h1(page)).toHaveText('Pick a drawing');
+  await fill(page, undefined, 'long enough 2'); await press(page, 'Save password'); await expect(h1(page)).toHaveText('Upload your drawing');
   await me(page, email).click(); await press(page, 'Sign out'); await follow(page, 'Sign in'); await expect(h1(page)).toHaveText('Welcome back');
   await fill(page, email, LONG); await press(page, 'Sign in'); await expect(alert).toHaveText('Email and password do not fit together.');
-  await fill(page, undefined, 'long enough 2'); await press(page, 'Sign in'); await expect(h1(page)).toHaveText('Pick a drawing');
+  await fill(page, undefined, 'long enough 2'); await press(page, 'Sign in'); await expect(h1(page)).toHaveText('Upload your drawing');
 });
 
 test('a link that was used or is too old says so', async ({ page }) => {
@@ -157,7 +157,7 @@ test('signing in from a plant that was just saved leads back to it, and nothing 
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible(); expect(fake.rows).toEqual([]);
   await other.goto(`${CONNECTED}#/account`); await other.getByRole('button', { name: 'Sign out' }).click(); await expect(other.getByRole('link', { name: 'Create account' })).toBeVisible(); await other.close(); // a question of this tab may still be on its way then, and is refused
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible(); await ready(page);
-  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await expect(h1(page)).toHaveText('Welcome back'); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
+  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible(); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
   await expect(page).toHaveURL(at); await ready(page); await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.rows).toHaveLength(1);
   await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page).getByRole('listitem')).toHaveCount(1); await expect(mine(page).getByRole('button', { name: /^Move/ })).toHaveCount(0);
 });

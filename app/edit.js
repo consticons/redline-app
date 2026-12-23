@@ -42,7 +42,7 @@ const WAY = { from: 'out', to: 'in' };
 // The best free port for a line that starts (from) or ends (to) at a machine.
 // near: where the line touched the machine before. After a wrong type that is
 // the best hint, because the symbol on the drawing has its ports there.
-function pickPort(g, e, side, me, near) {
+export function pickPort(g, e, side, me, near) {
   const used = g.lines.flatMap((l) => ['from', 'to'].filter((s) => l[s].tag === e.tag && !(l === me && s === side)).map((s) => l[s].port)), all = Object.entries(PORTS[e.type] || {});
   const worth = ([port, [way, , half]]) => (used.includes(port) ? 0 : 4) + (way === WAY[side] ? 10 : way === 'any' ? 7 : 0) + (half && all.some(([q, x]) => q !== port && x[2] === half && used.includes(q)) ? 1 : 0) - (near ? Math.min(9, gapTo(nozzle(e, endAt(e, port)).p, near) / 20) : 0);
   const best = all.reduce((a, b) => (worth(b) > worth(a) ? b : a), all[0]);
@@ -129,7 +129,7 @@ function stretch(path, q) {
 }
 
 // Brings a line back to its two ends, then everything that sits on it.
-function settle(g, l, { fresh = false } = {}, seen = new Set()) {
+export function settle(g, l, { fresh = false } = {}, seen = new Set()) {
   if (seen.has(l)) return; seen.add(l);
   const before = l.path, a = place(g, l, 'from', before[0], before.at(-1)), b = place(g, l, 'to', before.at(-1), before[0]);
   if (!fresh && same(a.p, before[0]) && same(b.p, before.at(-1))) return;

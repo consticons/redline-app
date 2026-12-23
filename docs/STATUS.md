@@ -13,6 +13,7 @@
 
 - **Task 7, prepared AI reading** (23 December 2026): edge function `read-drawing` with limits per visitor and day, size limit, file type check on content, and an answer checked against the drawing schema. Switched off without a key. `read({ file })` in `app/read.js` uses it. Tested with a stand-in for the AI: in Node, in Chromium, once in the real Supabase edge runtime on this machine, and the limits against a real Postgres.
 - **Task 6, accounts and saving** (23 December 2026): corrections and saved plants outlast a closed tab. "Save" on the plant screen, the list "Your plants" beside the examples. With Supabase connected: sign-up, confirmation, sign-in, password reset, sign-out, plants in the account, the drawing only with a tick. One storage module (`app/storage/`) with two implementations that pass the same tests. Tables, bucket and policies in `supabase/migrations/`, tested with several accounts against a local Supabase that really runs (`supabase start`, no stand-in): `npm run test:db`. `tests/accounts.spec.js` runs against a made-up service, and with `TEST_SUPABASE_URL` against the local Supabase, with real emails and links.
+- **Task 5, machine-readable files** (23 December 2026): "Upload your drawing" takes JSON, SVG and vector PDF, by button or by dropping a file anywhere on the page. The file is read in the browser, what was found is marked on the own drawing, then the check step opens. A plant can be downloaded as JSON and opened again. Photos and scans get a clear message, or a question before they are sent to the AI service. Tests: `app/test-files.mjs` (ten own plans with known content, 1500 damaged files), `tests/files.spec.js` at 1440 × 900 and 390 × 844. Blind tests with 14 invented plans written by two subagents that did not write the reader: the last five at first gave 66 of 68 connections and 47 of 53 machine types right (counting plate and tube heat exchangers as the same), after fixes all connections. They are invented and simple, real plans will do worse. The second subagent was cut off by the usage limit before its report: its plans, stress files and browser script were run to the end by the author, who also looked at the pictures.
 
 - **Task 9, several failures** (23 December 2026): "Stop another one too" stops more parts while the first stays down. Red spreads from the new one, each part can start again alone, and standby machines are offered one after the other until the output is back or a part without a fix is named. A standby now only replaces a partner that is down. New tests: `app/test-several.mjs` (30,000 random sets of failures, every step on screen compared with the calculation, all 462 pairs of parts in the examples repaired) and `tests/several.spec.js`. Checked by a subagent that did not write it, at 1440 × 900, 1280 × 720 and 390 × 844, its five findings are fixed.
 
@@ -20,7 +21,7 @@
 
 ## Open
 
-Tasks 5 and 10, and of task 8 the broken and huge files, which need task 5. See TASKS.md.
+Task 10, see TASKS.md.
 
 - Several failures: the ranking does not show dangerous pairs, for example two pumps that back each other up. On a phone the list shows only two parts, the others are tapped in the plant or on the drawing.
 
@@ -30,11 +31,14 @@ Tasks 5 and 10, and of task 8 the broken and huge files, which need task 5. See 
 - On the flat drawing a label can still cover a machine, instrument or line where there is no free spot, above all on a phone.
 - On the flat drawing a failed machine is marked by its label and red pipes, its symbol stays grey.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
-- `app/read.js` is the one way in for drawings. It knows examples and, once a key is set, pictures. JSON, SVG and PDF are missing.
-- Reading pictures has no button yet. The upload of task 5 has to call `read({ file })`, show the message of a `ReadError`, tell people before sending that the picture goes to an AI service, and open the result in the editor.
+- Files: tables, legends in unusual places, several pages, layers, rotated symbols other than 90° and drawings with more than 40 symbols are not understood. Texts that a program saved as outlines cannot be read, the app says so.
+- Files: where the drawing uses the same spot twice, for example a return line that leaves a filter at the bottom, the line in 3D can run on top of another one, because machines have fixed nozzles.
+- Files: a very detailed drawing can hold the page still for up to six seconds before the message comes.
 - Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces. If two devices save the same plant at the very same moment, or many uploads start at once, the box about the drawing can show the wrong state and the limit of 100 drawings can be passed by a few.
 
 ## Not verified
+
+- Files from real companies and straight from AutoCAD, Visio or draw.io. All test plans are invented and imitate the style of these programs.
 
 - Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
 - Several failures: choosing the second machine on the flat drawing was not clicked through.

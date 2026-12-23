@@ -3,6 +3,7 @@
 import { el } from './ui.js';
 import { SHEET } from '../src/plants/index.js';
 import { nearest, sizeOf } from './edit.js';
+import { onDrawing } from './drawn.js';
 import { drawSheet, drawChanges } from './sheet.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -11,8 +12,8 @@ const corners = (x, y, w, h) => { const c = Math.min(13, w * 0.6); return `M${x 
 
 export class SheetView {
   // on: { pick(hit), move(i, x, y, done), nudge(dx, dy), place(point, hit) }
-  constructor({ image, name, on }) {
-    this.on = on; this.mode = null; this.clean = false;
+  constructor({ image, name, on, own = false }) { // own: the image is what somebody brought along
+    this.on = on; this.own = own; this.mode = null; this.clean = false;
     this.img = el('img', { src: image, alt: `Drawing: ${name}`, width: SHEET.w, height: SHEET.h, draggable: 'false' });
     this.canvas = el('canvas', { 'aria-hidden': 'true' });
     this.marks = svg('svg', { viewBox: `0 0 ${SHEET.w} ${SHEET.h}`, 'aria-hidden': 'true' });
@@ -29,7 +30,7 @@ export class SheetView {
 
   // What lies under a point: valves first, then machines, then lines.
   hit({ p, unit }) {
-    const g = this.graph, far = Math.max(10, 13 * unit), best = (list, d, max) => list.map((x, i) => [d(x), i]).filter(([v]) => v <= max).sort((a, b) => a[0] - b[0])[0]?.[1];
+    const g = this.marked, far = Math.max(10, 13 * unit), best = (list, d, max) => list.map((x, i) => [d(x), i]).filter(([v]) => v <= max).sort((a, b) => a[0] - b[0])[0]?.[1];
     if (this.mode !== 'line') { const v = best(g.valves, (x) => Math.hypot(x.x - p[0], x.y - p[1]), Math.max(20, 11 * unit)); if (v !== undefined) return { kind: 'valve', i: v }; }
     const m = best(g.equipment, (x) => { const [w, h] = sizeOf(x), s = Math.max(6, 4 * unit); return Math.abs(x.x - p[0]) < w / 2 + s && Math.abs(x.y - p[1]) < h / 2 + s ? Math.hypot(x.x - p[0], x.y - p[1]) : Infinity; }, 1e4);
     if (m !== undefined) return { kind: 'machine', i: m };
@@ -62,6 +63,7 @@ export class SheetView {
     Object.assign(this, { graph, sel, mode, clean });
     this.node.classList.toggle('clean', clean); this.node.classList.toggle('aim', !!mode);
     if (clean) drawSheet(this.canvas, graph, { width: 2000 }); else drawChanges(this.canvas, graph, printed, { width: 2000 });
+    this.marked = graph = this.own && !clean ? onDrawing(graph) : graph; // the marks lie on what is drawn
     const is = (x, kind, i) => x?.kind === kind && x.i === i, cls = (kind, i, more = '') => `m-${kind} ${is(sel, kind, i) ? 'sel' : ''} ${is(first, kind, i) ? 'first' : ''} ${more}`;
     const badge = new Map(); for (const p of problems) if (p.at?.i !== undefined && !badge.has(`${p.at.kind}${p.at.i}`)) badge.set(`${p.at.kind}${p.at.i}`, [p.at, p.level === 'error' ? '!' : '?']);
     const spot = ({ kind, i }) => { if (kind === 'machine') { const e = graph.equipment[i], [w, h] = sizeOf(e); return [e.x + w / 2 + 10, e.y - h / 2 - 10]; } if (kind === 'valve') { const v = graph.valves[i]; return [v.x + 20, v.y - 20]; } const p = graph.lines[i].path, a = p[Math.floor((p.length - 1) / 2)], b = p[Math.floor((p.length - 1) / 2) + 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };

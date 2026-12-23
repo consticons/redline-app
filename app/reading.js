@@ -3,6 +3,7 @@
 import { el } from './ui.js';
 import { TYPES } from '../src/scene/types.js';
 import { SHEET } from '../src/plants/index.js';
+import { onDrawing } from './drawn.js';
 import { clamp, ss } from '../src/story.js';
 import { calm } from '../src/viewer.js';
 
@@ -10,7 +11,8 @@ const NS = 'http://www.w3.org/2000/svg', SECONDS = 5;
 const svg = (tag, props = {}, ...children) => { const n = document.createElementNS(NS, tag); for (const k in props) n.setAttribute(k, props[k]); n.append(...children); return n; };
 
 export class Reading {
-  constructor({ name, image, label, text }) {
+  constructor({ name, image, label, text, own = false }) { // own: a drawing somebody brought along
+    this.own = own;
     this.k = 0; this.quick = false;
     this.overlay = svg('svg', { viewBox: `0 0 ${SHEET.w} ${SHEET.h}`, 'aria-hidden': 'true' });
     this.img = el('img', { src: image, alt: `Drawing: ${name}`, width: SHEET.w, height: SHEET.h });
@@ -27,6 +29,7 @@ export class Reading {
 
   // Resolves when everything is marked. Parts of a proposed fix are not on the drawing.
   async play(graph, signal) {
+    if (this.own) graph = onDrawing(graph);
     const real = (list) => (list || []).filter((x) => !x.standby), eq = real(graph.equipment), lines = real(graph.lines), valves = real(graph.valves);
     const xs = [eq.map((e) => e.x), lines.map((l) => Math.max(...l.path.map((p) => p[0]))), valves.map((v) => v.x), (graph.instruments || []).map((i) => i.x)];
     this.counts.forEach((c, i) => { c.at = xs[i]; });

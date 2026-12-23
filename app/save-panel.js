@@ -4,6 +4,8 @@ import { save, place, drawingStored } from './work.js';
 import { account } from './account/index.js';
 import { FullError, LargeError } from './storage/index.js';
 import { plantLink } from './router.js';
+import { toJson } from './files/json.js';
+import { download } from './files/download.js';
 
 export const whySaveFailed = (e) => (e instanceof LargeError ? 'This plant is too large for your account.'
   : e instanceof FullError ? (account?.user ? 'Your account is full. Delete a saved plant first.' : 'This browser has no more room. Delete a saved plant first.')
@@ -18,7 +20,8 @@ export class SavePanel {
     this.button = el('button', { class: 'btn ghost', onclick: () => this.save() });
     this.tick = el('input', { type: 'checkbox', checked: !!src.kept?.drawing, onchange: () => { this.chosen = true; this.draw(); } });
     this.ask = el('label', {}, this.tick, el('span', {}, 'Store my drawing in my account, too.', el('span', { class: 'wide-only' }, ' If not, it stays in this browser.')));
-    view.keep.replaceChildren(this.ask, this.button, this.say); view.changed = () => this.draw();
+    const file = el('button', { class: 'keep-file', onclick: () => { const g = view.base(); download(toJson(g, src.kept?.uncertain), g.name); } }, 'Download as a JSON file');
+    view.keep.replaceChildren(this.ask, this.button, file, this.say); view.changed = () => this.draw();
     account?.watch(() => { this.look(); this.draw(); }, signal);
     this.look(); this.draw();
   }

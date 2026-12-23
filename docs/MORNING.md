@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: Nacht auf den 23. Dezember 2026, nach Aufgabe 4. Diese Datei wird in der Nacht weiter ergänzt.
+Stand: Nacht auf den 23. Dezember 2026, nach den Aufgaben 1 bis 7 und 9. Diese Datei wird in der Nacht weiter ergänzt.
 
 ## Was geht
 
@@ -19,6 +19,8 @@ Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für 
 
 Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
 
+Eigene Zeichnungen: Auf „Upload your drawing“ eine PDF-, SVG- oder JSON-Datei hineinziehen. Redline liest sie im Browser, markiert alles auf deiner Zeichnung und öffnet dann den Prüfschritt mit dem, was unsicher ist. Zum Ausprobieren liegen Pläne in `tests/plans/`, zum Beispiel `osmosis.pdf` und `brew-water.svg`. „Download as a JSON file“ in der Anlage speichert sie als Datei, die du wieder hochladen kannst.
+
 „Save“ rechts in der Anlage speichert sie, ohne Konto in deinem Browser. Gespeicherte Anlagen und offene Korrekturen stehen unter „Your plants“ bei den Beispielen, auch nachdem der Tab zu war.
 
 Am Handy verschiebst du eine Maschine im Editor so: antippen, dann mit dem Finger ziehen. Kann ein Browser kein 3D oder bricht die 3D-Ansicht ab, erscheint eine klare Meldung mit einem Ausweg.
@@ -29,13 +31,14 @@ Am Handy verschiebst du eine Maschine im Editor so: antippen, dann mit dem Finge
 
 ## Was noch nicht geht
 
-- Eigene Zeichnungen hochladen.
+- Eigene Zeichnungen lesen klappt nur bei einfachen Plänen mit echten Linien und Texten, bis etwa 15 Maschinen. Bei größeren oder ungewöhnlichen Plänen kommt eine klare Meldung, oder du musst mehr korrigieren.
 - Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.
 
 ## Nicht geprüft
 
+- Echte Pläne von Firmen. Alle Testpläne sind erfunden. Bitte probiere zwei oder drei echte aus.
 - Das Lesen mit der echten KI. Alles ist nur mit nachgemachten Antworten getestet. Wie gut, wie schnell und wie teuer es ist, zeigt erst der erste Versuch mit Schlüssel.
 - Geschwindigkeit und Aussehen auf einer echten Grafikkarte, andere Browser als Chromium, echte Telefone.
 
@@ -45,7 +48,8 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 
 - Das Einlesen der Beispiele ist eine Vorführung. Die Ergebnisse sind von Hand vorbereitet, und das steht auch dabei.
 - Eine Reservemaschine ist so stark wie die, die sie ersetzt.
-- Knöpfe für Hochladen und Anmelden erscheinen erst, wenn sie funktionieren.
+- Der Knopf zum Anmelden erscheint erst, wenn er funktioniert.
+- Fehlt auf einem Plan die Rohrgröße, nimmt Redline DN 80 an. Fehlt ein Pfeil, ist die Richtung geraten. Beides steht im Prüfschritt.
 - Die Anlage wird im Konto gespeichert, die Zeichnung nur mit Häkchen. Ohne Häkchen bleibt sie im Browser, bis man sich abmeldet.
 
 ## Was du entscheiden solltest
@@ -54,3 +58,4 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 - Eine Reservemaschine zählt jetzt nur, wenn eine Partnermaschine steht oder schlechter läuft. Ein dritter Kühler ersetzt also keinen Kühlturm mehr. Das ist vorsichtiger gerechnet als vorher. Passt das so?
 - Ist das Einlesen mit fünf Sekunden richtig, oder soll es kürzer sein? Man kann es überspringen.
 - Willst du das automatische Lesen einschalten? Es kostet Geld pro Zeichnung, nach meiner Rechnung höchstens etwa 55 Cent, und die Bilder gehen an Anthropic, das sie 30 Tage aufbewahren darf. Für Zeichnungen echter Firmen ist das vorher zu klären.
+- Kessel, Gasmotoren und Fackeln kennt Redline noch nicht. Ein Kessel wird als Wärmetauscher gezeigt, der Rest als unbekannte Maschine. Welche Maschinenarten sollen als Nächstes dazukommen?

@@ -13,6 +13,7 @@
 // around it (valve.bypass), and what the plant is for (graph.goal).
 import { TYPES } from '../src/scene/types.js';
 import { LIMIT, solve } from '../src/engine/sim.js';
+import { low } from '../src/names.js';
 import { model } from './model.js';
 
 const ALONE = 1.1; // carries the plant alone, with a little to spare
@@ -27,7 +28,6 @@ const SIDES = {
   reactor: [['feed', 'dose', 'air', 'drain', 'vent'], ['ji', 'jo']],
 };
 const vessel = (e) => !!TYPES[e.type]?.vessel;
-const low = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const plain = (pairs) => Object.assign(Object.create(null), Object.fromEntries(pairs)); // a machine may be called "constructor"
 const add = (list, x) => { if (!list.includes(x)) list.push(x); };
 
