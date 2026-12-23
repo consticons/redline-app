@@ -13,7 +13,7 @@
 // the chosen one into the graph:
 //   how much a machine can carry (equipment.capacity)
 //   whether the plant runs without a part that has a way around it (bypass)
-//   whether streams that meet are all needed (role at the end of a line, or at a valve)
+//   whether streams or ways that meet are all needed (graph.answers, by their machines)
 //   whether a small vessel on the side is needed (equipment.needed)
 //   whether a second tank at the outlet takes the output too (equipment.output)
 //   what the plant is for (graph.goal)
@@ -37,6 +37,7 @@ const SIDES = {
 const vessel = (e) => !!TYPES[e.type]?.vessel;
 const plain = (pairs) => Object.assign(Object.create(null), Object.fromEntries(pairs)); // a machine may be called "constructor"
 const YES = [{ value: true, label: 'Yes' }, { value: false, label: 'No' }];
+const PARTLY = [YES[0], { value: 'half', label: 'Only partly' }, YES[1]], partly = (x) => (x >= 0.995 ? true : x < 0.05 ? false : x); // what a way around a machine carries
 const words = (list) => (list.length < 2 ? list.join() : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
 const add = (list, x) => { if (!list.includes(x)) list.push(x); };
 
@@ -178,10 +179,11 @@ function twins(g, ports) { // same type, connected to the same nets
 // How much each of several parallel machines can carry. 1 is what the plant needs.
 // P-101A and P-101B: one is there in case the other fails. Electrolyser stacks
 // carry letters too, but all of them are needed.
-function share(list, type) {
+// sizes: their pipes. Two different pumps, one in a big and one in a thin pipe, do not carry the same.
+function share(list, type, sizes = []) {
   const kinds = new Set(type === 'stack' ? list : list.map(base)).size;
-  if (kinds > 1) return SHARED / kinds;
-  return list.length > 1 ? ALONE / (list.length - 1) : ALONE;
+  if (kinds > 1) { const area = list.map((_, i) => (sizes.every(Number.isFinite) && sizes.length ? sizes[i] ** 2 : 1)), sum = area.reduce((a, b) => a + b, 0); return area.map((x) => (SHARED * x) / sum); }
+  return list.map(() => (list.length > 1 ? ALONE / (list.length - 1) : ALONE));
 }
 
 // --- 4. All together ----------------------------------------------------------
@@ -218,6 +220,7 @@ function work(input, must) {
   if (options.length > 1) questions.push({ kind: 'goal', tags: options, text: 'What is the output of the plant?', options: options.map((t) => ({ value: t, label: t })), value: goal, assumed: true });
   const goalLine = g.lines.find((l) => l.id === goal);
 
+  const said = (kind, tags) => g.answers?.find((a) => a.kind === kind && a.tags.length === tags.length && tags.every((t) => a.tags.includes(t)));
   // Elements: a set of twins, or one side of them, or a valve. in and out are nets.
   let els = [];
   const uniq = (a) => [...new Set(a)];
@@ -237,7 +240,19 @@ function work(input, must) {
   // Which side of an exchanger does the product take? The one that leads to the goal.
   const leads = new Set(goalLine ? [nets.end(goalLine)] : []);
   for (const e of els) if (e.items[0].tags.includes(goal)) { e.goal = true; e.in.forEach((n) => leads.add(n)); }
-  for (let more = true; more;) { more = false; for (const e of els) if (e.out.some((n) => leads.has(n)) && !e.on) { e.on = more = true; e.in.forEach((n) => leads.add(n)); } }
+  const follow = () => { for (let more = true; more;) { more = false; for (const e of els) if (e.out.some((n) => leads.has(n)) && !e.on) { e.on = more = true; e.in.forEach((n) => leads.add(n)); } } };
+  follow();
+  // "Product tank 1" and "Product tank 2" in different places can both be the output, "Truck 1" and "Truck 2" too.
+  const plainName = (t) => (t || '').replace(/\s+(\d+|[A-H])$/, '').trim().toLowerCase(), more = [];
+  if (goalLine) { const n = nets.end(goalLine), name = plainName(goalLine.to.label); for (const l of g.lines) if (name && l !== goalLine && !l.to.tag && !l.to.line && plainName(l.to.label) === name && !leads.has(nets.end(l)) && !more.some((x) => nets.end(x) === nets.end(l)) && nets.end(l) !== n) more.push(l); }
+  else if (by[goal] && classes.find((c) => c.includes(by[goal])).length === 1) {
+    const past = new Set(els.filter((e) => e.goal).flatMap((e) => e.out)), ends = (t) => !ports.some((p) => p.tag === t && p.out), named = (e) => plainName(e.name) && plainName(e.name) !== plainName(TYPES[e.type].label);
+    for (let on = true; on;) { on = false; for (const e of els) if (e.in.some((n) => past.has(n))) for (const n of e.out) if (!past.has(n)) { past.add(n); on = true; } }
+    for (const e of els) { const x = by[e.items[0].tags[0]]; if (!x || x.type !== by[goal].type || e.goal || e.on || !e.in.length || e.in.some((n) => past.has(n)) || ends(x.tag) !== ends(goal) || x.output === false) continue;
+      const like = named(x) && plainName(x.name) === plainName(by[goal].name); if (like || (vessel(x) && ends(goal) && [x, by[goal]].every((y) => /product|storage|output/i.test(y.name)))) { more.push(x); more.like = (more.like ?? true) && like; } }
+  }
+  const outlets = [goal, ...more.map((x) => x.tag ?? x.id)], outletSaid = more.length ? said('outlet', outlets) : null, counts = more.length ? outletSaid?.value ?? (more.like === false ? 'only' : 'share') : 'only';
+  if (counts !== 'only') { for (const x of more) if (x.tag) els.find((e) => e.items[0].tags.includes(x.tag)).in.forEach((n) => leads.add(n)); else leads.add(nets.end(x)); follow(); }
   const alive = (n, me) => els.some((e) => e !== me && (e.in.includes(n) || e.out.includes(n)));
   for (const e of els) if (e.sides > 1 && !e.on && !e.goal) {
     const other = els.find((x) => x !== e && x.items[0].tags === e.items[0].tags), links = (x) => [...x.in, ...x.out].filter((n) => alive(n, x)).length;
@@ -260,9 +275,10 @@ function work(input, must) {
   const apart = [];
   for (const e of [...els]) {
     if (!e.goal && !e.items[0].aux && e.in.length === 1 && e.in[0] === e.out[0]) {
-      const t = e.items[0].tags, own = e.items[0].type ? by[t[0]].bypass : undefined; // valves with a pipe around them never get here
-      if (own === false) e.around = e.in[0]; else e.items[0].bypass = true;
-      apart.push(e); if (e.items[0].type) questions.push({ kind: 'around', tags: [...t], text: `Can the plant run without ${words(t)}?`, note: 'The drawing shows a pipe around it.', options: YES, value: own !== false, assumed: own === undefined });
+      const t = e.items[0].tags, n = e.in[0], own = e.items[0].type ? by[t[0]].bypass : true; // valves with a pipe around them never get here
+      const pipes = lineAt(n).filter((l) => l.from.line && l.to.line).map((l) => l.dn), fits = pipes.length ? ALONE * Math.min(1, (Math.max(...pipes) / dnOf(e)) ** 2) : ALONE, way = own ?? partly(fits);
+      if (way !== true) e.around = n; if (way !== false) e.items[0].bypass = way;
+      apart.push(e); if (e.items[0].type) questions.push({ kind: 'around', tags: [...t], text: `Can the plant run without ${words(t)}?`, note: 'The drawing shows a pipe around it.', options: PARTLY, value: typeof way === 'number' ? 'half' : way, part: way, assumed: own === undefined });
     }
     else if (!e.in.length && e.out.length === 1 && !e.goal && e.items[0].type && vessel(e.items[0]) && !e.items[0].tags.some((t) => must.includes(t))) {
       const n = e.out[0], main = Math.max(dnAt(n), ...els.filter((x) => x.in.includes(n) && !x.items[0].valve).flatMap((x) => x.in.map(dnAt)));
@@ -307,22 +323,31 @@ function work(input, must) {
     const medium = ls.some((l) => GAS.test(l.from.port) || GAS.test(l.to.port) || [l.from, l.to].some((E) => ['compressor', 'dryer'].includes(by[E.tag]?.type))) ? 'gas' : 'water', dn = Math.min(...ls.map((l) => l.dn));
     return { name: `Flow from ${tags.length > 1 && first?.name ? low(first.name.replace(/ (\d+|[A-H])$/, '')) : first?.name ? low(first.name) : first?.tag || 'the inlet'}`, ...(ls.length ? { medium, flow: Math.round(0.6 * LIMIT[medium] * 3600 * (Math.PI / 4) * (dn / 1000) ** 2 * 10) / 10 } : {}) }; // the tightest pipe runs at 60 % of its limit
   };
+  const machines = (i) => tagsOf([i]).filter((x) => by[x] && !by[x].standby), named = (m) => m.items.filter((i) => machines(i).length);
+  const nameOf = (m) => machines(named(m).at(-1) ?? { tags: [] })[0] ?? tagsOf(m.items).at(-1); // the last machine of a way stands for it
   let count = 0; const keyOf = new Map();
   const service = (s) => { let k; do k = `s${++count}`; while (by[k] || valve[k]); S[k] = s; return k; };
-  const tagsOf = (items) => items.flatMap((i) => i.tags || i.branches.flatMap((b) => tagsOf(b.items)));
+  function tagsOf(items) { return items.flatMap((i) => i.tags || i.branches.flatMap((b) => tagsOf(b.items))); }
   const typesOf = (items) => items.flatMap((i) => (i.branches ? i.branches.flatMap((b) => typesOf(b.items)) : i.type || []));
   // loads: what each of them carries in the calculation, 1 is the whole plant
-  const ask = (tags, list, loads) => {
+  // ways: each tag stands for a whole way, so the answer cannot stand at the machine
+  const ask = (tags, list, loads, ways, sizes = []) => {
     const n = tags.length, few = [...loads].sort((a, b) => a - b); let need = 1, sum = few[0];
     while (need < n && sum < 0.995) sum += few[need++]; // any so many of them are enough, also the weakest
-    const two = n === 2, assumed = list.some((x) => x.capacity === undefined);
-    questions.push({ kind: 'alone', tags, text: two ? `Can ${tags[0]} run the plant alone?` : `How many of these ${n} does the plant need?`, note: two ? `Beside it: ${tags[1]}` : words(tags), options: two ? YES : tags.map((_, i) => ({ value: i + 1, label: i + 1 === n ? `All ${n}` : `${i + 1}` })), value: two ? need === 1 : need, yes: need === 1, assumed });
+    const two = n === 2, strong = tags.filter((_, i) => loads[i] >= 0.995), uneven = two && (uniq(sizes).length > 1 || strong.length === 1);
+    const assumed = (!ways || !said('alone', tags)) && list.some((x) => x.capacity === undefined);
+    questions.push({ kind: 'alone', tags, ...(ways ? { ways: true } : {}), loads, text: uneven ? `Which of ${words(tags)} can run the plant alone?` : two ? `Can ${tags[0]} run the plant alone?` : `How many of these ${n} does the plant need?`, note: uneven ? '' : two ? `Beside it: ${tags[1]}` : '',
+      options: uneven ? [{ value: true, label: 'Each of them' }, ...tags.map((t) => ({ value: `only ${t}`, label: `Only ${t}` })), { value: false, label: 'None' }] : two ? YES : tags.map((_, i) => ({ value: i + 1, label: i + 1 === n ? `All ${n}` : `${i + 1}` })),
+      value: !two ? need : strong.length === 1 ? `only ${strong[0]}` : need === 1, yes: need === 1, assumed });
   };
 
+  const sizeAt = (t) => Math.min(...ports.filter((p) => p.tag === t).map((p) => p.l.dn));
+  // What a machine that stands for a whole way carries. More than all of it says nothing about the ways beside it.
+  const carries = (t, told) => { const own = (by[t] || valve[t])?.capacity, i = told ? told.tags.indexOf(t) : -1; return own < 1 || i < 0 ? own : told.loads[i]; };
   // Several tanks of one kind at the outlet. rest: the others, off: they do not count as output.
   const askOutlet = (tags, loads, off) => {
     const rest = tags.filter((t) => t !== goal), one = rest.length === 1;
-    questions.push({ kind: 'outlet', tags: [goal, ...rest], text: `What is lost without ${goal}?`, note: `${words(rest)} ${one ? 'stands' : 'stand'} at the same pipe.`, options: [{ value: 'one', label: `Nothing, ${one ? `${rest[0]} takes it` : 'the others take it'}` }, { value: 'share', label: 'A part' }, { value: 'only', label: 'Everything' }], value: off ? 'only' : loads.every((x) => x >= 0.995) ? 'one' : 'share', assumed: !off && tags.some((t) => by[t].capacity === undefined) });
+    questions.push({ kind: 'outlet', tags: [goal, ...rest], loads: [goal, ...rest].map((t) => loads[tags.indexOf(t)]), text: `What is lost without ${goal}?`, note: `${words(rest)} ${one ? 'stands' : 'stand'} at the same pipe.`, options: [{ value: 'one', label: `Nothing, ${one ? `${rest[0]} takes it` : 'the others take it'}` }, { value: 'share', label: 'A part' }, { value: 'only', label: 'Everything' }], value: off ? 'only' : loads.every((x) => x >= 0.995) ? 'one' : 'share', assumed: !off && tags.some((t) => by[t].capacity === undefined) });
   };
   const group = (item, inside) => {
     if (item.valve) {
@@ -334,27 +359,29 @@ function work(input, must) {
       // A branch is one machine, or a service of its own if there is more in it.
       const kinds = item.branches.map((b) => typesOf(b.items)), pipe = kinds.map((k) => !k.length), real = kinds.filter((k) => k.length), kind = real[0]?.find((t) => real.every((k) => k.includes(t))); // pipe: nothing but valves
       const reps = item.branches.map((b) => { const t = tagsOf(b.items).filter((x) => by[x] && !by[x].standby); return t.find((x) => by[x].type === kind) || t[0] || tagsOf(b.items)[0]; });
-      const wide = Math.max(...item.branches.map(dnOf).filter(Number.isFinite)), m = {}, sole = item.branches.map((b) => tagsOf(b.items).length === 1);
+      const sizes = item.branches.map(dnOf), wide = Math.max(...sizes.filter(Number.isFinite)), m = {}, sole = item.branches.map((b) => tagsOf(b.items).length === 1), told = said('alone', reps.filter((_, i) => !pipe[i]));
+      const idx = [...pipe.keys()], round = idx.filter((i) => pipe[i]), work = idx.filter((i) => !pipe[i]), usual = kind && share(work.map((i) => reps[i]), kind, work.map((i) => sizes[i]));
       item.branches.forEach((b, i) => {
-        const x = by[reps[i]] || valve[reps[i]], dn = dnOf(b), usual = kind && !pipe[i] ? share(reps.filter((_, j) => !pipe[j]), kind) : ALONE * (dn < wide ? (dn / wide) ** 2 : 1); // a thin pipe carries less
-        m[sole[i] ? reps[i] : build({ ...b, in: [], out: [] }, reps[i])] = x.capacity ?? usual;
+        const thin = ALONE * (sizes[i] < wide ? (sizes[i] / wide) ** 2 : 1); // a thin pipe carries less
+        m[sole[i] ? reps[i] : build({ ...b, in: [], out: [] }, reps[i])] = carries(reps[i], pipe[i] ? null : told) ?? (kind && !pipe[i] ? usual[work.indexOf(i)] : thin);
       });
       // A way with nothing but valves leads around the machines beside it. Whether that is of any use, nobody can see on a drawing.
-      const keys = Object.keys(m), name = (i) => words(i.map((k) => reps[k])), idx = [...pipe.keys()], round = idx.filter((i) => pipe[i]), work = idx.filter((i) => !pipe[i]);
+      const keys = Object.keys(m), load = (list) => list.map((i) => m[keys[i]]), all = (i) => tagsOf(item.branches[i].items).filter((t) => by[t] && !by[t].standby), part = (list) => list.map((i) => reps[i]);
       if (round.length && work.length) {
-        const known = by[reps[work[0]]].bypass, sum = round.reduce((n, i) => n + m[keys[i]], 0);
-        questions.push({ kind: 'around', tags: [...work, ...round].map((i) => reps[i]), text: `Can the plant run without ${name(work)}?`, note: `There is a way around it through ${name(round)}.`, options: [YES[0], { value: 'half', label: 'Only partly' }, YES[1]], value: known === false ? false : sum >= 0.995 ? true : 'half', assumed: known === undefined });
-        if (work.length > 1) ask(work.map((i) => reps[i]), work.map((i) => by[reps[i]]), work.map((i) => m[keys[i]]));
-        if (known === false) return [{ name: work.map((i) => by[reps[i]].name || reps[i]).join(' or '), m: Object.fromEntries(work.map((i) => [keys[i], work.length > 1 ? m[keys[i]] : Math.max(m[keys[i]], 1)])) }, { name: name(round), m: Object.fromEntries(round.map((i) => [keys[i], ALONE])), bypass: true }];
-      } else ask(reps, reps.map((t) => by[t] || valve[t]), Object.values(m));
+        const known = by[reps[work[0]]].bypass, way = known === false ? false : partly(load(round).reduce((a, b) => a + b, 0));
+        questions.push({ kind: 'around', tags: part([...work, ...round]), loads: load([...work, ...round]), text: `Can the plant run without ${words(work.flatMap(all))}?`, note: `There is a way around it through ${words(part(round))}.`, options: PARTLY, value: typeof way === 'number' ? 'half' : way, assumed: known === undefined });
+        if (work.length > 1) ask(part(work), part(work).map((t) => by[t]), load(work), true, work.map((i) => sizes[i]));
+        else if (by[reps[work[0]]].capacity === undefined) m[keys[work[0]]] = ALONE;
+        if (known === false) return [{ name: part(work).map((t) => by[t].name || t).join(' or '), m: Object.fromEntries(work.map((i) => [keys[i], m[keys[i]]])) }, { name: words(part(round)), m: Object.fromEntries(round.map((i) => [keys[i], ALONE])), bypass: true }];
+      } else ask(reps, reps.map((t) => by[t] || valve[t]), load(idx), true, sizes);
       return { name: reps.map((t) => (by[t] || valve[t]).name || t).join(' or '), m };
     }
-    const all = item.tags.map((t) => by[t]), real = all.filter((e) => !e.standby).map((e) => e.tag), usual = share(real, item.type), m = {}, fix = {}, load = (e) => (real.length === 1 || real.includes(inside) ? null : e.capacity) ?? (inside ? null : e.capacity) ?? usual; // inside a branch 1 is the share of the branch
+    const all = item.tags.map((t) => by[t]), real = all.filter((e) => !e.standby).map((e) => e.tag), sizes = real.map(sizeAt), shares = share(real, item.type, sizes), m = {}, fix = {}, load = (e) => (real.length === 1 || real.includes(inside) ? null : e.capacity) ?? (inside ? null : e.capacity) ?? shares[real.indexOf(e.tag)] ?? Math.max(...shares); // inside a branch 1 is the share of the branch
     for (const e of all) if (!e.standby) m[e.tag] = load(e);
     for (const e of all) if (e.standby) fix[e.tag] = load(e);
-    if (real.length > 1 && !real.includes(inside)) { if (real.includes(goal)) askOutlet(real, Object.values(m)); else ask(real, all, Object.values(m)); }
+    if (real.length > 1 && !real.includes(inside)) { if (real.includes(goal)) askOutlet(real, Object.values(m)); else ask(real, all.filter((e) => !e.standby), Object.values(m), undefined, sizes); }
     const spare = real.filter((t) => by[t].reserve), only = spare.length === real.length; // a standby whose partner was deleted is a normal machine
-    return { name: sort(all[0]), m, ...(spare.length && !only ? { spare } : {}), ...(Object.keys(fix).length ? { fix } : {}), ...(item.bypass ? { bypass: true } : {}) };
+    return { name: sort(all[0]), m, ...(spare.length && !only ? { spare } : {}), ...(Object.keys(fix).length ? { fix } : {}), ...(item.bypass ? { bypass: item.bypass } : {}) };
   };
   function build(e, inside) {
     const mine = lines(e.inner || []), tags = tagsOf(e.items), k = service({}), touching = mine.length ? mine : lines([...e.out, ...e.in]);
@@ -398,58 +425,60 @@ function work(input, must) {
     const sets = [];
     for (const x of list) { const like = sets.filter((s) => s.some((o) => alike(o[0], x[0], o[1], x[1]))); sets.splice(0, sets.length, ...sets.filter((s) => !like.includes(s)), [...like.flat(), x]); }
     return sets.map((s) => {
-      const hold = s.flatMap(([m, n]) => endsOf(m, n)), names = s.map(([m]) => nameOf(m)).filter(Boolean);
-      if (s.length === 1) return { key: at(...s[0]), hold, names };
+      const names = s.map(([m]) => nameOf(m)).filter(Boolean), from = uniq(s.flatMap(([m]) => { const l = named(m).at(-1), t = l ? machines(l) : []; return t.length ? t.filter((x) => by[x].type === by[t[0]].type) : tagsOf(m.items).slice(-1); })).join('/');
+      if (s.length === 1) return { key: at(...s[0]), names, from, ways: s };
       const kinds = s.map(([m]) => typesOf(m.items)), kind = kinds[0].find((t) => kinds.every((k) => k.includes(t))), reps = s.map(([m]) => tagsOf(m.items).find((t) => kind && by[t]?.type === kind && !by[t].standby) ?? nameOf(m));
-      const loop = circles(s), m = {}; // in a loop less flow would mean less and less, so there every way counts in full
+      const loop = circles(s), m = {}, told = said('alone', reps), sizes = s.map(([m]) => dnOf(m)), usual = kind && share(reps, kind, sizes); // in a loop less flow would mean less and less, so there every way counts in full
       s.forEach(([e, n], i) => {
-        const x = by[reps[i]] || valve[reps[i]]; m[at(e, n)] = loop ? ALONE : x?.capacity ?? (kind ? share(reps, kind) : ALONE);
-        if (x?.capacity < 1) for (const k of home(reps[i])) for (const q of S[k].groups) if (Object.keys(q.m).length === 1 && reps[i] in q.m) q.m[reps[i]] = ALONE; // the share counts once, where the ways meet
+        const x = by[reps[i]]; m[at(e, n)] = loop ? ALONE : carries(reps[i], told) ?? (kind ? usual[i] : ALONE);
+        if (x?.capacity < 1) for (const k of home(reps[i])) for (const q of S[k].groups) if (reps[i] in q.m && Object.keys(q.m).every((t) => t === reps[i] || q.spare?.includes(t))) for (const t in q.m) q.m[t] = ALONE; // the share counts once, where the ways meet
       });
-      if (!loop && reps.every(Boolean) && uniq(reps).length === reps.length) ask(reps, reps.map((t) => by[t] || valve[t]), Object.values(m));
-      return { key: service({ ...describe(uniq(s.flatMap(([, n]) => lineAt(n))), tagsOf(s[0][0].items)), groups: [{ name: 'Ways that meet', m }] }), hold, names };
+      if (!loop && reps.every(Boolean) && uniq(reps).length === reps.length) ask(reps, reps.map((t) => by[t] || valve[t]), Object.values(m), true, sizes);
+      return { key: service({ ...describe(uniq(s.flatMap(([, n]) => lineAt(n))), tagsOf(s[0][0].items)), groups: [{ name: 'Ways that meet', m }] }), names, from, ways: s };
     });
   };
   const circles = (list) => list.some(([m, n]) => back(m, n, [], null).seen.has(n));
-  const nameOf = (m) => { const t = tagsOf(m.items.filter((i) => typesOf([i]).length).slice(-1)); return t.find((x) => by[x] && !by[x].standby) ?? tagsOf(m.items).at(-1); }; // the last machine of a way stands for it
-  const endsOf = (m, n) => { const t = tagsOf(m.items); return [...g.lines.filter((l) => t.includes(l.from.tag) && nets.start(l) === n).map((l) => l.from), ...inRow.filter((v) => t.includes(v.tag) && nets.at[v.tag][1] === n)]; };
-  // Different streams: is each of them needed? The answer stands at the ends of their lines.
+  // Different streams: is each of them needed?
   // Without one all are needed, so that no loss is missed.
   const asked = new Set();
-  const streams = (list, note, loop) => {
+  // Two outlets of one machine that only runs while both are open: neither can be missing.
+  const bound = (x, y) => x.ways.some(([a, n]) => y.ways.some(([b, k]) => { const p = back(a, n).exits, q = back(b, k).exits; return (a === b && !buffer(a)) || [...p.keys()].some((m) => q.has(m) && m.out.length > 1 && !buffer(m) && ![...p.get(m)].some((z) => q.get(m).has(z))); }));
+  const streams = (all, note, loop) => {
+    const list = [];
+    for (const x of all) { const mine = list.filter((y) => bound(x, y)); if (!mine.length) { list.push(x); continue; }
+      const parts = [...mine, x]; list.splice(list.indexOf(mine[0]), 1, { key: service({ ...describe([], x.names), groups: [], upstream: parts.map((y) => y.key) }), names: parts.flatMap((y) => y.names), from: parts.map((y) => y.from).join('/'), ways: parts.flatMap((y) => y.ways) }); for (const y of mine.slice(1)) list.splice(list.indexOf(y), 1); }
     if (list.length < 2) return list.map((x) => x.key);
-    const roles = list.map((x) => x.hold.find((h) => h.role)?.role), names = list.map((x) => x.names[0]), pick = (...r) => list.filter((_, i) => r.includes(roles[i])), all = (r) => roles.every((x) => (x ?? 'must') === r);
-    let must = pick(undefined, 'must'); const any = pick('one', 'share'), shares = pick('share').length;
-    if (!must.length && !any.length) must = list;
-    if (list.every((x) => x.hold.length && x.names.length) && uniq(names).length === names.length && !list.every((x) => asked.has(x.hold[0]))) {
-      for (const x of list) asked.add(x.hold[0]);
-      const two = list.length === 2, lone = roles.filter((r) => r === 'extra').length === list.length - 1 && must.length === 1 ? names[list.indexOf(must[0])] : null;
-      questions.push({ kind: 'streams', tags: names, hold: list.map((x) => x.hold), text: `Does the plant need ${two ? 'both' : 'all of'} ${words(names)}?`, note,
-        options: [{ value: 'must', label: two ? 'Both' : 'All' }, { value: 'one', label: 'One is enough' }, ...(loop ? [] : [{ value: 'share', label: 'Each brings a part' }]), ...names.map((t) => ({ value: `only ${t}`, label: `Only ${t}` }))],
-        value: ['must', 'one', 'share'].find(all) ?? (lone ? `only ${lone}` : null), assumed: roles.includes(undefined) });
+    const names = list.map((x) => x.names[0]), told = said('streams', names), roles = names.map((t) => told?.roles[told.tags.indexOf(t)]), pick = (...r) => list.filter((_, i) => r.includes(roles[i])), every = (r) => roles.every((x) => (x ?? 'must') === r);
+    let must = pick(undefined, 'must'); const any = pick('one', 'share'), shares = pick('share').length, none = !must.length && !any.length;
+    if (none) must = list; // those that were needed are gone
+    if (names.every(Boolean) && uniq(names).length === names.length && !asked.has(names.slice().sort().join())) {
+      asked.add(names.slice().sort().join());
+      const two = list.length === 2, lone = roles.filter((r) => r === 'extra').length === list.length - 1 && must.length === 1 ? names[list.indexOf(must[0])] : null, value = none ? 'must' : ['must', 'one', 'share'].find(every) ?? (lone ? `only ${lone}` : null);
+      questions.push({ kind: 'streams', tags: names, text: `Does the plant need ${two ? 'both' : 'all'} flows, ${words(list.map((x) => `from ${x.from}`))}?`, note,
+        options: [{ value: 'must', label: two ? 'Both' : 'All' }, { value: 'one', label: 'One is enough' }, ...(loop ? [] : [{ value: 'share', label: 'Each brings a part' }]), ...list.map((x, i) => ({ value: `only ${names[i]}`, label: `Only from ${x.from}` }))],
+        value, assumed: none || value === null || roles.includes(undefined) });
     }
     if (any.length === 1) return [...must, ...any].map((x) => x.key);
-    const m = Object.fromEntries(any.map((x) => [x.key, !loop && x.hold.find((h) => h.role).role === 'share' ? SHARED / shares : ALONE]));
+    const m = Object.fromEntries(any.map((x) => [x.key, !loop && roles[list.indexOf(x)] === 'share' ? 1 / shares : ALONE]));
     return [...must.map((x) => x.key), ...(any.length ? [service({ ...describe([], any.map((x) => x.names[0])), groups: [{ name: 'Streams that meet', m }] })] : [])];
   };
-  const joined = new Map(), first = (n) => takers(n).map(nameOf).find(Boolean);
+  const joined = new Map(), first = (n) => takers(n).map((e) => named(e)[0]).filter(Boolean).map((i) => machines(i)[0])[0];
   const feeds = (n, me) => {
-    const all = makers(n).filter((m) => m !== me); if (all.length < 2) return all.map((m) => at(m, n));
+    const all = makers(n); if (!all.some((m) => m !== me)) return []; if (all.length < 2) return all.map((m) => at(m, n)); // a closed loop also feeds itself
     if (!joined.has(n)) { const list = all.map((m) => [m, n]); joined.set(n, streams(merge(list), first(n) ? `They meet before ${first(n)}.` : 'They meet at the outlet.', circles(list))); }
     return joined.get(n);
   };
   // Everything that flows into a machine. A tank is a place where ways meet, like a
   // pipe. Other machines have an inlet for each thing they need.
   const intake = (e, list) => {
-    const name = nameOf(e); if (list.length < 2) return list.flatMap((n) => feeds(n, e));
-    if (e.items[0].type === 'tank') { const ways = list.flatMap((n) => makers(n).filter((m) => m !== e).map((m) => [m, n])); return streams(merge(ways), `They flow into ${name}.`, circles(ways)); }
-    const ends = (n) => g.lines.filter((l) => e.items[0].tags.includes(l.to.tag) && nets.end(l) === n).map((l) => l.to);
-    const ways = list.map((n) => { const keys = feeds(n, e); return { key: keys.length > 1 ? service({ ...describe(lineAt(n), makers(n).flatMap((m) => tagsOf(m.items))), groups: [], upstream: keys }) : keys[0], hold: ends(n), names: makers(n).map(nameOf).filter(Boolean) }; }).filter((x) => x.key);
+    const name = machines(named(e)[0] ?? { tags: [] })[0]; if (list.length < 2) return list.flatMap((n) => feeds(n, e));
+    if (e.items[0].type === 'tank') { const ways = list.flatMap((n) => makers(n).map((m) => [m, n])); return streams(merge(ways), `They flow into ${name}.`, circles(ways)); }
+    const ways = list.map((n) => { const keys = feeds(n, e); return { key: keys.length > 1 ? service({ ...describe(lineAt(n), makers(n).flatMap((m) => tagsOf(m.items))), groups: [], upstream: keys }) : keys[0], names: makers(n).map(nameOf).filter(Boolean), from: makers(n).map(nameOf).filter(Boolean).join('/'), ways: makers(n).map((m) => [m, n]) }; }).filter((x) => x.key);
     return streams(ways, `They flow into ${name}.`, circles(list.flatMap((n) => makers(n).map((m) => [m, n]))));
   };
   const returns = (c, to) => c === to || (single(c) && c.out.length === 1 && takers(c.out[0]).every((x) => x === to));
   for (const e of els) {
-    const circle = (n) => e.items[0].type === 'tank' && makers(n).every((m) => single(m) && e.out.includes(m.in[0])), needed = e.in.some((n) => !circle(n)) ? e.in.filter((n) => !circle(n)) : e.in; // a tank that is only stirred by a pump can do without it
+    const circle = (n) => e.items[0].type === 'tank' && !(!e.goal && e.out.length && e.out.every((o) => takers(o).every((m) => m.goal || (single(m) && e.in.includes(m.out[0]))))) && makers(n).every((m) => single(m) && e.out.includes(m.in[0])), needed = e.in.some((n) => !circle(n)) ? e.in.filter((n) => !circle(n)) : e.in; // a tank that is only stirred by a pump can do without it. If all it gives comes back, the circle is the plant itself
     for (const k of intake(e, needed)) { add((S[e.key].upstream ??= []), k); if (!single(e)) for (const t of tagsOf(e.items)) if (by[t]) add((stops[t] ??= []), k); }
     for (const n of e.out) {
       const from = origin(e), next = takers(n).filter((c) => c !== e && !(from && returns(c, from))); // what only runs back into the same machine is no way out
@@ -487,12 +516,17 @@ function work(input, must) {
   function auxPort(l) { const own = [...els, ...apart].flatMap((x) => x.items).filter((i) => !i.aux && i.lines && i.tags.includes(l.from.tag)); return own.length > 0 && !own.some((i) => i.lines.includes(l)); } // the side that only cools or heats
 
   const target = goalLine ? els.find((e) => e.items.some((i) => i.end))?.key ?? goalLine.service : home(goal)[0];
+  let product = target ?? ''; delete g.outlets;
+  const keys = more.length && product ? [product, ...more.map((x) => (x.tag ? home(x.tag)[0] : x.service))] : [];
+  if (keys.length && keys.every(Boolean) && uniq(keys).length === keys.length) {
+    const n = keys.length, called = outlets.map((t) => by[t]?.tag ?? g.lines.find((l) => l.id === t).to.label);
+    questions.push({ kind: 'outlet', tags: outlets, ways: true, text: `What is lost without ${called[0]}?`, note: `${words(called.slice(1))} can be an output too.`, options: [{ value: 'one', label: `Nothing, ${n === 2 ? `${called[1]} takes it` : 'the others take it'}` }, { value: 'share', label: 'A part' }, { value: 'only', label: 'Everything' }], value: counts, assumed: !outletSaid });
+    if (counts !== 'only') { product = service({ ...describe([], [goal]), groups: [{ name: called.join(' or '), m: Object.fromEntries(keys.map((k) => [k, counts === 'one' ? ALONE : 1 / n])) }] }); S[product].name = 'Flow to the outlets'; g.outlets = outlets; }
+  }
   delete g.recycles;
   // A prepared result has settled which streams count.
-  if (prepared) for (const q of questions) if (q.kind === 'streams') { for (const h of q.hold.flat()) h.role = 'must'; q.assumed = false; } else if (q.kind === 'side') { for (const t of q.tags) by[t].needed = false; q.assumed = false; }
-  // Where the answer belongs: the start or end of a line, or a valve.
-  for (const q of questions) if (q.hold) { q.at = q.hold.map((list) => list.map((h) => { const l = g.lines.find((x) => x.from === h || x.to === h); return l ? [l.from === h ? 'from' : 'to', l.id] : ['valve', h.tag]; })); delete q.hold; }
-  Object.assign(g, { services: S, needs: { ...needs }, stops: { ...stops }, product: target ?? '', derived: true, ...(goal ? { goal } : {}) });
+  if (prepared) for (const q of questions) if (q.kind === 'streams') { (g.answers ??= []).push({ kind: q.kind, tags: q.tags, roles: q.tags.map(() => 'must') }); q.assumed = false; } else if (q.kind === 'side') { for (const t of q.tags) by[t].needed = false; q.assumed = false; }
+  Object.assign(g, { services: S, needs: { ...needs }, stops: { ...stops }, product, derived: true, ...(goal ? { goal } : {}) });
   return { graph: g, questions };
 }
 
@@ -500,18 +534,24 @@ function work(input, must) {
 // of question.options. The question must come from derive() of this graph.
 export function answer(graph, q, value) {
   const g = structuredClone(graph), n = q.tags.length, parts = q.tags.map((t) => g.equipment.find((x) => x.tag === t) || (g.valves || []).find((x) => x.tag === t)).filter(Boolean);
+  const tell = (what) => { g.answers = [...(g.answers || []).filter((a) => a.kind !== q.kind || a.tags.slice().sort().join() !== q.tags.slice().sort().join()), { kind: q.kind, tags: [...q.tags], ...what }]; };
   if (q.kind === 'goal') g.goal = value;
   else if (q.kind === 'bypass') parts[0].bypass = value;
   else if (q.kind === 'side') for (const x of parts) x.needed = value;
-  else if (q.kind === 'around') for (const x of parts) { if (g.equipment.includes(x)) x.bypass = value !== false; else if (value !== false) x.capacity = value === true ? ALONE : 0.5; }
-  else if (q.kind === 'alone') { const need = value === true ? 1 : value === false ? n : value; for (const x of parts) x.capacity = need < n ? ALONE / need : SHARED / n; }
+  else if (q.kind === 'around') { // a pipe has no valve to write to, there the machine says how much gets past it
+    const plain = 'part' in q, half = plain ? (typeof q.part === 'number' ? q.part : 0.5) : null;
+    parts.forEach((x, i) => { if (g.equipment.includes(x)) x.bypass = value === false ? false : plain && value === 'half' ? half : true; else if (value === true) x.capacity = Math.max(q.loads[i], ALONE); else if (value === 'half') x.capacity = q.value === 'half' ? q.loads[i] : 0.5; });
+  } else if (q.kind === 'alone') { // the marked answer keeps the numbers as they are
+    const need = value === true ? 1 : value === false ? n : value;
+    const loads = q.tags.map((t, i) => (value === q.value ? q.loads[i] : typeof value === 'string' ? (value === `only ${t}` ? ALONE : q.loads[i] < 0.995 ? q.loads[i] : 0.5) : need < n ? ALONE / need : SHARED / n));
+    for (const x of parts) if (!q.ways) x.capacity = loads[q.tags.indexOf(x.tag)]; else if (x.capacity < 1) delete x.capacity;
+    if (q.ways) tell({ loads });
+  }
+  else if (q.kind === 'outlet' && q.ways) { g.goal = q.tags[0]; tell({ value }); }
   else if (q.kind === 'outlet') {
     g.goal = q.tags[0];
-    for (const x of parts) { if (value === 'only' && x.tag !== g.goal) x.output = false; else delete x.output; if (value === 'only') delete x.capacity; else x.capacity = value === 'one' ? ALONE : SHARED / n; }
-  } else if (q.kind === 'streams') q.at.forEach((list, i) => { for (const [kind, id] of list) {
-    const x = kind === 'valve' ? g.valves.find((v) => v.tag === id) : g.lines.find((l) => l.id === id)[kind];
-    x.role = value.startsWith('only ') ? (value === `only ${q.tags[i]}` ? 'must' : 'extra') : value;
-  } });
+    for (const x of parts) { if (value === 'only' && x.tag !== g.goal) x.output = false; else delete x.output; if (value === 'only') delete x.capacity; else x.capacity = value === 'one' ? ALONE : value === q.value ? q.loads[q.tags.indexOf(x.tag)] : SHARED / n; }
+  } else if (q.kind === 'streams') tell({ roles: q.tags.map((t) => (value.startsWith('only ') ? (value === `only ${t}` ? 'must' : 'extra') : value)) });
   return g;
 }
 
@@ -521,8 +561,9 @@ export function answer(graph, q, value) {
 export function reaches(graph, down) {
   const g = { ...graph, recycles: recyclesOf(graph) };
   const nets = netsOf(g, (g.valves || []).filter((v) => down.has(v.tag) && !v.bypass)), real = { ...g, lines: g.lines.filter((l) => !l.standby) }, ports = portsOf(real, nets).filter((p) => !down.has(p.tag));
-  const goals = (twins(real, portsOf(real, netsOf(g, []))).find((c) => c.some((e) => e.tag === g.goal)) || []).map((e) => e.tag).filter((t) => !down.has(t));
-  const goalLine = real.lines.find((l) => l.id === g.goal), seen = new Set();
+  const wanted = g.outlets || [g.goal];
+  const goals = (twins(real, portsOf(real, netsOf(g, []))).filter((c) => c.some((e) => wanted.includes(e.tag)))).flat().map((e) => e.tag).filter((t) => !down.has(t));
+  const goalLines = real.lines.filter((l) => wanted.includes(l.id)), seen = new Set();
   const sideOf = (p) => { const s = SIDES[g.equipment.find((e) => e.tag === p.tag)?.type], outs = new Set(ports.filter((q) => q.tag === p.tag && q.out).map((q) => q.net)); return s && outs.size > 1 ? s.findIndex((names) => names.includes(p.port)) : 0; };
   const back = (net, trail) => { // true: comes from a source, or runs in a circle
     if (trail.has(net)) return true;
@@ -531,7 +572,7 @@ export function reaches(graph, down) {
     if (real.lines.some((l) => !l.from.tag && !l.from.line && nets.start(l) === net)) return true;
     return ports.some((p) => { if (!p.out || p.net !== net) return false; const ins = ports.filter((q) => q.tag === p.tag && !q.out && sideOf(q) === sideOf(p)); return !real.lines.some((l) => l.to.tag === p.tag) || ins.some((q) => back(q.net, trail)); });
   };
-  return goalLine ? back(nets.end(goalLine), new Set()) : ports.some((p) => goals.includes(p.tag) && !p.out && back(p.net, new Set()));
+  return goalLines.length ? goalLines.some((l) => back(nets.end(l), new Set())) : ports.some((p) => goals.includes(p.tag) && !p.out && back(p.net, new Set()));
 }
 
 // Parts whose loss cuts the way to the goal although the model still delivers.

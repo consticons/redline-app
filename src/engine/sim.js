@@ -22,7 +22,7 @@ export function solve(pl, down = new Set(), fixed = false) {
   for (let it = 0; it < 200; it++) { let ch = false;
     for (const e of pl.eq) if (!down.has(e.tag)) { const n = pl.needs[e.tag]; const f = n ? Math.min(...n.map((s) => svc[s])) : 1; const st = pl.stops?.[e.tag]; const c = f < 0.05 || (st && st.some((s) => svc[s] < 0.05)) ? 0 : Math.min(1, f); if (Math.abs(c - eq[e.tag]) > 1e-9) { eq[e.tag] = c; ch = true; } }
     for (const k in S) { let c = Infinity; for (const g of S[k].groups) { let sum = delivers(g, fixed, (t) => eq[t] ?? svc[t] ?? 1); // a branch with several machines is a service itself
-      if (g.bypass) sum = Math.max(sum, 1); c = Math.min(c, sum); } for (const u of [S[k].upstream || []].flat()) c = Math.min(c, svc[u]); const blocked = c >= 0.05 && !!S[k].into?.every((t) => svc[t] < 0.05); if (blocked) c = 0; if (S[k].follows) c = svc[S[k].follows]; c = Math.min(1, c); if (Math.abs(c - svc[k]) > 1e-9) { svc[k] = c; ch = true; if (c < 0.05) died[k] ??= { order: order++, blocked }; } }
+      if (g.bypass) sum = Math.max(sum, Number(g.bypass)); c = Math.min(c, sum); } for (const u of [S[k].upstream || []].flat()) c = Math.min(c, svc[u]); const blocked = c >= 0.05 && !!S[k].into?.every((t) => svc[t] < 0.05); if (blocked) c = 0; if (S[k].follows) c = svc[S[k].follows]; c = Math.min(1, c); if (Math.abs(c - svc[k]) > 1e-9) { svc[k] = c; ch = true; if (c < 0.05) died[k] ??= { order: order++, blocked }; } }
     if (!ch) break; }
   return { svc, eq, died, fixed, out: svc[pl.product] };
 }
