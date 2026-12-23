@@ -109,3 +109,4 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Every plant chooses the side it is shown from,** out of seven angles between -14 and -50 degrees. -32 is preferred, another one wins if clearly less is hidden. To change: `VIEWS` in `app/adapter.js`.
 - **When the browser takes the 3D view away, the page is loaded again** with a button, not by itself, so that it cannot go round in circles. A standby that was not saved is lost.
 - **Without WebGL there is no flat replacement for the result,** only the editor. To change: the message in `app/screens/plant.js`.
+- **A small window shows seven labels at most,** a phone five. Labels that find no free place are left out. To change: `SMALL_LABELS` and `PHONE_LABELS` in `app/plant-view.js`.

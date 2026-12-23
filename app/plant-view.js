@@ -17,6 +17,8 @@ const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
 const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, SMALL_LABELS = 7, TOP = 212; // pixels that the header and the text take on a phone
 
+const LOW = matchMedia('(max-width:960px) and (max-height:500px) and (min-aspect-ratio:9/10)'), LOW_PANEL = 300; // a phone held sideways: the panel stands on the right, as in app.css
+
 export class PlantView {
   constructor() {
     const tool = (cls, label, d) => el('button', { class: cls, 'aria-label': label }, icon(d));
@@ -308,20 +310,20 @@ export class PlantView {
   camera(dt) {
     const v = this.viewer, st = this.stage, u = v.user, w = this.plant.view, compact = COMPACT.matches, wide = !compact && !v.full;
     // On a phone the panel covers the lower part. The plant sits in the middle of what is left between the text and the panel.
-    const under = compact && !v.full, low = under ? Math.max(TOP + 160, st.h - this.panelH) : 0, goal = under ? (TOP + low) / 2 / st.h - 0.5 : -0.07, near = under ? clamp(Math.sqrt((0.345 * st.h) / (low - TOP)), 1, 1.3) : 1;
+    const under = compact && !v.full, flat = under && LOW.matches, top = flat ? 134 : TOP, low = flat ? st.h - 62 : under ? Math.max(TOP + 160, st.h - this.panelH) : 0, goal = under ? (top + low) / 2 / st.h - 0.5 : -0.07, near = under ? clamp(Math.sqrt((0.345 * st.h) / (low - top)), 1, 1.3) : 1, shift = flat ? -LOW_PANEL / 2 / st.w : 0;
     if (this.age < 0.1 || calm) { this.midY = goal; this.near = near; } else { const k = 1 - Math.exp(-dt * 6); this.midY += (goal - this.midY) * k; this.near += (near - this.near) * k; }
     const room = Math.max(0.3, (st.w - 400) / st.w); // what the panel on the right leaves free
-    let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: w.dist * (compact ? 1.4 * this.near : v.full ? 1 : 0.92 / room), t: [...w.t], sx: wide ? -145 / st.w : 0, sy: compact ? this.midY : 0.015, fit: compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6 };
+    let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: w.dist * (compact ? 1.4 * this.near : v.full ? 1 : 0.92 / room), t: [...w.t], sx: wide ? -145 / st.w : shift, sy: compact ? this.midY : 0.015, fit: compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6 };
     v.aim(c, 1, calm ? 0 : Math.sin(this.age / 5.2) * 2.2);
     this.flat = calm ? this.flatTo : clamp(this.flat + clamp(this.flatTo - this.flat, -dt * (this.sliding ? 5 : 0.9), dt * (this.sliding ? 5 : 0.9)));
     if (!this.sliding) this.slider.value = Math.round((1 - this.flat) * 100);
     let split = 0, morph = 1;
     if (this.flat > 0) {
       const q = ss(0.15, 1, this.flat), m = (a, b) => mix(a, b, q);
-      c = { ...c, az: m(c.az, u.az * 0.4), pol: m(c.pol, clamp(-u.pol, 0, 50)), dist: m(c.dist, (compact ? this.sheetDistance(c.fit) : wide ? 60 / room : 60) / u.zoom), t: [m(c.t[0], u.x), m(c.t[1], 0), m(c.t[2], u.z)], sx: m(c.sx, wide ? -186 / st.w : 0), sy: m(c.sy, compact ? this.midY : 0.005) };
+      c = { ...c, az: m(c.az, u.az * 0.4), pol: m(c.pol, clamp(-u.pol, 0, 50)), dist: m(c.dist, (compact ? this.sheetDistance(c.fit) : wide ? 60 / room : 60) / u.zoom), t: [m(c.t[0], u.x), m(c.t[1], 0), m(c.t[2], u.z)], sx: m(c.sx, wide ? -186 / st.w : shift), sy: m(c.sy, compact ? this.midY : 0.005) };
       split = ss(0, 0.45, this.flat); morph = 1 - ss(0.25, 1, this.flat);
     }
     Object.assign(st.s, { cam: c, split, morph, scan: 2, trace: this.flat > 0 ? 1 : 0 });
-    v.tags.keepOut = compact || v.full ? null : this.titleBox(); v.tags.maxX = wide ? st.w - 372 : 0; v.tags.minY = under ? TOP : 76; v.tags.maxY = low; this.ui.classList.toggle('paper', split > 0.5); this.app.night(split <= 0.5);
+    v.tags.keepOut = compact || v.full ? null : this.titleBox(); v.tags.maxX = wide ? st.w - 372 : flat ? st.w - LOW_PANEL : 0; v.tags.minY = under ? top : 76; v.tags.maxY = low; this.ui.classList.toggle('paper', split > 0.5); this.app.night(split <= 0.5);
   }
 }

@@ -7,7 +7,13 @@ export class Tags {
       const e2 = st.b.pl.by[t.tag] || st.b.pl.valves.find((v) => v.tag === t.tag); const q = st.project(st.s.morph < 0.5 && e2?.p2 ? [...toGround([e2.p2[0], e2.p2[1] - (e2.type ? TYPES[e2.type].size2(e2.o)[1] / 2 : 21)])].flatMap((v, i) => (i ? [0, v] : [v])) : st.top(t.tag, 1)); const off = q.x < -10 || q.x > st.w + 10 || q.y < 90 || q.y > (this.maxY || st.h) - 10; boxes.push({ tag: t.tag, d, a: off ? 0 : t.a, x: q.x, y: q.y - 22, q, sym: off || st.s.morph > 0 || !e2?.p2 ? null : this.symbol(e2) }); }
     boxes.sort((a, b) => b.y - a.y || 0); for (const b of boxes) if (!b.a) b.y = -999; const put = this.keepOut ? [this.keepOut] : [];
     for (const b of boxes) { let x = clamp(b.x - 14, 12, (this.maxX || st.w) - b.d.w - 12), y = b.y - b.d.h; for (let g = 0; g < 8; g++) { const o = put.find((p) => x < p.x + p.w + 6 && x + b.d.w + 6 > p.x && y < p.y + p.h + 6 && y + b.d.h + 6 > p.y); if (!o) break; y = o.y - b.d.h - 7; } const top = this.minY || 76; if (y < top) { y = top; for (let g = 0; g < 8; g++) { const o = put.find((p) => x < p.x + p.w + 6 && x + b.d.w + 6 > p.x && y < p.y + p.h + 6 && y + b.d.h + 6 > p.y); if (!o) break; y = o.y + o.h + 7; } } let line = Math.max(0, b.q.y - y - b.d.h);
-      if (b.sym) { // on the drawing a label should not hide other machines, least of all one it talks about: then it goes beside its own
+      const bottom = (this.maxY || st.h) - 8;
+      if (b.a && y + b.d.h > bottom) { // pushed out below: the nearest free place, or none
+        const { w, h } = b.d, right = (this.maxX || st.w) - 12 - w; let near = Infinity, spot = null;
+        for (let Y = this.minY || 76; Y + h <= bottom; Y += 12) for (let k = 0; k <= 8; k++) { const X = 12 + ((right - 12) * k) / 8, d = Math.hypot(X + w / 2 - b.q.x, Y + h / 2 - b.q.y); if (d < near && !put.some((p) => hit({ x: X - 4, y: Y - 4, w: w + 8, h: h + 8 }, p))) { near = d; spot = [X, Y]; } }
+        if (spot) { [x, y] = spot; line = 0; } else { b.a = 0; y = -999; }
+      }
+      if (b.sym && b.a) { // on the drawing a label should not hide other machines, least of all one it talks about: then it goes beside its own
         symbols ??= this.symbols(boxes);
         const covers = (at) => symbols.reduce((n, o) => n + (o.tag === b.tag ? 0 : shared(at, o) * (o.named ? 100 : 1)), 0), here = { x, y, w: b.d.w, h: b.d.h }; let least = covers(here);
         if (least) { const s = b.sym, w = b.d.w, h = b.d.h, R = s.x + s.w + 6, L = s.x - w - 6, mid = s.y + (s.h - h) / 2, over = s.y - h - 6, under = s.y + s.h + 6, cx = s.x + (s.w - w) / 2;

@@ -155,7 +155,7 @@ class Editor {
     this.fresh = false;
     this.undoB.disabled = !this.past.length; this.redoB.disabled = !this.future.length;
     this.addM.setAttribute('aria-pressed', this.mode === 'machine'); this.addL.setAttribute('aria-pressed', this.mode === 'line'); this.look.forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.clean));
-    this.drawHint(); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
+    this.drawHint(); if (key === 'look') this.hintBox.querySelector('[data-k=look]')?.focus({ preventScroll: true }); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
     const errors = this.problems.filter((p) => p.level === 'error').length;
     this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : this.lost ? 'This browser keeps nothing. Your corrections are gone when you close or reload this page.' : ''; this.build.classList.toggle('ghost', !!errors);
   }
