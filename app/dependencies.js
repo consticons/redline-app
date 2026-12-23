@@ -245,7 +245,7 @@ function work(input, must) {
   // "Product tank 1" and "Product tank 2" in different places can both be the output, "Truck 1" and "Truck 2" too.
   const plainName = (t) => (t || '').replace(/\s+(\d+|[A-H])$/, '').trim().toLowerCase(), more = [];
   if (goalLine) { const n = nets.end(goalLine), name = plainName(goalLine.to.label); for (const l of g.lines) if (name && l !== goalLine && !l.to.tag && !l.to.line && plainName(l.to.label) === name && !leads.has(nets.end(l)) && !more.some((x) => nets.end(x) === nets.end(l)) && nets.end(l) !== n) more.push(l); }
-  else if (by[goal] && classes.find((c) => c.includes(by[goal])).length === 1) {
+  else if (by[goal] && classes.find((c) => c.includes(by[goal]))?.length === 1) {
     const past = new Set(els.filter((e) => e.goal).flatMap((e) => e.out)), ends = (t) => !ports.some((p) => p.tag === t && p.out), named = (e) => plainName(e.name) && plainName(e.name) !== plainName(TYPES[e.type].label);
     for (let on = true; on;) { on = false; for (const e of els) if (e.in.some((n) => past.has(n))) for (const n of e.out) if (!past.has(n)) { past.add(n); on = true; } }
     for (const e of els) { const x = by[e.items[0].tags[0]]; if (!x || x.type !== by[goal].type || e.goal || e.on || !e.in.length || e.in.some((n) => past.has(n)) || ends(x.tag) !== ends(goal) || x.output === false) continue;

@@ -142,7 +142,7 @@ test('the last correction counts even if you build at once, and lists work with 
 test('what the drawing does not say is asked, and the answers count', async ({ page }, info) => {
   await page.goto('/#/drawings'); await page.getByLabel('Choose a drawing').setInputFiles('tests/plans/two-waters.json'); await expect(page).toHaveURL(/#\/check\/p-/);
   const ask = (name) => page.getByRole('group', { name }), shot = async (name) => { await page.locator('.ed-ask h2').evaluate((n) => n.scrollIntoView()); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: info.outputPath(`${name}.png`) }); };
-  const pumps = ask('How many of these 3 does the plant need?'), waters = ask('Does the plant need both P-1 and P-4?'), tanks = ask('What is lost without T-4?'), chosen = (q) => q.locator('[aria-pressed=true]');
+  const pumps = ask('How many of these 3 does the plant need?'), waters = ask('Does the plant need both flows, from P-1/P-2/P-3 and from P-4?'), tanks = ask('What is lost without T-4?'), chosen = (q) => q.locator('[aria-pressed=true]');
   await expect(chosen(pumps)).toHaveText('All 3'); await expect(chosen(waters)).toHaveText('Both'); await expect(chosen(tanks)).toHaveText('A part'); await expect(page.locator('.ed-q.assumed')).toHaveCount(3); await shot('questions');
   await chosen(tanks).click(); await expect(tanks).not.toHaveClass(/assumed/); await expect(chosen(tanks)).toHaveText('A part'); // the marked one can be confirmed
   await tanks.getByRole('button', { name: 'Everything' }).click(); await expect(chosen(tanks)).toHaveText('Everything');
