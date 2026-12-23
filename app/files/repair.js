@@ -39,7 +39,7 @@ export function repair(input, doubts = []) {
   };
   const by = new Map(), lineBy = new Map(), key = (s) => clean(s, 40);
   const equipment = machines.map((m, i) => {
-    const { name: tag, note } = nameOf(m.tag, `M-${i + 1}`), type = Object.hasOwn(TYPES, m.type) && portsOf(m.type).length ? m.type : 'generic', T = TYPES[type];
+    const { name: tag, note } = nameOf(m.tag, `M-${i + 1}`), kind = clean(m.type, 40).toLowerCase(), type = Object.hasOwn(TYPES, kind) && portsOf(kind).length ? kind : 'generic', T = TYPES[type];
     if (number(m.x) === null || number(m.y) === null) throw new FileError(`${tag} has no position on the drawing (x and y).`);
     const e = { tag, type, name: clean(m.name, 80) || T.label, x: 0, y: 0 }, options = {};
     for (const [k, v] of Object.entries(isObject(m.options) ? m.options : {})) { if (OPTIONS[k] && number(v) !== null) options[k] = within(k === 'n' ? Math.round(v) : v, ...OPTIONS[k]); else if (['flip', 'rail'].includes(k) && typeof v === 'boolean') options[k] = v; }
@@ -50,7 +50,7 @@ export function repair(input, doubts = []) {
     if (T.vessel) e.reliefValve = m.reliefValve === true;
     if (number(m.capacity) > 0) e.capacity = within(m.capacity, 0.001, 100);
     if (number(m.mtbf) > 0) e.mtbf = within(m.mtbf, 0.01, 1000);
-    doubt(tag, note); if (type !== m.type) doubt(tag, clean(m.type, 40) ? `The machine type "${clean(m.type, 40)}" is not known here.` : 'This symbol was not recognised.');
+    doubt(tag, note); if (type !== kind) doubt(tag, clean(m.type, 40) ? `The machine type "${clean(m.type, 40)}" is not known here.` : 'This symbol was not recognised.');
     if (!by.has(key(m.tag))) by.set(key(m.tag), e); renamed.set(m, tag);
     return e;
   });
@@ -89,6 +89,10 @@ export function repair(input, doubts = []) {
       if (clean(E.port, 20)) doubt(l.id, `${e.tag} has no connection called "${clean(E.port, 20)}".`);
     }
   }
+  // Without a named connection, twins behind one tank share its outlet. Two outlets would mean that both are needed.
+  const next = (l) => { const on = lines.filter((x) => x.from.tag === l.to.tag); return on.length === 1 ? on[0].to.tag ?? on[0].to.line ?? null : null; }, typeOfTag = (t) => equipment.find((e) => e.tag === t);
+  const joined = (a, b) => { const [p, q] = [next(a), next(b)], own = (x) => lines.find((y) => y.from.tag === x.to.tag)?.id; return p && (p === q || p === own(b) || q === own(a)); };
+  lines.forEach((l, i) => { const e = typeOfTag(l.from.tag); if (!e || !TYPES[e.type].vessel || l.fromPort?.port) return; const twin = lines.slice(0, i).find((o) => o.from.tag === l.from.tag && o.to.tag && o.to.tag !== l.to.tag && typeOfTag(o.to.tag).type === typeOfTag(l.to.tag)?.type && joined(o, l)); if (twin) l.from = { ...twin.from }; });
   for (const l of lines) { delete l.fromPort; delete l.toPort; }
 
   // --- paths: only level and upright pieces, from port to port ---

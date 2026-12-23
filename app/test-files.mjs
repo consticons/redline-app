@@ -85,6 +85,16 @@ for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // eac
   raw().shapes.forEach((q, i) => { if (q.closed || !q.stroke || Math.hypot(...q.pts[0].map((v, k) => v - q.pts.at(-1)[k])) < 30) return; for (const change of [{ dash: true }, { stroke: 'light' }]) { const x = raw(); Object.assign(x.shapes[i], change); let now; try { now = problems(x); } catch (e) { say(e.name === 'FileError', `${file}: ${e.stack}`); continue; } say(links(now.graph) === links(before.graph) || now.said.some((t) => !before.said.includes(t)), `${file}: line ${i} ${JSON.stringify(change)} is lost and nobody says so`); } });
 }
 
+{ // written by hand, without connections and with a capital letter: two pumps behind one tank back each other up
+  const m = (tag, type, x, y) => ({ tag, type, x, y }), { graph, uncertain } = fromJson(JSON.stringify({ equipment: [m('T-1', 'tank', 200, 400), m('P-2A', 'Pump', 500, 300), m('P-2B', 'pump', 500, 500), m('F-3', 'filter', 900, 400)], lines: [['T-1', 'P-2A'], ['T-1', 'P-2B'], ['P-2A', 'F-3'], ['P-2B', 'F-3'], ['F-3', 'Garden']].map(([from, to], i) => ({ id: `${i + 1}`, from, to, dn: 100 })) }));
+  same(uncertain, [], 'twins, uncertain'); const now = rank(model(derive(prepare(graph)).graph)); for (const t of ['P-2A', 'P-2B']) say(now.find((r) => r.tag === t).lost < 0.01, `twins: ${t} has no backup`);
+}
+{ // the name says something else than the tag
+  const named = (tag, name) => problems(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200"><g fill="none" stroke="#000"><path d="M20 60h80v80h-80zM300 60h100v80h-100zM100 100h200M400 100h200"/></g><path d="M300 100l-9-3v6zM600 100l-9-3v6z"/><g font-size="11" text-anchor="middle"><text x="60" y="100">TK-1</text><text x="350" y="95">${tag}</text><text x="350" y="110">${name}</text><text x="640" y="104">Outlet</text></g></svg>`));
+  for (const [tag, name] of [['B-4', 'Burner'], ['P-9', 'Press'], ['E-6', 'Extruder'], ['F-5', 'Deaerator'], ['V-8', 'Granulator'], ['R-2', 'Tumbler']]) { const { said } = named(tag, name); say(said.some((t) => t.startsWith(`${tag}: `)), `${tag} ${name} is taken for something else and nobody says so`); }
+  const { graph } = named('V-3', 'NH3 receiver'); same(graph.equipment.map((e) => `${e.tag} ${e.name}`), ['TK-1 Vertical tank', 'V-3 NH3 receiver'], 'a formula is no tag');
+}
+
 // --- files that are no plan ---
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">${body}</svg>`, plan = (body) => () => understand(readSvg(svg(body))), kind = (s) => kindOf(typeof s === 'string' ? new TextEncoder().encode(s) : new Uint8Array(s));
 refuses(plan(''), 'No lines', 'an empty SVG'); refuses(plan('<path d="M10 10H100" stroke="#000"/>'), 'No texts', 'an SVG without text'); refuses(plan('<text x="9" y="50">Hello world</text><path d="M10 10H100" stroke="#000"/>'), 'No machines', 'an SVG without machines');

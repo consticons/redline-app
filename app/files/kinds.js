@@ -6,8 +6,8 @@
 const LAST = /(?<!react(or|ion) )(tank|vessel|drum|behälter|silo)( [\dA-H]+)?$/i;
 // In the same way a "Boiler feed pump" is a pump and a "Pump strainer" a filter.
 const ENDS = [['pump', /pumpe?$/i], ['compressor', /(compressor|verdichter|kompressor|blower|gebläse|\bfan|ventilator)$/i], ['filter', /(filter|strainer)$/i], ['hx', /(heat exchanger|wärmetauscher|wärmeübertrager|cooler|(?<!rück)kühler|heater|erhitzer|condenser|kondensator)$/i]];
-const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw/i], ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
-  ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|boiler|kessel|\bchill(ing)? coil\b/i],
+const WORDS = [['generic', /\bflare|fackel|homogeni[sz]|engine|turbine|bhkw|\bburner|brenner|\boven\b|ofen\b|furnace|roaster|röster|\bpress(e)?$|extruder|ejector|ejektor|weigher|waage|\bscale$|\bmotor\b|\bmill\b|mühle|conveyor/i], ['tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i], ['stack', /electroly[sz]|elektroly/i],
+  ['hx', /heat exchanger|wärme(über)?tausch|wärmeübertrag|\bcooler\b|\bheater\b|\bkühler\b|erhitzer|vorwärmer|economi[sz]er|pasteuri[sz]er|pasteurisier|condenser|kondensator|reboiler|verdampfer|evaporator|vapori[sz]er|boiler|kessel|\bchill(ing)? coil\b/i],
   ['pump', /pump/i], ['compressor', /compressor|verdichter|kompressor|blower|gebläse|\bfan\b|ventilator|turbo/i], ['centrifuge', /centrifug|zentrifug|decanter|dekanter/i],
   ['racks', /server|\bracks?\b|data hall/i], ['demin', /water treatment|demin|reverse osmosis|(?<!\p{L})RO(?!\p{L})|softener|enthärt|ion exchang|wasseraufbereit/iu], ['dryer', /\bdr[iy]er|trockner|adsorber/i],
   ['filter', /filter|strainer|\bsieb|screen|rechen/i], ['column', /column|kolonne|distill|destill|absorber|scrubber|wäscher|stripper|rectif/i], ['reactor', /reactor|reaktor|ferment|digester|faulturm|crystalli[sz]|kristallis/i],
@@ -52,6 +52,7 @@ export function guessType(m, { lines, ins }) {
     if (type && (open || ['C', 'D', 'S'].includes(letters)) && type !== 'column') note = `Is this a ${NAMES[type]}? The tag does not say it clearly.`;
     else if (type === 'tank' && s.round && s.w < 80) note = 'Is this a tank? It is drawn as a small circle.';
     else if (['pump', 'compressor'].includes(type) && s.tall && s.curved && !s.round) note = `Is this a ${NAMES[type]}? It is drawn like a vessel.`;
+    else if (type && type !== 'generic' && /\p{L}{3}/u.test(m.name ?? '') && !(letters.length > 1 && !open) && !(['tank', 'hdrum'].includes(type) && s.curved && !/(er|or)( [\dA-H]+)?$/i.test(m.name))) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name does not say so, only its tag.`; // tanks are mostly named after what is in them
     if (!type) { type = 'generic'; note = ''; }
   }
   if (type === 'demin' && ins) type = 'filter'; // in Redline water treatment has no way in, it is where the water comes from

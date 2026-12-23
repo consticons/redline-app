@@ -50,6 +50,7 @@ const median = (l) => l.slice().sort((a, b) => a - b)[Math.floor(l.length / 2)];
 // --- 2. Texts -----------------------------------------------------------------------
 const AREA = '(?:\\d{1,3}[-.])?', TAG = /^(?:\d{1,3}[-.])?[A-Z]{1,5}[-–_ ]?\d{1,5}(?:[-–/. ]?(?:[A-H]|\d{1,2}))?$/, INSTRUMENT = /^(?:PD|TD|FF|[AFLPQTSZHW])[ICRTASVEGHLY]{1,3}$/;
 const ONE = `${AREA}[A-Z]{1,5}[-–_]?\\d{1,5}(?:[-/]?[A-H])?`, NAMED = [new RegExp(`^(${ONE})(?:\\s*[-–:,]\\s*|\\s+)(\\p{L}.*)$`, 'u'), new RegExp(`^(\\p{L}.*?)(?:\\s*[-–:,(]\\s*|\\s+)(${ONE})\\)?$`, 'u')];
+const FORMULA = /^(?:N?H[2-4]|[NOF]2|H2O|H2S|CO2|[NS]O[23]|CH4|C\dH\d+|CL2|HNO3|H\dSO4|H\dPO4)$/i; // "NH3 receiver" has no tag
 const SIZE = /\bDN\s*(\d{1,4})\b/i, INCH = /(?:^|[\s\-(])(\d{1,2}(?:[ -]\d\/\d)?|\d\/\d)\s*(?:"|″|''|in(?:ch)?\b)/i;
 const letters = (s) => (s.match(/\p{L}/gu) || []).length;
 const norm = (s) => s.replace(/[–_]/g, '-').replace(/^((?:\d{1,3}[-.])?[A-Z]{1,5}) (\d)/, '$1-$2').replace(/ ([A-H])$/, '$1');
@@ -66,9 +67,9 @@ function sort(texts) {
     const s = t.s.trim(), size = sizeIn(s); if (!s) continue;
     if (size) { const id = size.rest.split(/[\s,;/|()]+/).map((x) => x.replace(/^-+|-+$/g, '')).find((x) => /\d/.test(x) && /[A-Z]/.test(x)); out.push({ ...t, kind: 'size', dn: size.dn, id: id && norm(id) }); continue; }
     if (/^\d{1,3}-[A-Z]{1,3}-?\d{4,}/.test(s)) { out.push({ ...t, kind: 'text' }); continue; } // 80-P-1003 is the number of a line
-    if (TAG.test(s)) { out.push({ ...t, kind: 'tag', s: norm(s) }); continue; }
+    if (TAG.test(s) && !FORMULA.test(s)) { out.push({ ...t, kind: 'tag', s: norm(s) }); continue; }
     const m = NAMED[0].exec(s) ?? NAMED[1].exec(s);
-    if (m) { const tag = TAG.test(m[1]) ? 1 : 2; out.push({ ...t, kind: 'tag', s: norm(m[tag]), name: m[3 - tag].trim() }); continue; }
+    if (m && !FORMULA.test(m[1]) && !FORMULA.test(m[2])) { const tag = TAG.test(m[1]) ? 1 : 2; out.push({ ...t, kind: 'tag', s: norm(m[tag]), name: m[3 - tag].trim() }); continue; }
     out.push({ ...t, kind: 'text' });
   }
   return out;
@@ -370,7 +371,7 @@ export function readPlan(input) {
   // --- texts at pipes, names, open ends ---
   const labels = words.filter((t) => !t.used && (t.kind === 'size' || t.kind === 'tag')), near = [];
   for (const t of labels) pipes.forEach((q, i) => { for (const [a, b] of segs(q.pts)) { const s = onSeg([a, b], [t.x, t.y]), upright = Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1]), d = s.d - (upright === !!t.turned ? 0 : t.w / 2) ; if (s.d < 2.6 * T + (upright !== !!t.turned ? t.w / 2 : 0)) near.push({ t, i, d: Math.max(0, d) + (upright === !!t.turned ? 0 : 0.5 * T) }); } });
-  for (const { t, i } of near.sort((a, b) => a.d - b.d)) { const q = pipes[i]; if (t.used || (t.kind === 'size' && q.dn) || ((t.kind === 'tag' || t.id) && q.id && t.kind !== 'size')) continue; if (t.kind === 'size') { q.dn = t.dn; if (t.id && !q.id) q.id = t.id; } else { q.id = t.s; q.named = true; } t.used = true; }
+  for (const { t, i } of near.sort((a, b) => a.d - b.d)) { const q = pipes[i]; if (t.used || (t.kind === 'size' && q.dn) || ((t.kind === 'tag' || t.id) && q.id && t.kind !== 'size')) continue; if (t.kind === 'size') { q.dn = t.dn; const rival = near.find((x) => x.t === t && x.i !== i && !pipes[x.i].dn); if (rival && rival.d - near.find((x) => x.t === t && x.i === i).d < 0.6 * T) q.shaky = t.dn; if (t.id && !q.id) q.id = t.id; } else { q.id = t.s; q.named = true; } t.used = true; }
   const free = ends.flat().filter((e) => !e.on && !e.m), plain = words.filter((t) => !t.used && t.kind === 'text' && letters(t.s) > 2 && t.s.length < 45), claims = [];
   for (const t of plain) { const b = textBox(t); const away = /^(to|from|zu[mr]?|vo[mn]|nach|ins?)\s/i.test(t.s), piped = pipes.some((q) => onPath(q.pts, [t.x, t.y]).d < 1.1 * T); for (const m of found) { if (away) break; const d = (piped && !has(m.b, [t.x, t.y]) ? T : 0) + Math.min(gapOf(b, m.b), m.tagAt ? gapOf(b, textBox(m.tagAt)) + 0.3 * T : Infinity); if (d < 2.6 * T) claims.push({ t, m, d }); } for (const e of free) { const d = e.flag ? (has(e.flag.b, [t.x, t.y]) ? 0 : Infinity) : gapOf(b, [...e.p, ...e.p]); if (d < 3.5 * T) claims.push({ t, e, d }); } for (const v of valves) { const d = Math.min(gapOf(b, v.b2), v.tagAt ? gapOf(b, textBox(v.tagAt)) + 0.3 * T : Infinity); if (d < 1.6 * T) claims.push({ t, v, d: d + 0.3 * T }); } }
   for (const { t, m, e, v } of claims.sort((a, b) => a.d - b.d)) { if (t.used) continue; const o = m || e || v; if (o.words && (!o.words.some((w) => Math.abs(w.y - t.y) < 2 * T && Math.abs(w.x - t.x) < 4 * T))) continue; (o.words ??= []).push(t); t.used = true; const more = words.find((w) => !w.used && w.kind === 'text' && letters(w.s) > 2 && w.y > t.y && w.y - t.y < 1.7 * t.size && Math.abs(w.size - t.size) < 0.5 && (Math.abs(w.x - t.x) < 0.3 * T || Math.abs(w.x - w.w / 2 - t.x + t.w / 2) < 0.3 * T)); if (more && m) { o.words.push(more); more.used = true; } }
@@ -412,6 +413,7 @@ export function readPlan(input) {
   pipes.forEach((q, i) => { if (ids[i] && ids.indexOf(ids[i]) === i && !usedTags.has(ids[i])) return; const was = ids[i]; do count++; while (taken.has(`L-${count}`)); ids[i] = `L-${count}`; taken.add(ids[i]); if (was) doubt(ids[i], `${was} was found more than once.`); });
   pipes.forEach((q, i) => { if (faint.some((f) => f.pts.some((p) => onPath(q.pts, p).d < 1) && onPath(q.pts, middle(f.pts)).d < 1)) doubt(ids[i], 'It is drawn dashed or very pale. Is it really a pipe?'); });
   pipes.forEach((q, i) => { const k = q.named && ids[i] === q.id && first(q.id); if (k && Object.hasOwn(TAGS, k) && ids.filter((x) => first(x) === k).length < 2) doubt(ids[i], 'This looks like the tag of a machine and not of a line. Is a machine missing here?'); });
+  pipes.forEach((q, i) => { if (q.shaky) doubt(ids[i], `DN ${q.shaky} stands between two lines. Does it belong to this one?`); });
   const sized = pipes.some((q) => q.dn);
   for (const m of found) if (m.type === 'reactor') { // is there a second circuit around it?
     m.jacket = m.parts.some((f) => f.extra) || m.at.some((a) => { const e = ends[a.pipe][1 - a.side]; return JACKET.test(e.name ?? '') || ['tower', 'chiller'].includes(e.m?.type); });
@@ -550,7 +552,7 @@ function portsFor(m, at, say) {
     const A = fit(ins[0], outs[0]) + fit(ins[1], outs[1]), B = fit(ins[0], outs[1]) + fit(ins[1], outs[0]); pair = A >= B ? [[ins[0], outs[0]], [ins[1], outs[1]]] : [[ins[0], outs[1]], [ins[1], outs[0]]];
     if (Math.abs(A - B) < 0.35) say('Please check which two lines belong together here.');
   } else if (half && at.length === 2 && at[0].way && at[1].way && at[0].way !== at[1].way) pair = [[0, 1]]; // one stream, in and out
-  else if (half && at.length === 3) say('Only three lines were found here. Please check the connections.');
+  else if (half && at.length > 2) say(at.length === 3 ? 'Only three lines were found here. Please check the connections.' : 'It is not clear which lines belong together here. Please check the connections.');
   let best = null; const pick = Array(at.length).fill(null), limit = Math.min(at.length, 7);
   const cost = (i, port) => { const [x, y] = where(port); return Math.hypot(R[i][0] - x, R[i][1] - y) + (at[i].way && way[port] !== 'any' && way[port] !== at[i].way ? (T.vessel && m.type === 'tank' ? 0.7 : 3) : 0); };
   const go = (i, sum) => {
@@ -563,5 +565,9 @@ function portsFor(m, at, say) {
     pick[i] = null;
   };
   go(0, 0);
+  if (m.type === 'column') { // from top to bottom: reflux, feed, vapour from the reboiler
+    const ins = at.map((a, i) => i).filter((i) => at[i].way === 'in').sort((a, b) => R[a][1] - R[b][1]);
+    if (best && ins.length === 3) ins.forEach((i, k) => { best.pick[i] = ['reflux', 'feed', 'boil'][k]; }); else if (best && ins.length === 2) { const top = R[ins[0]][1] < -0.6, low = R[ins[1]][1] > 0.3; best.pick[ins[0]] = top ? 'reflux' : 'feed'; best.pick[ins[1]] = top && !low ? 'feed' : 'boil'; }
+  }
   return at.map((_, i) => { const port = best?.pick[i] ?? ports[0]; return Object.hasOwn(names, port) ? { port } : {}; });
 }
