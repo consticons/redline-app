@@ -2,30 +2,31 @@
 // Every change makes a new graph, the dependencies are derived again at once.
 import '../check.css';
 import { el, icon } from '../ui.js';
-import { find, draft, saveDraft, dropDraft, original, correctedId, CORRECTED } from '../work.js';
+import { find, saveDraft, dropDraft, sheetOf, CORRECTED, OWN_CORRECTED } from '../work.js';
+import { example } from '../examples.js';
 import { derive, answerAlone } from '../dependencies.js';
 import { TYPES } from '../../src/scene/types.js';
 import { plantLink } from '../router.js';
 import { SheetView } from '../sheet-view.js';
 import { fonts } from '../sheet.js';
 import * as edit from '../edit.js';
-import { message } from './message.js';
+import { message, missing } from './message.js';
 
 const LISTS = { machine: 'equipment', line: 'lines', valve: 'valves' };
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const LIFE = 8; // years, for parts without a value of their own in sim.js
 
-export function check({ id }, app) {
-  const src = find(id), base = src?.base;
-  if (!base) return message('This plant is not here', 'It may have been saved in another browser, or the address is mistyped.');
+export async function check({ id }) {
+  const src = (example(id) && await find(`my-${id}`)) || await find(id); // the corrections of an example, if there are any
+  if (!src) return missing();
   const node = el('section', { class: 'editor' }, el('p', { class: 'ed-wait', role: 'status' }, 'Opening the drawing'));
-  const ed = new Editor(node, src, base); let gone = false;
+  const ed = new Editor(node, src); let gone = false;
   const keys = (e) => ed.key(e), press = () => { ed.pressed = true; }, release = () => { ed.pressed = false; if (ed.waiting) setTimeout(() => ed.draw(), 0); };
   addEventListener('keydown', keys); addEventListener('pointerdown', press, true); addEventListener('pointerup', release, true); addEventListener('pointercancel', release, true);
   (async () => {
     try {
-      const printed = edit.prepare(await original(base)); await fonts(); if (gone) return;
-      ed.open(printed, draft(base));
+      const [printed, image] = await Promise.all([src.printed(), sheetOf(src), fonts()]); if (gone) return;
+      ed.open(edit.prepare(printed), image, src.kept);
     } catch (e) { if (gone) return; console.error(e); node.replaceChildren(message('This drawing could not be opened', 'Please go back and try again.').node); }
   })();
   return {
@@ -35,17 +36,17 @@ export function check({ id }, app) {
 }
 
 class Editor {
-  constructor(root, src, id) { Object.assign(this, { root, src, id, past: [], future: [], sel: null, mode: null, first: null, clean: false, shut: { line: true, valve: true } }); }
+  constructor(root, src) { Object.assign(this, { root, src, past: [], future: [], sel: null, mode: null, first: null, clean: false, lost: false, shut: { line: true, valve: true } }); }
 
-  open(printed, saved) {
-    this.printed = printed; this.start = this.derived({ graph: printed, uncertain: [] }); // with the dependencies, but nothing corrected
+  open(printed, image, saved) {
+    this.printed = printed; this.start = this.derived({ graph: printed, uncertain: saved?.unsure || [] }); // with the dependencies, but nothing corrected
     this.now = saved ? this.derived({ graph: edit.prepare(saved.graph), uncertain: saved.uncertain || [] }) : this.start;
-    this.touched = !!saved;
-    this.view = new SheetView({ image: this.src.image || find(this.id).image, name: this.src.name, on: {
+    this.touched = false; this.opened = this.state();
+    this.view = new SheetView({ image, name: this.src.name, on: {
       pick: (hit) => this.select(hit), nudge: (dx, dy) => { const e = this.item; this.change((g, x) => edit.moveMachine(g, x, e.x + dx, e.y + dy)); },
       move: (i, x, y, done) => this.move(i, x, y, done), place: (p, hit) => this.place(p, hit),
     } });
-    const tool = (text, d, onclick) => el('button', { class: 'ed-tool', onclick }, icon(d), el('span', {}, text));
+    const tool = (text, d, onclick) => el('button', { class: 'ed-tool', 'aria-label': text, onclick }, icon(d), el('span', {}, text));
     this.undoB = tool('Undo', 'M7 4L3 8L7 12M3 8H12A5 4.5 0 0 1 12 17H8', () => this.undo()); this.redoB = tool('Redo', 'M13 4L17 8L13 12M17 8H8A5 4.5 0 0 0 8 17H12', () => this.redo());
     this.kind = el('select', { 'aria-label': 'Which machine', onchange: () => { this.hint = null; this.draw(); } }, edit.KINDS.map((k) => el('option', { value: k.type, ...(k.type === 'pump' ? { selected: true } : {}) }, k.label)));
     this.addM = tool('Add a machine', 'M10 4V16M4 10H16', () => this.setMode(this.mode === 'machine' ? null : 'machine')); this.addL = tool('Add a line', 'M3 14H9V6H17', () => this.setMode(this.mode === 'line' ? null : 'line'));
@@ -80,12 +81,19 @@ class Editor {
     if (this.item === undefined) this.sel = null;
     this.say(typeof said === 'string' ? said : '', typeof said === 'string'); this.save(); this.draw();
   }
-  save() { if (this.touched) saveDraft(this.id, { graph: this.graph, uncertain: this.now.uncertain }); }
+  state() { return JSON.stringify([this.graph, this.now.uncertain]); }
+  get copy() { return this.src.work === `my-${this.src.base}`; } // an open copy of an example, not a plant of its own
+  async save() {
+    if (!this.touched) return;
+    if (this.copy ? this.same() : this.src.isSaved && this.state() === this.opened) return dropDraft(this.src.work); // everything was undone
+    const kept = await saveDraft(this.src, { graph: this.graph, uncertain: this.now.uncertain, corrected: !this.same() });
+    if (this.lost === kept) { this.lost = !kept; this.draw(); }
+  }
   step(from, to) { const s = from.pop(); if (!s) return; to.push({ now: this.now, sel: this.sel }); this.now = s.now; this.sel = s.sel; this.mode = this.first = null; if (this.item === undefined) this.sel = null; this.say(''); this.save(); this.draw(); }
   undo() { this.step(this.past, this.future); }
   redo() { this.step(this.future, this.past); }
-  startOver() { this.past.push({ now: this.now, sel: this.sel }); this.future = []; this.now = this.start; this.sel = this.mode = this.first = null; this.save(); this.say('Back to the prepared result.', true); this.draw(); }
-  same() { return JSON.stringify(this.graph) === JSON.stringify(this.start.graph) && !this.now.uncertain.length; }
+  startOver() { this.past.push({ now: this.now, sel: this.sel }); this.future = []; this.now = this.start; this.sel = this.mode = this.first = null; this.touched = true; this.save(); this.say(this.src.base ? 'Back to the prepared result.' : 'Back to the drawing as it was read.', true); this.draw(); }
+  same() { return JSON.stringify(this.graph) === JSON.stringify(this.start.graph) && JSON.stringify(this.now.uncertain) === JSON.stringify(this.start.uncertain); }
 
   say(text, canUndo = false) { this.said.textContent = text; this.again.hidden = !text || !canUndo; }
   select(sel) { this.sel = sel?.i === undefined ? null : { kind: sel.kind, i: sel.i }; this.say(''); this.fresh = true; this.draw(); }
@@ -121,13 +129,14 @@ class Editor {
     this.change((g) => `${edit.addMachine(g, type, Math.round(x / 5) * 5, Math.round(y / 5) * 5).tag} added.${matchMedia('(pointer:coarse)').matches ? '' : ' Drag it to move it.'}`, { select: (g) => ({ kind: 'machine', i: g.equipment.length - 1 }) });
   }
 
-  finish() {
+  async finish() {
     const wrong = this.panel.querySelector('[aria-invalid]'); if (wrong) { wrong.focus(); return; } // its message stands below it
     this.pressed = false; this.draw(); // a change made by this very click is not on the screen yet
     const bad = this.problems.find((p) => p.level === 'error');
     if (bad) { if (bad.at?.i !== undefined) this.select(bad.at); else { this.select(null); this.panel.querySelector('[data-k="goal"]')?.focus(); } return this.say(`${bad.where}: ${bad.text}`); }
-    if (this.same()) { dropDraft(this.id); location.hash = plantLink(this.id); return; }
-    this.touched = true; this.save(); location.hash = plantLink(correctedId(this.id));
+    const { work, base } = this.src, { copy } = this;
+    if (copy && this.same()) { await dropDraft(work); location.hash = plantLink(base); return; }
+    this.touched ||= copy; await this.save(); if (!this.quit) location.hash = plantLink(work);
   }
 
   // --- drawing the screen ---
@@ -148,7 +157,7 @@ class Editor {
     this.addM.setAttribute('aria-pressed', this.mode === 'machine'); this.addL.setAttribute('aria-pressed', this.mode === 'line'); this.look.forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.clean));
     this.drawHint(); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
     const errors = this.problems.filter((p) => p.level === 'error').length;
-    this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : ''; this.build.classList.toggle('ghost', !!errors);
+    this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : this.lost ? 'This browser keeps nothing. Your corrections are gone when you close or reload this page.' : ''; this.build.classList.toggle('ghost', !!errors);
   }
   drawHint() {
     const quit = el('button', { onclick: () => this.setMode(null) }, 'Cancel');
@@ -168,7 +177,7 @@ class Editor {
   overview() {
     const g = this.graph, list = (kind, title) => el('details', { open: !this.shut[kind], ontoggle: (e) => { this.shut[kind] = !e.target.open; } }, el('summary', { 'data-k': `list-${kind}` }, title, el('span', {}, String(g[LISTS[kind]].length))), g[LISTS[kind]].map((_, i) => this.row(kind, i)));
     return [
-      el('h1', { tabindex: -1 }, 'Check the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? find(this.id).label : CORRECTED}.`), this.same() ? null : this.reset,
+      el('h1', { tabindex: -1 }, 'Check the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? this.src.start : this.src.base ? CORRECTED : OWN_CORRECTED}.`), this.same() ? null : this.reset,
       el('section', { class: 'ed-problems' }, el('h2', {}, this.problems.length ? 'To look at' : 'Nothing left to look at'), this.problems.map((p, n) => el('div', { class: `ed-problem ${p.level}` },
         el('button', { 'data-k': `problem${n}`, disabled: p.at?.i === undefined, onclick: () => this.select(p.at) }, el('b', {}, p.where), el('span', {}, p.text)),
         p.level === 'unsure' ? el('button', { class: 'ed-ok', onclick: () => this.confirm(p.where) }, 'It is right') : null))),

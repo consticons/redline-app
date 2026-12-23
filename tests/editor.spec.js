@@ -1,6 +1,7 @@
 // Check and correct: the editor for machines, lines, types and names.
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import { kept, keep } from './kept.js';
 
 let problems;
 test.beforeEach(({ page }) => { problems = []; page.on('console', (m) => m.type() === 'error' && problems.push(m.text())); page.on('pageerror', (e) => problems.push(e.message)); });
@@ -14,7 +15,7 @@ const at = async (page, x, y) => { const b = await page.locator('.ed-sheet').bou
 const click = async (page, x, y) => page.mouse.click(...(await at(page, x, y)));
 const out = (page) => page.locator('.meter b');
 const built = async (page) => { await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
-const saved = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('redline-work-skid'))?.graph);
+const saved = async (page) => (await kept(page, 'open/my-skid'))?.graph;
 
 test('a deliberately wrong drawing is repaired, built and still tells the story', async ({ page }) => {
   const g = skid(), by = (id) => g.lines.find((l) => l.id === id); // wrong type, a tag twice, a line to nowhere, a lost branch
@@ -22,7 +23,7 @@ test('a deliberately wrong drawing is repaired, built and still tells the story'
   g.equipment.find((e) => e.tag === 'E-701').type = 'generic';
   g.equipment.find((e) => e.tag === 'F-701B').tag = 'F-701A'; by('W-703').to.tag = by('W-705').from.tag = 'F-701A';
   by('W-701').to = { tag: 'P-999', port: 'in' }; by('W-703').from = { line: 'W-999' };
-  await page.goto('/'); await page.evaluate((graph) => sessionStorage.setItem('redline-work-skid', JSON.stringify({ graph, uncertain: [{ where: 'T-702', text: 'Could be another tag.' }] })), g);
+  await page.goto('/'); await keep(page, 'open/my-skid', { base: 'skid', graph: g, uncertain: [{ where: 'T-702', text: 'Could be another tag.' }], corrected: true });
   await open(page);
   await expect(page.locator('.ed-left')).toContainText('must be corrected first');
   await page.getByRole('button', { name: 'Build the plant' }).click(); // leads to the first problem instead

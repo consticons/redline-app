@@ -11,7 +11,6 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Task 1, base (23 December 2026)
 
 - **No upload yet.** The screen "Pick a drawing" shows only the five examples until task 5 works, so there is no dead button. To change: add it in `app/screens/drawings.js`.
-- **No sign-in yet, even if Supabase keys are set.** Task 6 adds it in `app/screens/start.js`.
 - **Order of examples:** the heating skid comes first, it is the smallest and builds in the shortest time. To change: the list in `app/examples.js`.
 - **Browser tests are part of `npm test`.** They need Chromium, version as for `@playwright/test` 1.63.0. To change: take `test:e2e` out of `test` in `package.json`.
 - **`app/preview.js` was removed.** `app/plant-view.js` does the same and more.
@@ -46,7 +45,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Task 4, check and correct (23 December 2026)
 
 - **The examples still run without a stop at the check step,** because the specification wants them to go from start to fix without manual work. The editor opens with "Check the drawing" at the top of the plant screen. A drawing from task 5 or 7 should open `#/check/...` first.
-- **A corrected example gets its own address** (`#/plant/my-skid`), the example itself stays as it is. The corrections live in the browser tab (`sessionStorage`) and survive a reload, not a closed tab. Task 6 replaces `app/work.js` with the storage module.
+- **A corrected example gets its own address** (`#/plant/my-skid`), the example itself stays as it is. The corrections are kept in the browser (since task 6 in IndexedDB) and survive a closed tab.
 - **Every correction derives the dependencies again** with `derive()`. Prepared explanations (`why`) are dropped as soon as a connection, type or machine changes, because they may no longer be true.
 - **The path of a line is worked out by itself** (`route()` in `app/edit.js`): few corners, around machines. Corners cannot be drawn by hand. Moving a machine pulls its lines along.
 - **A deleted machine leaves its lines with an open end,** marked "to look at". A deleted line takes its valves with it. Everything can be undone.
@@ -69,6 +68,18 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The model only describes the drawing.** Services and dependencies are derived by our own code afterwards. Broken references, double tags and missing pipe sizes are repaired and listed as uncertain, never silently.
 - **The answer starts at once with spaces,** because Supabase cuts a silent connection after 150 seconds. Errors after that point come with status 200 and `{ "error": … }`.
 - **No upload button yet.** It belongs to task 5, together with the other files.
+
+## Task 6, accounts and saving (23 December 2026)
+
+- **What is open stays in the browser, "Save" puts a copy where it belongs:** into the account, or without one into this browser. An example becomes a plant with an address of its own, a plant that was saved before is replaced. With two devices, or two tabs with the same plant, the last one to save wins. Change `save()` in `app/work.js`.
+- **An accepted standby machine is saved as a normal part of the plant,** a proposal that was not taken is not saved.
+- **The drawing goes to the account only with a tick, off by default.** Without it the drawing stays in the browser it was opened in, because the editor needs it, and the app says so. It is removed there at sign-out. On other devices Redline then draws a clean sheet from the plant. For the examples there is no question, their drawings belong to the app. Unticking and saving deletes it from the account.
+- **Whoever signs out leaves no open plant behind.** Other tabs start again, and the same happens when a session ends in another way, at the latest when the app is opened again, so unsaved corrections are lost then. Without a network the app cannot tell and leaves them. Plants saved in the browser without an account stay, and can be moved to an account. Change `app/account/index.js`.
+- **What was open before signing in stays open,** so that somebody can try first and create an account to save it.
+- **Links in emails work in another browser too** (the "implicit" way of Supabase). The other way, PKCE, is stricter but only works in the browser that asked. Change `flowType` in `app/account/supabase.js`.
+- **Limits:** 100 plants per account, 1 MB each, 100 drawings of 10 MB each (PNG, JPEG, WebP, SVG), passwords from 8 characters. Change them with a new migration, the numbers in `app/storage/supabase.js` and `SHORTEST` in `app/screens/account.js`.
+- **A secret key in `VITE_SUPABASE_PUBLISHABLE_KEY` stops the build,** see `vite.config.js`.
+- **New packages:** `@supabase/supabase-js`, loaded only when Supabase is connected, and `fake-indexeddb` for tests.
 
 ## Task 9, several failures (23 December 2026)
 
