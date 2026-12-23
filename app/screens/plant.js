@@ -24,7 +24,10 @@ export function plant({ id }, app) {
 
   (async () => {
     try {
-      try { view ??= new PlantView(); } catch (e) { console.warn(e); return fail('This browser cannot show 3D', 'Redline needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.'); }
+      if (!view) await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); // show the drawing first, starting 3D can block the page for a moment
+      if (signal.aborted) return;
+      try { view ??= new PlantView(); } catch (e) { console.warn(e); return fail('This browser cannot show 3D', 'Redline needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari. The drawing can still be checked and corrected here.', { href: checkLink(src.base), label: 'Check the drawing' }); }
+      view.onLost = () => { const gone = view; view = null; quit.abort(); gone?.close(); stop('The 3D view stopped', 'The browser took the graphics memory away, often because too much is open at once. Close other tabs and try again.', { again: true }); };
       if (src.corrected) { await fonts(); reading.img.src = sheetImage(await src.load()); }
       const found = await read({ graph: src.load }), graph = withStandby(derive(found.graph).graph); // the drawing is marked while the plant is built
       const built = buildPlant(graph, { signal, onProgress: (p) => reading.progress(p) }).then((r) => { reading.progress(1); return r.plant; });
@@ -42,6 +45,7 @@ export function plant({ id }, app) {
     }
   })();
 
-  function fail(title, text) { if (signal.aborted) return; app.night(false); node.replaceChildren(message(title, text).node); }
+  function stop(...what) { app.night(false); node.replaceChildren(message(...what).node); }
+  function fail(...what) { if (!signal.aborted) stop(...what); }
   return { node, title: src.name, nav: [[['Check', el('span', { class: 'wide-only' }, ' the drawing')], checkLink(src.base)], ['All drawings', '#/drawings']], leave() { quit.abort(); view?.close(); } };
 }

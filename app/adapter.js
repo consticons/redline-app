@@ -158,6 +158,26 @@ function dsl(pts, names) { // the engine writes routes as "y3.6 z.9 x-2.1"
   return o.join(' ');
 }
 
+// The side the plant is first seen from. Usually -32 degrees, but not where a tall
+// machine would hide another one: then a pipe between them folds up into a knot.
+const VIEWS = [-32, -38, -26, -44, -20, -50, -14];
+function sideView(boxes) {
+  const rad = Math.PI / 180, tilt = Math.cos(60 * rad), flat = Math.sin(60 * rad);
+  const hidden = (az) => { // how much of the machines lies behind others, seen from there
+    const c = Math.cos(az * rad), s = Math.sin(az * rad);
+    const seen = boxes.map(({ box: b }) => {
+      const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, w = (Math.abs(c) * (b[3] - b[0]) + Math.abs(s) * (b[5] - b[2])) / 2, d = x * s + z * c;
+      return { l: x * c - z * s - w, r: x * c - z * s + w, lo: -d * tilt, hi: -d * tilt + b[4] * flat, d };
+    });
+    return seen.reduce((sum, a) => sum + Math.min(1, seen.reduce((n, o) => {
+      if (o.d <= a.d) return n;
+      const w = Math.min(a.r, o.r) - Math.max(a.l, o.l), h = Math.min(a.hi, o.hi) - Math.max(a.lo, o.lo);
+      return w > 0 && h > 0 ? n + (w * h) / ((a.r - a.l) * (a.hi - a.lo)) : n;
+    }, 0)), 0);
+  };
+  return VIEWS.map((az, i) => ({ az, cost: hidden(az) + i * 0.04 })).reduce((a, b) => (b.cost < a.cost ? b : a)).az;
+}
+
 // --- 3. Put together -------------------------------------------------------------
 // Machines standing further apart leave more room for pipes, so try a few
 // spacings and keep the tidiest result.
@@ -231,7 +251,7 @@ function build(g, gap, step) {
   const span = Math.max(...boxes.map(({ box: b }) => Math.max(-b[0], b[3], -b[2] * 1.6, b[5] * 1.6))), top = Math.max(...boxes.map((b) => b.box[4]));
   const raw = {
     id: g.id, name: g.name, drawing: g.drawing || 'IMPORT-100', outputName: g.outputName || 'Output',
-    view: { az: -32, pol: 60, dist: Math.max(40, span * 4.1), t: [0, Math.min(6, top * 0.35), 0] },
+    view: { az: sideView(boxes), pol: 60, dist: Math.max(40, span * 4.1), t: [0, Math.min(6, top * 0.35), 0] },
     eq, pipes, valves, inst: (g.instruments || []).map((i) => [i.letters, i.number, i.x, i.y, i.tx, i.ty]), notes: [],
     services: g.services, needs: g.needs || {}, ...(g.stops ? { stops: g.stops } : {}), product: g.product, why: g.why || {},
   };

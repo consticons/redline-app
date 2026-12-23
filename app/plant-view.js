@@ -41,6 +41,7 @@ export class PlantView {
       onTap: (x, y) => { const t = pick(x, y); if (t) this.toggle(t); },
       onHover: (x, y) => (this.hover = this.plant ? pick(x, y) : null),
     });
+    this.viewer.canvas.addEventListener('webglcontextlost', () => this.onLost?.());
     this.stage = this.viewer.stage; this.plant = null; this.reset(); this.visit = 0; this.loop = this.loop.bind(this);
   }
 
