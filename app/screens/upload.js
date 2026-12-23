@@ -18,7 +18,7 @@ export function upload(screen) {
   let quit = null, before = [];
   const input = el('input', { type: 'file', accept: TYPES, 'aria-label': 'Choose a drawing', tabindex: -1, onchange: () => { const f = input.files[0]; input.value = ''; if (f) open(f); } });
   const button = el('button', { class: 'btn', onclick: () => input.click() }, 'Choose a file'), said = el('div', { class: 'up-said' });
-  const node = el('div', { class: 'upl' }, icon('M10 13V3M6 7L10 3L14 7M3 13V17H17V13'), el('div', {}, el('b', {}, 'Drop a drawing here'), el('p', {}, 'PDF or SVG with real lines and texts, up to about 15 machines. Or a JSON file from Redline. The file stays in this browser.')), button, input, said);
+  const node = el('div', { class: 'upl' }, icon('M10 13V3M6 7L10 3L14 7M3 13V17H17V13'), el('div', {}, el('b', {}, matchMedia('(hover:none)').matches ? 'Open a drawing' : 'Drop a drawing here'), el('p', {}, 'PDF or SVG with real lines and texts, up to about 15 machines. Or a JSON file from Redline. The file stays in this browser.')), button, input, said);
   const over = (on) => node.classList.toggle('over', on), hasFile = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
   const drag = (e) => { if (hasFile(e)) { e.preventDefault(); over(true); } }, drop = (e) => { if (!hasFile(e)) return; e.preventDefault(); over(false); const f = e.dataTransfer.files[0]; if (f && !quit) open(f); }, away = (e) => { if (!e.relatedTarget) over(false); };
   addEventListener('dragover', drag); addEventListener('drop', drop); addEventListener('dragleave', away); // anywhere on the page, next to the box is no reason to leave the app

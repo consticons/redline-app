@@ -13,6 +13,6 @@ export function drawings(_, { signal }) {
     el('h2', {}, 'Or pick an example'), el('p', {}, 'Five invented plants. Their results are prepared, not read just now.'),
     el('ul', { class: 'cards' }, EXAMPLES.map((x) => el('li', {}, el('a', { href: plantLink(x.id) },
       el('img', { src: x.image, alt: '', loading: 'lazy', width: 1600, height: 900 }),
-      el('b', {}, x.name), el('span', {}, 'Example, prepared result'))))));
+      el('b', {}, x.name), el('p', {}, x.about), el('span', {}, 'Example, prepared result'))))));
   return { title: 'Drawings', node, leave: own.leave };
 }

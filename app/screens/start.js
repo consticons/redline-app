@@ -11,7 +11,7 @@ export const start = (_, { signal }) => {
   return { node: el('section', { class: 'start' },
     el('div', { class: 'start-t' },
       el('h1', {}, 'See what stops when a part fails'),
-      el('p', {}, 'Pick a plant drawing. Redline builds the plant in 3D and finds its weakest point.'),
+      el('p', {}, 'Upload a plant drawing or pick an example. Redline builds the plant in 3D and finds its weakest point.'),
       box),
     el('img', { src: './start.jpg', alt: '', width: 1200, height: 1200 })) };
 };
