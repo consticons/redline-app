@@ -6,7 +6,7 @@ import { model } from '../model.js';
 import { rank, solve } from '../../src/engine/sim.js';
 
 const ASIDE = /return|vent|drain|condensate|waste|flare|exhaust|sewer|rücklauf|kondensat|abwasser|abluft|abgas|entlüft/i; // leaves the plant, but is not what it is for
-const LAST = ['tank', 'hdrum', 'filter', 'pump']; // rarely the purpose, the later the less
+const LAST = ['hx', 'stx', 'tank', 'hdrum', 'filter', 'pump']; // rarely the purpose, the later the less
 
 export function aim({ graph, uncertain, ...rest }) {
   if (graph.goal) return { graph, uncertain, ...rest };
