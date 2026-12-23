@@ -19,7 +19,7 @@ import { model } from './model.js';
 const ALONE = 1.1; // carries the plant alone, with a little to spare
 const SHARED = 1.2; // what machines that are all needed carry together
 const GAS = /^(gas|h2|o2|air|vent|vap)$/;
-const SHEET = /sheet|page|drawing|dwg|p&?id|blatt|seite|zeichnung/i; // a pipe from another drawing: its number is no count
+const SHEET = /sheet|page|drawing|dwg|p&?id|area|unit|blatt|seite|zeichnung|bereich|anlage|^\W*\w{1,2}\s+\d+$/i; // a pipe from another place, or a gas like "CO 2": the number is no count
 // Two media flow through these machines without mixing. The first one listed is
 // the product side if the drawing does not decide it.
 const SIDES = {
@@ -350,7 +350,7 @@ function work(input, must) {
   };
   const sortOf = (e) => { const t = typesOf(e.items); return t.find((x) => x === 'pump' || x === 'compressor') || t.sort().join(); }; // what moves the flow, else all of it
   const alike = (a, b, n) => {
-    if (a.source !== undefined && a.source === b.source && sortOf(a) === sortOf(b)) return true; // the same machines, each with its own inlet from outside
+    if (a.source !== undefined && a.source === b.source && sortOf(a) === sortOf(b) && !typesOf([...a.items, ...b.items]).some((t) => TYPES[t]?.vessel)) return true; // the same machines, each with its own inlet from outside
     const [x, y] = [back(a, n), back(b, n)], split = [...x.exits.keys()].filter((m) => y.exits.has(m) && ![...x.exits.get(m)].some((k) => y.exits.get(m).has(k)));
     const [p, q] = split.length ? [back(a, n, split), back(b, n, split)] : [x, y];
     return [...p.seen].some((k) => q.seen.has(k));

@@ -41,6 +41,7 @@ Task 10, see TASKS.md.
 - Files: symbols made only of loose strokes (for example a plate cooler of parallel lines) are not recognised as machines. Their tag is then listed in the check step. A title that stands free on the sheet is not taken as the name of the plant. Check valves count as hand valves.
 - Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces. If two devices save the same plant at the very same moment, or many uploads start at once, the box about the drawing can show the wrong state and the limit of 100 drawings can be passed by a few.
 
+- The question "Can P-1 run the plant alone?" is marked "No" as soon as one of the machines beside each other cannot. With three equal spare machines (two are enough) that is right, but the loss of one costs nothing, and a "No" that is already marked cannot be confirmed.
 - Return lines: with several return lines and bypasses nested in each other, or when a pipe leads back upstream into the feed of another machine, a needed pipe can in rare cases be taken for a return line. The calculation then shows a loss where another way is left, much more rarely (about 0.1 % of made-up extreme plants) output where there is none.
 - A tank that is the output and a second tank of the same name on the same pipe count as equals: if the first one fails, part of the output stays.
 

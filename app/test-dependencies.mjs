@@ -89,6 +89,8 @@ const cases = [
   ['a pump, a pump with a filter and a filter', plant(['"Water" > P1', '"Water" > P2', 'P2 > F2', '"Water" > F3', 'P1 > T2', 'F2 > @5', 'F3 > @5']), { F3: 1, P1: 0.4, P2: 0.4 }],
   ['a pump line and a compressor line', plant(['"" > P1', 'P1 > E1', '"" > K2', 'K2 > E2', 'E1 > T2', 'E2 > @5']), { P1: 1, K2: 1 }],
   ['two tanks, each filled from a truck', plant(['"Truck" > T1', '"Truck" > T3', 'T1 > P1', 'T3 > P2', 'P1 > T2', 'P2 > @5']), { P1: 1, T3: 1 }],
+  ['two tanks, each filled from a truck by a pump', plant(['"Truck" > P3', 'P3 > T1', '"Truck" > P4', 'P4 > T3', 'T1 > P1', 'T3 > P2', 'P1 > T2', 'P2 > @7']), { P3: 1, T1: 1, P2: 1 }],
+  ['pipes from two other units', plant(['"Unit 10" > P1', '"Unit 20" > P2', 'P1 > T2', 'P2 > @3']), { P1: 1, P2: 1 }],
   ['pipes from two other drawings', plant(['"From sheet 10" > P1', '"From sheet 20" > P2', 'P1 > T2', 'P2 > @3']), { P1: 1, P2: 1 }],
   ['two gases whose names end in a number', plant(['"CO" > K1', '"CO2" > K2', 'K1 > T2', 'K2 > @3']), { K1: 1, K2: 1 }],
   ['cooling water from outside through a valve', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '"Water" > E1.ci', 'E1.co > "Return"'], ['V1 L4']), { V1: 1, E1: 1 }],
