@@ -37,6 +37,7 @@
 .actions{display:grid;gap:8px;margin-top:18px}
 .actions .btn{overflow-wrap:anywhere;width:100%;white-space:pre-wrap;height:auto;min-height:44px;padding:8px 14px;line-height:1.2;background:var(--cobl)}.actions .btn:hover{background:#4d78ff}
 .actions .ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #4a5da6}.actions .ghost:hover{background:#223272}
+.actions .ghost[aria-pressed=true]{background:#223272;box-shadow:inset 0 0 0 2px #fff}
 .actions .wait{height:44px;font-weight:500;font-size:16px}.actions i,.read-b i{display:block;height:4px;margin-top:10px;background:#1c2a5c;overflow:hidden}
 .actions u,.read-b u{display:block;height:100%;background:#4d78ff;transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
 .plant #rank li:first-child i u{background:#4d78ff}.plant #rank li button.down i u{background:#ff4b35} /* red only for failures */
@@ -46,6 +47,7 @@
 /* text and tools sit in the middle of what the panel leaves free */
 @media (min-width:961px) and (min-aspect-ratio:9/10){
  .plant .lab{--p:calc(352px + var(--g) - 24px)}
+ .plant .lab-r{max-height:calc(100% - 112px);overflow-y:auto} /* low windows */
  .plant .lab:not(.full) .tools{left:calc((100% - var(--p))/2)}.plant .lab-b{right:var(--p)}
 }
 @media (min-width:961px) and (max-width:1240px) and (min-aspect-ratio:9/10){.plant .lab{--p:calc(318px + var(--g) - 24px)}.plant .hint{display:none}}
@@ -83,3 +85,8 @@
  .plant .actions{grid-column:1/3;margin-top:8px;display:flex}.plant .actions .btn{flex:1 1 auto;width:auto;padding:0 10px;font-size:15px;line-height:1.15}.plant .actions .ghost{flex:0 1 auto}.plant .actions .ghost:first-child{flex:1}.plant .actions .btn span{display:none}.plant .actions .wait{flex:1}
  .plant .tools .zo,.plant .tools .zi{display:none}.fold input{width:84px}.fold button{padding:0 8px}
 }
+
+/* several failures: every failed part stays in the list, also where only the first rows fit */
+.plant #rank.several li:has(.down){display:block}
+@media (max-width:960px),(max-aspect-ratio:9/10){.plant #rank.several{max-height:112px;overflow-y:auto}.plant #rank.several li:not(:has(.down)){display:none}}
+@media (max-height:740px) and (min-width:961px){.plant #rank.several li:nth-child(n+3):not(:has(.down)){display:none}}

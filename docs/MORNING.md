@@ -13,6 +13,8 @@ Die ganze Geschichte läuft mit allen fünf Beispielen:
 
 Das geht auch für andere Maschinen und nacheinander für mehrere.
 
+Es können auch mehrere Teile gleichzeitig ausfallen: Nach dem ersten Ausfall auf „Stop another one too“ klicken, dann auf die nächste Maschine. Redline bietet die Reservemaschinen nacheinander an und sagt, was noch fehlt. Probier es mit „Data center cooling“ und beiden Kühlern (CH-101 und CH-102).
+
 Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für Tanks. Jede Maschine, die stehen bleibt, sagt warum. Die Ergebnisse stimmen mit den vorbereiteten Werten überein, nur Tanks und Behälter zählen jetzt mit.
 
 Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
@@ -43,6 +45,6 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 ## Was du entscheiden solltest
 
 - Fällt ein Tank aus, steht die Anlage sofort. In echt reicht ein voller Tank noch eine Weile, und nicht jeder Tank ist unverzichtbar. Ist dir das so recht?
-- Eine Reservemaschine hilft im Modell der ganzen Gruppe. Mit einem dritten Kühler verkraftet die Anlage deshalb auch den Ausfall eines Kühlturms. Das ist großzügig gerechnet. Soll die Reserve nur zählen, wenn ihre Partnermaschine steht?
+- Eine Reservemaschine zählt jetzt nur, wenn eine Partnermaschine steht oder schlechter läuft. Ein dritter Kühler ersetzt also keinen Kühlturm mehr. Das ist vorsichtiger gerechnet als vorher. Passt das so?
 - Ist das Einlesen mit fünf Sekunden richtig, oder soll es kürzer sein? Man kann es überspringen.
 - Willst du das automatische Lesen einschalten? Es kostet Geld pro Zeichnung, nach meiner Rechnung höchstens etwa 55 Cent, und die Bilder gehen an Anthropic, das sie 30 Tage aufbewahren darf. Für Zeichnungen echter Firmen ist das vorher zu klären.

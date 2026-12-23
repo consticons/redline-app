@@ -13,9 +13,13 @@
 
 - **Task 7, prepared AI reading** (23 December 2026): edge function `read-drawing` with limits per visitor and day, size limit, file type check on content, and an answer checked against the drawing schema. Switched off without a key. `read({ file })` in `app/read.js` uses it. Tested with a stand-in for the AI: in Node, in Chromium, once in the real Supabase edge runtime on this machine, and the limits against a real Postgres.
 
+- **Task 9, several failures** (23 December 2026): "Stop another one too" stops more parts while the first stays down. Red spreads from the new one, each part can start again alone, and standby machines are offered one after the other until the output is back or a part without a fix is named. A standby now only replaces a partner that is down. New tests: `app/test-several.mjs` (30,000 random sets of failures, every step on screen compared with the calculation, all 462 pairs of parts in the examples repaired) and `tests/several.spec.js`. Checked by a subagent that did not write it, at 1440 × 900, 1280 × 720 and 390 × 844, its five findings are fixed.
+
 ## Open
 
-Tasks 5, 6 and 8 to 10, see TASKS.md.
+Tasks 5, 6, 8 and 10, see TASKS.md.
+
+- Several failures: the ranking does not show dangerous pairs, for example two pumps that back each other up. On a phone the list shows only two parts, the others are tapped in the plant or on the drawing.
 
 - Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed. Corrections are lost when the tab is closed (task 6).
 - Editor on a phone: machines cannot be dragged with a finger, and the switch between original and corrected drawing is missing.
@@ -30,6 +34,7 @@ Tasks 5, 6 and 8 to 10, see TASKS.md.
 
 ## Not verified
 
+- Several failures: choosing the second machine on the flat drawing was not clicked through, and only one failure at a time was tried in the browser for pharma, and for distillation and hydrogen on a phone. The calculation is tested for all five.
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.

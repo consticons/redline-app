@@ -3,6 +3,7 @@
 import fs from 'fs'; import { lint } from './adapter.js'; import { model } from './model.js'; import * as sim from '../src/engine/sim.js';
 import { derive } from './dependencies.js'; import { suggestStandby, dropStandby, keepStandby, withStandby, hasStandby } from './standby.js';
 const NONE = ['C-401', 'T-403']; // no room for a second one on the sheet, the app says so
+const FULL = ['V-502']; // fits, but not beside the standby of V-501 above it
 let bad = 0; const check = (ok, text) => { if (!ok) { bad++; console.log('  !', text); } };
 for (const id of fs.readdirSync('fixtures').sort()) for (const derived of [false, true]) { // the prepared dependencies, and the ones the app derives itself
   const raw = JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`)), full = derived ? derive(raw).graph : raw, X = JSON.parse(fs.readFileSync(`fixtures/${id}/expected.json`)), g = dropStandby(full);
@@ -16,7 +17,7 @@ for (const id of fs.readdirSync('fixtures').sort()) for (const derived of [false
     const kept = model(keepStandby(s.graph)); check(!kept.eq.some((e) => e.fix) && sim.solve(kept, new Set([r.tag])).out > 0.995, `${id} ${r.tag}: lost after keeping ${s.tag}`);
     const next = suggestStandby(all, r.tag); if (next) { all = keepStandby(next.graph); n++; }
   }
-  const left = sim.rank(model(all)).filter((r) => r.lost > 0.005 && all.equipment.some((e) => e.tag === r.tag) && !NONE.includes(r.tag)).map((r) => r.tag);
+  const left = sim.rank(model(all)).filter((r) => r.lost > 0.005 && all.equipment.some((e) => e.tag === r.tag) && ![...NONE, ...FULL].includes(r.tag)).map((r) => r.tag);
   check(!left.length, `${id}: still weak after ${n} standbys: ${left}`);
   console.log(`${id}${derived ? ' derived' : ''}: ${costly.length} machines cost output, ${n} standbys one after the other`);
 }
