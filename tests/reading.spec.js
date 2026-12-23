@@ -52,5 +52,6 @@ test('every way it can fail gives a clear message', async ({ page }) => {
   expect(await read(page, Buffer.from('%PDF-1.7'), 'image/png')).toMatchObject({ reason: 'type' });
   await page.unrouteAll(); await open(page, ai({ ...answerFor(skid), drawing: false })); expect(await read(page, scan)).toMatchObject({ reason: 'nothing' });
   await page.unrouteAll(); await open(page, { ...ai({}), take: async () => 'visitor' }); expect(await read(page, scan)).toMatchObject({ reason: 'visitor' });
+  await page.unrouteAll(); await open(page, null); await page.route(`${URL_}/**`, (r) => r.fulfill({ status: 500, headers: CORS, body: '{}' })); expect(await read(page, scan)).toMatchObject({ reason: 'net' });
   await page.unrouteAll(); await open(page, null); expect(await read(page, scan)).toMatchObject({ reason: 'net' });
 });

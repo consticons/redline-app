@@ -34,8 +34,12 @@ const address = ({ url }) => `${url.replace(/\/+$/, '')}/functions/v1/read-drawi
 export async function canReadPictures(at = server) { try { return await ready(at); } catch { return false; } }
 async function ready(at) {
   if (!at.url || !at.key) return false;
-  const response = await fetch(address(at), { headers: { apikey: at.key }, signal: AbortSignal.timeout(8000) });
-  return response.ok && (await response.json()).ready === true;
+  try {
+    const response = await fetch(address(at), { headers: { apikey: at.key }, signal: AbortSignal.timeout(8000) });
+    if (response.ok) return (await response.json()).ready === true;
+    if (response.status === 404) return false; // the function was never uploaded
+  } catch { /* no answer, or none that makes sense */ }
+  throw new ReadError('net');
 }
 
 // file: a File or Blob. Resolves to { graph, uncertain, picture }, throws a ReadError,

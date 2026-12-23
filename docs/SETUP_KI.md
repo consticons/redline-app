@@ -2,7 +2,7 @@
 
 Ohne diese Schritte läuft Redline normal weiter, nur Fotos und Scans werden nicht automatisch gelesen. **Mit der echten KI ist das noch nie gelaufen**, geprüft ist alles nur mit nachgemachten Antworten. Wie gut echte Zeichnungen gelesen werden, weiß also noch niemand. Plane beim ersten Mal Zeit zum Ausprobieren ein.
 
-Du brauchst dafür ein Terminal und Node.js ab Version 22 (<https://nodejs.org>).
+Du brauchst dafür ein Terminal und Node.js ab Version 22 (<https://nodejs.org>), außerdem den Ordner des Repositorys auf deinem Computer: auf GitHub unter **Code**, **Download ZIP**, entpacken und im Terminal mit `cd` dorthin wechseln.
 
 Voraussetzung: Das Supabase-Projekt für Redline gibt es schon, und die App kennt `VITE_SUPABASE_URL` und `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
@@ -24,9 +24,9 @@ Im Dashboard des Projekts unter **Edge Functions**, dann **Secrets**:
 | `AI_READINGS_PER_VISITOR` | freiwillig, Zeichnungen pro Besucher und Tag, sonst 5 |
 | `AI_READINGS_PER_DAY` | freiwillig, Zeichnungen aller Besucher pro Tag, sonst 30 |
 | `AI_MODEL` | freiwillig, sonst `claude-opus-5-6` |
-| `AI_SECONDS` | freiwillig, so lange darf eine Lesung dauern, sonst 140 |
+| `AI_SECONDS` | freiwillig, so lange darf eine Lesung dauern, sonst 130 |
 
-`AI_SECONDS` hängt am Tarif: Supabase bricht eine Funktion im kostenlosen Tarif nach 150 Sekunden ab, im bezahlten nach 400. Dort passt zum Beispiel `380`. Ob 140 Sekunden für große Zeichnungen reichen, ist nicht gemessen.
+`AI_SECONDS` hängt am Tarif: Supabase bricht eine Funktion im kostenlosen Tarif nach 150 Sekunden ab, im bezahlten nach 400. Dort passt zum Beispiel `380`. Ob 130 Sekunden für große Zeichnungen reichen, ist nicht gemessen.
 
 ## 3. Datenbank und Funktion hochladen
 
@@ -57,7 +57,7 @@ npx supabase functions deploy read-drawing
    node app/score.mjs skid graph.json
    ```
    Das geht mit allen fünf Beispielen in `fixtures/`.
-4. In Supabase unter **Table Editor**, `ai_readings`, zählt die Zahl mit.
+4. In Supabase unter **Table Editor**, `ai_readings`, zählt die Zahl mit. Einmal auch über ein anderes Netz schicken, zum Beispiel über das Handy ohne WLAN: Dann muss eine weitere Zeile dazukommen. Kommt keine dazu, hält die Funktion alle Besucher für denselben, und das Limit pro Besucher muss angepasst werden. Das ließ sich ohne echtes Projekt nicht prüfen.
 
 ## Kosten
 

@@ -17,5 +17,5 @@ const client = apiKey ? new Anthropic({ apiKey, maxRetries: 1 }) : undefined;
 Deno.serve(handler({
   read: client && ((type, data, signal) => ask(client, type, data, { model, signal })),
   take: async (headers) => take(url, secret, await visitorOf(headers, secret), limits),
-  seconds: Math.min(limit('AI_SECONDS', 140), 390), // Supabase stops a function after 150 on the free plan, after 400 on the paid one
+  seconds: Math.min(limit('AI_SECONDS', 130), 390), // Supabase stops a function after 150 on the free plan, after 400 on the paid one
 }));

@@ -35,7 +35,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Task 7, prepared AI reading (23 December 2026)
 
 - **Model:** `claude-opus-5-6`, medium effort. To change: the secret `AI_MODEL`, or `request()` in `supabase/functions/read-drawing/model.js`.
-- **Limits:** 5 drawings per visitor and 30 for everybody per day, 5 MB per picture, one reading at most 140 seconds. To change: secrets, see `docs/SETUP_KI.md`.
+- **Limits:** 5 drawings per visitor and 30 for everybody per day, 5 MB per picture, one reading at most 130 seconds. To change: secrets, see `docs/SETUP_KI.md`.
 - **Visitors without an account may use it,** because the specification says that everything except saving works without one. A visitor is counted by a hash of the address that changes every day. To change: `verify_jwt` in `supabase/config.toml`.
 - **The browser puts every picture on a white 16:9 sheet of 2560 × 1440.** That is the largest size the model sees without scaling, so its positions fit the sheet exactly. To change: `WIDTH` and `HEIGHT` in `app/read-picture.js`.
 - **The function takes PNG and JPEG only.** A PDF page has to be turned into a picture in the browser first, because positions on a PDF cannot be traced back reliably.

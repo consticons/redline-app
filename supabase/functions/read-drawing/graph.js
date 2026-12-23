@@ -9,15 +9,15 @@ import { KINDS, portIn } from './kinds.js';
 
 const W = 1600, H = 900; // the sheet of a drawing graph
 const MOST = 127; // machines, lines and valves together, as MAX_PARTS in app/adapter.js
-const DN = 80; // assumed where the drawing gives no pipe size
+const DN = 80, THIN = 3; // assumed where the drawing gives no pipe size
 const clamp = (v, max) => Math.min(max, Math.max(0, v)), r1 = (v) => Math.round(v * 10) / 10;
-const clean = (s, most) => s.replace(/[\p{C}\p{Z}]+/gu, ' ').trim().slice(0, most).trim(); // no control or invisible characters
-const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5;
+const clean = (s, most) => [...s.replace(/[\p{C}\p{Z}]+/gu, ' ').trim()].slice(0, most).join('').trim(); // no control or invisible characters, and no half ones
+const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
 
 export class ReadingError extends Error { constructor(reason) { super(reason); this.reason = reason; } }
 const check = (schema, value, what) => {
   const { valid, errors } = new Validator(schema, '2020-12').validate(value);
-  if (!valid) throw new Error(`${what} does not fit the schema: ${errors.at(-1)?.instanceLocation} ${errors.at(-1)?.keyword}`); // the place, not the content
+  if (!valid) throw new Error(`${what} does not fit the schema: ${errors.at(-1)?.keyword}`); // not what or where: names from the drawing can stand there
 };
 
 export function toGraph(answer, { width, height }) {
@@ -37,12 +37,13 @@ export function toGraph(answer, { width, height }) {
     const usable = wanted && !(wanted in {}), start = usable ? wanted : fallback; let name = start;
     for (let n = 2; taken.has(name); n++) name = `${start} (${n})`;
     taken.add(name);
-    return { name, note: !usable ? 'No tag was read here. This one is made up.' : name !== wanted ? `${wanted} was read twice.` : '' };
+    return { name, note: !usable ? 'No tag was read here. This one is made up.' : name !== wanted ? `${wanted} was read twice.` : wanted !== clean(raw, 40) ? `${clean(raw, 40)} is printed, but a tag cannot contain a dot.` : '' };
   };
 
   const machineBy = new Map(), lineBy = new Map(); // what the model calls it -> what we made of it
   const equipment = answer.machines.map((m, i) => {
-    const { name: tag, note } = nameOf(m.tag, `M-${i + 1}`), [x, y] = at(m.x, m.y);
+    const { name: tag, note } = nameOf(m.tag, `M-${i + 1}`), [w, h] = TYPES[m.type].size2({}), [cx, cy] = at(m.x, m.y);
+    const x = Math.min(W - w / 2, Math.max(w / 2, cx)), y = Math.min(H - h / 2, Math.max(h / 2, cy)); // its ports have to lie on the sheet too
     const e = { tag, type: m.type, name: clean(m.name, 80) || TYPES[m.type].label, x, y, ...(TYPES[m.type].vessel ? { reliefValve: m.relief } : {}) };
     for (const key of [m.tag, clean(m.tag, 40), `#${i + 1}`]) if (key && !machineBy.has(key)) machineBy.set(key, e);
     doubt(tag, note); doubt(tag, m.doubt); if (m.type === 'generic' && !m.doubt.trim()) doubt(tag, 'This symbol was not recognised.');
@@ -50,9 +51,9 @@ export function toGraph(answer, { width, height }) {
   });
 
   // --- lines ---
-  const sized = answer.lines.some((l) => l.dn > 0);
+  const sized = answer.lines.some((l) => l.dn >= THIN);
   const lines = answer.lines.map((l, i) => {
-    const { name: id, note } = nameOf(l.id, `L-${i + 1}`), dn = l.dn > 0 && l.dn <= 3000 ? r1(l.dn) : DN;
+    const { name: id, note } = nameOf(l.id, `L-${i + 1}`), dn = l.dn >= THIN && l.dn <= 3000 ? r1(l.dn) : DN;
     const line = { id, dn, service: '', main: l.main, from: {}, to: {}, path: l.path.filter((p) => p.length >= 2).map(([x, y]) => at(x, y)) };
     for (const key of [l.id, clean(l.id, 40)]) if (key && !lineBy.has(key)) lineBy.set(key, line);
     doubt(id, note); doubt(id, l.doubt); if (sized && dn !== r1(l.dn)) doubt(id, `No pipe size was read, DN ${DN} is assumed.`);
@@ -90,6 +91,7 @@ export function toGraph(answer, { width, height }) {
   lines.forEach((line, i) => {
     const [a, b] = ends[i], centre = [W / 2, H / 2]; let path = line.path;
     const start = a.p ?? path[0], stop = b.p ?? path.at(-1), some = start ?? stop ?? centre;
+    if (path.length < 2) doubt(line.id, 'Its route was not read. This one is made up.');
     path = [start ?? [some[0] - 60, some[1]], ...path.slice(1, -1), stop ?? [some[0] + 60, some[1]]];
     line.path = square(path);
   });
@@ -114,6 +116,7 @@ export function toGraph(answer, { width, height }) {
   const instruments = answer.instruments.slice(0, 200).map((n) => { const [x, y] = at(n.x, n.y), [tx, ty] = at(n.tx, n.ty); return { letters: clean(n.letters, 6), number: clean(n.number, 10), x, y, tx, ty }; });
 
   const goal = machineBy.get(answer.goal)?.tag ?? lineBy.get(answer.goal)?.id;
+  if (!goal && answer.goal.trim()) doubt('Plant', 'It is not clear where the output arrives.');
   const graph = {
     id: `read-${crypto.randomUUID()}`, name: clean(answer.name, 80) || 'My plant', drawing: clean(answer.number, 40) || 'IMPORT-100', outputName: clean(answer.output, 80) || 'Output',
     sheet: { w: W, h: H }, equipment, lines, valves, instruments,

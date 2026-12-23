@@ -43,6 +43,7 @@ await test('the schema keeps to what structured outputs allow', () => {
   })(ANSWER);
 });
 
+const straight = (l) => { for (let i = 1; i < l.path.length; i++) assert.ok(l.path[i].some((v, k) => Math.abs(v - l.path[i - 1][k]) < 0.01), `${l.id} is not straight: ${JSON.stringify(l.path)}`); };
 await test('a perfect answer gives the example back', () => {
   const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1.1, `${what}: ${a} and ${b}`);
   for (const id of fs.readdirSync('fixtures')) {
@@ -52,7 +53,7 @@ await test('a perfect answer gives the example back', () => {
     graph.equipment.forEach((e, i) => { const w = real(g.equipment)[i]; near(e.x, w.x, e.tag); near(e.y, w.y, e.tag); });
     const end = ({ tag, port, line, label }) => ({ tag, port, line, label });
     assert.deepEqual(graph.lines.map((l) => [l.id, l.dn, end(l.from), end(l.to)]), real(g.lines).map((l) => [l.id, l.dn, end(l.from), end(l.to)]), id);
-    for (const l of graph.lines) for (let i = 1; i < l.path.length; i++) assert.ok(l.path[i].some((v, k) => Math.abs(v - l.path[i - 1][k]) < 0.01), `${id} ${l.id} is not straight: ${JSON.stringify(l.path)}`);
+    graph.lines.forEach(straight);
     assert.equal(graph.valves.length, real(g.valves).length);
   }
 });
@@ -82,6 +83,15 @@ await test('lines that hang on each other get an open end', () => {
 });
 await test('no pipe sizes at all is one remark, not one per line', () => { const a = skid(); a.lines.forEach((l) => { l.dn = 0; }); assert.deepEqual(toGraph(a, SIZE).uncertain.map((u) => u.where), ['Plant']); });
 await test('an unknown machine is marked', () => { const a = skid(); a.machines[4].type = 'generic'; a.lines.forEach((l) => { for (const E of [l.from, l.to]) if (E.ref === 'E-701') E.port = 'left'; }); assert.match(about(toGraph(a, SIZE).uncertain, 'E-701'), /not recognised/); });
+await test('odd sizes, names and paths', () => {
+  const a = skid(), [w1, w2, w3, w4] = a.lines; w1.dn = 0.04; w2.dn = 0.5; w3.path = []; a.goal = 'nobody'; a.machines[5].tag = 'T.702'; a.machines[5].name = 'x'.repeat(79) + '\u{1F6E2}\u{1F6E2}'; a.machines[0].x = 0; a.machines[0].y = 0;
+  Object.assign(w4, { from: { kind: 'open', ref: 'in', port: '' }, to: { kind: 'open', ref: 'out', port: '' }, path: [[200, 200], [600, 200], [600.6, 200.6], [600.6, 900], [1200, 900]] });
+  const { graph, uncertain } = toGraph(a, SIZE);
+  assert.deepEqual(graph.lines.slice(0, 2).map((l) => l.dn), [80, 80]);
+  for (const [where, text] of [['W-701', /DN 80/], ['W-702', /DN 80/], ['W-703', /made up/], ['T-702', /cannot contain a dot/], ['Plant', /output arrives/]]) assert.match(about(uncertain, where), text, where);
+  assert.ok(graph.equipment[5].name.isWellFormed());
+  for (const l of graph.lines) { straight(l); for (const [x, y] of l.path) assert.ok(x >= 0 && x <= 1600 && y >= 0 && y <= 900, `${l.id} leaves the sheet`); }
+});
 await test('answers that cannot be used', () => {
   const no = (change, want) => { const a = skid(), b = change(a) ?? a; assert.throws(() => toGraph(b, SIZE), want); };
   no((a) => { a.drawing = false; }, { reason: 'nothing' }); no((a) => { a.machines = []; }, { reason: 'nothing' });

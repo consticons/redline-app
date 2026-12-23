@@ -16,7 +16,7 @@ const refuse = (error) => say({ error }, STATUS[error]);
 
 // read(type, base64, signal) asks the model, missing as long as there is no key.
 // take(headers) counts a reading. seconds: how long one may take.
-export const handler = ({ read, take, seconds = 140, beat = 10_000 }) => async (request) => {
+export const handler = ({ read, take, seconds = 130, beat = 10_000 }) => async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEADERS });
   if (request.method === 'GET') return say({ ready: !!read });
   if (request.method !== 'POST') return say({ error: 'bad' }, 405);
