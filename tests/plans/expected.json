@@ -157,7 +157,7 @@
   "machines": ["F-6 filter","P-3 (2) pump","P-3 pump","P-4 pump","R-5 reactor","T-1 tank","T-2 tank"],
   "lines": ["@L-5 > P-3 (2).in 80","F-6.out > Filling 80","Open end > @L-5 80","P-3 (2).out > Sample 80","P-3.out > R-5.feed 80","P-4.out > R-5.air 80","R-5.drain > F-6.in 80","R-5.vent > F-6.in 80","T-1.right > P-3.in 80","T-2.right > P-4.in 80"],
   "valves": [],
-  "uncertain": ["Plant","P-3 (2)","T-2","R-5","L-8","L-8"],
+  "uncertain": ["Plant","P-3 (2)","T-2","R-5","R-5","L-8","L-8"],
   "stops": ["P-3","P-4","R-5"],
   "spare": ["P-3 (2)"]
  },
