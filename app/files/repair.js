@@ -122,7 +122,7 @@ export function repair(input, doubts = []) {
     if (tag) { doubt(where, tag.note); renamed.set(r, tag.name); }
     const kind = r.kind ?? r.type, control = /^(control|regel)/i.test(kind);
     if (tag && !control && !/^(hand|manual)/i.test(kind) && /^(?:\d{1,3}-)?[FLTPQX]C?V-?\d/.test(tag.name)) doubt(tag.name, 'Its tag says control valve, but the file does not. Is it a hand valve?');
-    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
+    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : number(r.bypass) > 0 ? { bypass: within(r.bypass, 0.001, 1) } : {}) }];
   });
   g.instruments = (Array.isArray(input.instruments) ? input.instruments : []).filter(isObject).slice(0, 200).flatMap((n) => { const a = point([n.x, n.y]), b = point([n.tx, n.ty]); return a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 1 ? [{ letters: clean(n.letters, 6), number: clean(n.number, 10), x: a[0], y: a[1], tx: b[0], ty: b[1] }] : []; });
 
