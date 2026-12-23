@@ -27,24 +27,25 @@ export function desk() {
   return { here: browserOf, saved: user ? only(user.store, mine) : browserOf, cloud: !!user, place: user?.id ?? 'browser', get over() { return closed || mine.over; } };
 }
 
-// Work that must not be lost when somebody signs out. unfinished says what it means for them if it is.
-const jobs = new Set(); // what is running, and what failed after its screen was gone
-export async function keeping(unfinished, work, signal) {
-  const job = { unfinished, done: work() }; jobs.add(job);
+// Work that must not be lost when somebody signs out. id is the plant it is about, unfinished says what it
+// means for the person if it is not done. Whatever works out for a plant later settles its earlier failures.
+const jobs = new Set(); // what is running, and what failed
+const LOCK = 'redline-saving', { locks } = globalThis.navigator ?? {}; // so that signing out in another tab waits, too
+export async function keeping(id, unfinished, work) {
+  const job = { id, unfinished, done: work() }; jobs.add(job); locks?.request(LOCK, { mode: 'shared' }, () => job.done).catch(() => {});
   try {
     const result = await job.done;
-    for (const other of jobs) if (other === job || (other.failed && other.unfinished === unfinished)) jobs.delete(other); // an earlier try does not matter any more
+    for (const other of jobs) if (other === job || (other.failed && other.id === id)) jobs.delete(other);
     return result;
-  } catch (e) {
-    if (signal?.aborted) job.failed = true; else jobs.delete(job); // otherwise the screen says it
-    throw e;
-  }
+  } catch (e) { job.failed = true; throw e; }
 }
 // Waits for all of it, but not for ever. Resolves to what is still not done, in words.
 export async function finish(patience) {
-  const failed = new Set(), all = [...jobs].map((job) => job.done.catch(() => failed.add(job))); let timer;
+  const all = [...jobs].map((job) => job.done.catch(() => {})); let timer;
+  const elsewhere = locks?.request(LOCK, { signal: AbortSignal.timeout(patience) }, () => false).catch(() => true); // free again once every tab is done
   await Promise.race([Promise.all(all), new Promise((done) => { timer = setTimeout(done, patience); })]); clearTimeout(timer);
-  return [...new Set([...jobs, ...failed].map((job) => job.unfinished))];
+  if (jobs.size) return [...new Set([...jobs].map((job) => job.unfinished))];
+  return await elsewhere ? ['Another tab is still saving. If you sign out now, something may be lost.'] : [];
 }
 
 export const forgetters = []; // whoever holds something of a plant in memory drops it here

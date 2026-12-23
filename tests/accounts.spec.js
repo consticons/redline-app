@@ -159,6 +159,15 @@ test('what cannot be saved is said before signing out, and never reaches the nex
   for (const go of waiting) go(); await page.waitForTimeout(1500); expect(fake.rows).toEqual([]); expect(await shelves(page)).toEqual(['owner']);
 });
 
+test('signing out waits for another tab, and asks again after a failure that was already seen', async ({ page, context }) => {
+  fakeOnly(); allowed.push(/ERR_FAILED/); fake.add('anna@example.com'); let late = 0, broken = false;
+  await context.route(/rest\/v1\/saved_plants/, async (route) => { await new Promise((done) => setTimeout(done, late)); if (broken && route.request().method() === 'POST') await route.abort(); else await route.fallback(); });
+  await enter(page, 'anna@example.com'); await own(page); await open(page, `#/plant/${OWN}`); await ready(page);
+  broken = true; await press(page, 'Save'); await expect(page.locator('.keep')).toContainText('Not saved.'); await leave(page); await expect(page.getByRole('alert')).toContainText('“My own skid” is not saved yet.');
+  broken = false; await open(page, `#/plant/${OWN}`); await ready(page); const other = await context.newPage(); await other.goto(`${CONNECTED}#/account`); await expect(other.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  late = 700; await press(page, 'Save'); await other.getByRole('button', { name: 'Sign out' }).click(); await expect(other.getByRole('link', { name: 'Create account' })).toBeVisible(); expect(fake.rows).toHaveLength(1);
+});
+
 test('a drawing that arrives after signing out is not kept', async ({ page }) => {
   fakeOnly(); const { id } = fake.add('anna@example.com'); await enter(page, 'anna@example.com'); const graph = { ...skid(), name: 'My own skid' };
   fake.rows.push({ user_id: id, id: `plants/${OWN}`, title: 'My own skid', body: JSON.stringify({ label: 'Read from your file', printed: graph, unsure: [], graph, uncertain: [], corrected: false, drawing: true }), saved_at: new Date().toISOString() }); fake.drawings.set(`${id}/plants/${OWN}`, { type: 'image/svg+xml', body: Buffer.from(SHEET) });
