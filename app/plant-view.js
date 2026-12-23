@@ -15,7 +15,7 @@ import { low } from '../src/names.js';
 
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
-const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 3, SMALL_LABELS = 7, LABELS = 8, LABEL_FAR = 88, TOP = 212; // pixels that the header and the text take on a phone
+const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 3, SMALL_LABELS = 7, LABELS = 8, FLAT_LABELS = 6, LABEL_FAR = 88, TOP = 220; // pixels that the header and the text take on a phone
 
 const LOW = matchMedia('(max-width:960px) and (max-height:500px) and (min-aspect-ratio:9/10)'), LOW_PANEL = 300; // a phone held sideways: the panel stands on the right, as in app.css
 
@@ -207,7 +207,7 @@ export class PlantView {
   }
 
   // How many labels fit: a phone and a small window only have room for a few.
-  few() { const n = COMPACT.matches ? (this.flat > 0.95 ? PHONE_FLAT : PHONE_LABELS) : this.stage.w < 1240 || this.stage.h < 780 ? SMALL_LABELS : LABELS; return new Set([...this.first].slice(0, Math.max(n, this.down.size))); }
+  few() { const n = COMPACT.matches ? (this.flat > 0.95 ? PHONE_FLAT : PHONE_LABELS) : this.stage.w < 1240 || this.stage.h < 780 ? SMALL_LABELS : this.flat > 0.95 ? FLAT_LABELS : LABELS; return new Set([...this.first].slice(0, Math.max(n, this.down.size))); }
   // Labels must not run into the name of the plant.
   titleBox() {
     const key = [this.stage.w, this.stage.h, this.name.textContent, this.label.textContent].join(); if (this.title?.key === key) return this.title.box;
