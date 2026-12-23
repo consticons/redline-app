@@ -36,7 +36,8 @@ test('a deliberately wrong drawing is repaired, built and still tells the story'
   await field(page, 'from').selectOption('l:W-702'); await page.locator('.ed-back').click();
   await page.locator('.ed-problem button', { hasText: 'Unknown symbol' }).click();
   await field(page, 'type').selectOption('hx'); await page.locator('.ed-back').click();
-  await page.getByRole('button', { name: 'It is right' }).click();
+  await expect(page.locator('.ed-problem', { hasText: 'E-701' })).toContainText('They were guessed'); // two circuits, so it asks
+  for (const tag of ['E-701', 'T-702']) await page.locator('.ed-problem', { hasText: tag }).getByRole('button', { name: 'It is right' }).click();
   await expect(page.locator('.ed-problems h2')).toHaveText('Nothing left to look at');
 
   await built(page);
