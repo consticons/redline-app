@@ -13,11 +13,14 @@ export function suggestStandby(graph, tag) {
 
   // a free spot below or above
   const [w, h] = TYPES[e.type].size2(e.options || {});
-  const free = (y) => y > h / 2 + 20 && y < 880 - h / 2 && g.equipment.every((x) => { const [a, b] = TYPES[x.type].size2(x.options || {}); return Math.abs(x.x - e.x) > (w + a) / 2 + 20 || Math.abs(x.y - y) > (h + b) / 2 + 24; });
-  const y = [1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3, 4, -4, 5, -5].map((k) => e.y + k * (h + 62)).find(free) ?? e.y + h + 62;
-  if (y > 880) return null; // a tall column, for example: a second one does not fit on the sheet
+  const apart = (y, dx, dy) => g.equipment.every((x) => { const [a, b] = TYPES[x.type].size2(x.options || {}); return Math.abs(x.x - e.x) > (w + a) / 2 + dx || Math.abs(x.y - y) > (h + b) / 2 + dy; }), free = (y, dx = 20, dy = 24) => y > h / 2 + 20 && y < 880 - h / 2 && apart(y, dx, dy);
+  const spots = [1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3, 4, -4, 5, -5].map((k) => e.y + k * (h + 62)), below = spots[0], close = Array.from({ length: 170 }, (_, i) => e.y + (i % 2 ? -5 : 5) * (i >> 1));
+  const y = spots.find((v) => free(v)) ?? close.find((v) => free(v, 12, 20)) ?? close.find((v) => free(v, 6, 8)) ?? (below <= 880 && apart(below, 0, 0) ? below : null); // rather at the edge than none, but never on top of another machine
+  if (y === null) return null; // a tall column, for example: a second one does not fit on the sheet
   const names = new Set([...g.equipment, ...(g.valves || [])].map((x) => x.tag)), spare = [...'BCDEFGH'].map((c) => tag.replace(/[A-H]$/, '') + c).find((n) => !names.has(n));
-  g.equipment.push({ ...e, tag: spare, name: `Standby ${e.name[0].toLowerCase()}${e.name.slice(1)}`.replace(/ (\d+|[A-H])$/, ''), y, standby: true });
+  if (!spare) return null;
+  const { reserve, ...same } = e;
+  g.equipment.push({ ...same, tag: spare, name: /^Standby /.test(e.name) ? e.name : `Standby ${e.name[0].toLowerCase()}${e.name.slice(1)}`.replace(/ (\d+|[A-H])$/, ''), y, standby: true });
 
   const branch = (l, atEnd) => {
     const p = atEnd ? l.path : l.path.slice().reverse(), port = p[p.length - 1], before = p[p.length - 2]; // port on the old machine and the corner before it
@@ -44,10 +47,11 @@ export function dropStandby(graph) { // the plant without the proposal
 }
 export function keepStandby(graph) { // the proposal becomes a normal part of the plant
   const g = structuredClone(graph);
+  for (const e of g.equipment) if (e.standby) e.reserve = true; // it still only steps in for a partner that is down
   for (const k of ['equipment', 'lines', 'valves']) for (const x of g[k] || []) delete x.standby;
   const branches = new Set(Object.values(g.services).flatMap((s) => s.groups || []).flatMap((q) => Object.keys(q.m)));
   for (const [k, s] of Object.entries(g.services)) for (const q of s.groups || []) if (q.fix) {
-    q.m = { ...q.m, ...q.fix }; delete q.fix;
+    q.m = { ...q.m, ...q.fix }; q.spare = [...(q.spare || []), ...Object.keys(q.fix)]; delete q.fix;
     if (!branches.has(k)) for (const e of g.equipment) if (e.tag in q.m) e.capacity ??= q.m[e.tag]; // one more machine must not change what each of them can carry
   }
   return g;
