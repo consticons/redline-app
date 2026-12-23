@@ -4,15 +4,15 @@ import { el, icon } from './ui.js';
 import { match } from './router.js';
 import { account, connect } from './account/index.js';
 import { start } from './screens/start.js';
-import { drawings } from './screens/drawings.js';
-import { check } from './screens/check.js';
-import { plant } from './screens/plant.js';
 import { signInScreen, signUpScreen, forgotScreen, newPasswordScreen, accountScreen, announce, remember } from './screens/account.js';
 import { message } from './screens/message.js';
 
 // A screen is a function (params, app) => { node, title, nav?, night?, leave? }, or a
 // promise of that, or null if it leads somewhere else at once.
-const SCREENS = { start, drawings, check, plant }, SIGNS = { signIn: signInScreen, signUp: signUpScreen, forgot: forgotScreen, newPassword: newPasswordScreen, account: accountScreen };
+// The 3D engine and the editor are large, so they are only loaded when somebody goes on from the first screen.
+const LATER = { drawings: () => import('./screens/drawings.js'), check: () => import('./screens/check.js'), plant: () => import('./screens/plant.js') };
+const later = (name) => async (...args) => (await LATER[name]())[name](...args);
+const SCREENS = { start, drawings: later('drawings'), check: later('check'), plant: later('plant') }, SIGNS = { signIn: signInScreen, signUp: signUpScreen, forgot: forgotScreen, newPassword: newPasswordScreen, account: accountScreen };
 const main = document.querySelector('#app'), bar = document.querySelector('#bar'), nav = document.querySelector('#nav');
 const SLOW = 400; // ms, only then a word about waiting
 let current = null, visit = null;
@@ -60,6 +60,7 @@ export async function route() {
   }
 }
 
+addEventListener('scroll', () => bar.classList.toggle('solid', scrollY > 4), { passive: true });
 async function begin() { // not at the top level: the part for Supabase loads code from this file and would wait for it forever
   const home = location.origin + location.pathname; // where the links in our emails lead: this page, in whatever folder it lives
   const arrived = await connect(home).catch((e) => { console.error(e); return undefined; }); // the app works without an account
@@ -70,6 +71,7 @@ async function begin() { // not at the top level: the part for Supabase loads co
   }
   account?.watch(() => { if (current) app.nav(current.nav || []); });
   addEventListener('hashchange', async () => { await route(); main.focus({ preventScroll: true }); });
-  route();
+  await route();
+  (window.requestIdleCallback ?? setTimeout)(() => Object.values(LATER).forEach((load) => load().catch(() => {}))); // ahead of the next click
 }
 begin();

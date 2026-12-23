@@ -139,7 +139,7 @@
   "machines": ["B-2 tank","B-8 tank","P-3A pump","P-3B pump","P-9 pump","V-5 tank","W-4 hx","W-6 hx","W-7 hx","WT-1 filter"],
   "lines": ["@L-3 > P-3B.in 80","B-2.front > P-3A.in 80","B-8.front > P-9.in 80","Cold air > W-6.ci 80","Cold water > W-7.ci 80","P-3A.out > W-4.hi 50","P-3B.out > @L-5 80","P-9.out > B-2.top 80","Town water > WT-1.in 80","V-5.front > W-6.hi 80","V-5.right > W-7.hi 80","W-4.ho > V-5.left 100","W-6.co > Warm air 80","W-6.ho > B-8.gas 80","W-7.co > Hot water 80","W-7.ho > @L-10 80","WT-1.out > B-2.left 80"],
   "valves": ["hand hand","hand hand"],
-  "uncertain": ["W-4","Plant","L-6","L-11","Plant"],
+  "uncertain": ["W-4","Plant","L-6","L-11"],
   "stops": ["B-2","P-9","V-5"],
   "spare": ["P-3A","P-3B"]
  },
@@ -148,7 +148,7 @@
   "machines": ["B-2 tank","B-8 tank","P-3A pump","P-3B pump","P-9 pump","V-5 tank","W-4 hx","W-6 hx","W-7 hx","WT-1 filter"],
   "lines": ["@L-3 > P-3B.in 80","B-2.front > P-3A.in 80","B-8.front > P-9.in 80","Cold air > W-6.ci 80","Cold water > W-7.ci 80","P-3A.out > W-4.hi 50","P-3B.out > @L-5 80","P-9.out > B-2.top 80","Town water > WT-1.in 80","V-5.front > W-6.hi 80","V-5.right > W-7.hi 80","W-4.ho > V-5.left 100","W-6.co > Warm air 80","W-6.ho > B-8.gas 80","W-7.co > Hot water 80","W-7.ho > @L-10 80","WT-1.out > B-2.left 80"],
   "valves": ["hand hand","hand hand"],
-  "uncertain": ["W-4","Plant","L-6","L-11","Plant"],
+  "uncertain": ["W-4","Plant","L-6","L-11"],
   "stops": ["B-2","P-9","V-5"],
   "spare": ["P-3A","P-3B"]
  },

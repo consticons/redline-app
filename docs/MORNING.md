@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: Nacht auf den 23. Dezember 2026, nach den Aufgaben 1 bis 7 und 9. Diese Datei wird in der Nacht weiter ergänzt.
+Stand: 23. Dezember 2026, 8:30 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md`. Bis 15 Uhr geht es weiter mit den offenen Punkten aus `docs/STATUS.md`, um 14:45 Uhr wird diese Datei noch einmal erneuert.
 
 ## Was geht
 
@@ -8,12 +8,12 @@ Die ganze Geschichte läuft mit allen fünf Beispielen:
 
 1. Beispiel wählen. Die Zeichnung erscheint, Maschinen und Leitungen werden nacheinander markiert, Zähler laufen mit.
 2. Die Zeichnung klappt zur Anlage in 3D auf. Mit dem Regler „Drawing / Plant“ kommst du jederzeit hin und zurück.
-3. „Stop the weakest point“ oder ein Klick auf eine Maschine: Der Ausfall läuft rot durch die Rohre, die Anzeige fällt.
+3. „Stop the weakest point“ oder ein Klick auf eine Maschine: Der Ausfall läuft rot durch die Rohre, die Anzeige fällt. Schilder sagen, warum eine Maschine steht. Auf der flachen Zeichnung ist die ausgefallene Maschine rot umrandet, alles, was mit ihr steht, ist rot hinterlegt.
 4. „Add a standby …“: Eine Reservemaschine erscheint, die Strömung kommt blau zurück, die Anzeige steht wieder auf 100 %.
 
 Das geht auch für andere Maschinen und nacheinander für mehrere.
 
-Es können auch mehrere Teile gleichzeitig ausfallen: Nach dem ersten Ausfall auf „Stop another one too“ klicken, dann auf die nächste Maschine. Redline bietet die Reservemaschinen nacheinander an und sagt, was noch fehlt. Probier es mit „Data center cooling“ und beiden Kühlern (CH-101 und CH-102).
+Es können auch mehrere Teile gleichzeitig ausfallen: Nach dem ersten Ausfall auf „Stop another too“ klicken, dann auf die nächste Maschine. Redline bietet die Reservemaschinen nacheinander an und sagt, was noch fehlt. Probier es mit „Data center cooling“ und beiden Kühlern (CH-101 und CH-102).
 
 Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für Tanks. Jede Maschine, die stehen bleibt, sagt warum. Die Ergebnisse stimmen mit den vorbereiteten Werten überein, nur Tanks und Behälter zählen jetzt mit.
 
@@ -29,6 +29,8 @@ Am Handy verschiebst du eine Maschine im Editor so: antippen, dann mit dem Finge
 
 `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen. Am schnellsten geht „Heating skid“.
 
+Es ist nichts veröffentlicht. Der Workflow „Publish test version“ passt zum fertigen Stand, gestartet wurde er nicht. Ich habe den Stand aber so ausprobiert, wie er veröffentlicht wäre, unter `/redline-app/` auf einem einfachen Server. Er läuft dort mit allen Dateien. Vor dem ersten Start musst du auf GitHub unter „Settings“, „Pages“ als Quelle „GitHub Actions“ wählen. Danach kann jeder mit der Adresse die App sehen.
+
 ## Was noch nicht geht
 
 - Eigene Zeichnungen lesen klappt nur bei einfachen Plänen mit echten Linien und Texten, bis etwa 15 Maschinen. Bei größeren oder ungewöhnlichen Plänen kommt eine klare Meldung, oder du musst mehr korrigieren.
@@ -37,6 +39,8 @@ Am Handy verschiebst du eine Maschine im Editor so: antippen, dann mit dem Finge
 - Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.
+
+- In vollen Anlagen haben nicht alle Maschinen ein Schild, sonst sieht man die Anlage nicht mehr. Am Laptop erscheint es, wenn du auf die Maschine zeigst. Am Handy gibt es dafür noch keinen Weg.
 
 ## Nicht geprüft
 
@@ -60,4 +64,5 @@ Alle Entscheidungen stehen in `docs/DECISIONS.md`. Die wichtigsten:
 - Eine Reservemaschine zählt jetzt nur, wenn eine Partnermaschine steht oder schlechter läuft. Ein dritter Kühler ersetzt also keinen Kühlturm mehr. Das ist vorsichtiger gerechnet als vorher. Passt das so?
 - Ist das Einlesen mit fünf Sekunden richtig, oder soll es kürzer sein? Man kann es überspringen.
 - Willst du das automatische Lesen einschalten? Es kostet Geld pro Zeichnung, nach meiner Rechnung höchstens etwa 55 Cent, und die Bilder gehen an Anthropic, das sie 30 Tage aufbewahren darf. Für Zeichnungen echter Firmen ist das vorher zu klären.
+- Willst du die Testversion veröffentlichen? Das machst nur du, mit dem Workflow.
 - Kessel, Gasmotoren und Fackeln kennt Redline noch nicht. Ein Kessel wird als Wärmetauscher gezeigt, der Rest als unbekannte Maschine. Welche Maschinenarten sollen als Nächstes dazukommen?

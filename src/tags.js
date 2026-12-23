@@ -1,12 +1,14 @@
 // Labels that follow machines on screen, and the detection boxes of the scan.
 import { TYPES } from './scene/types.js'; import { toGround } from './plants/index.js'; import { clamp } from './story.js';
+const LIFTS = [22, 36, 52, 70, 88]; // how far above its machine a label may stand, in pixels
 export class Tags {
   constructor(el, stage) { this.el = el; this.st = stage; this.pool = new Map(); }
   set(list) { const st = this.st, seen = new Set(), boxes = []; let symbols = null;
     for (const t of list) { if (!st.b.ids[t.tag] || t.a <= 0.01) continue; seen.add(t.tag); let d = this.pool.get(t.tag); if (!d) { d = document.createElement('div'); this.el.append(d); this.pool.set(t.tag, d); } const key = t.tag + t.text + t.cls; if (d.k !== key) { d.k = key; d.className = 'tag ' + (t.cls || ''); d.replaceChildren(t.tag); if (t.text) { const s = document.createElement('span'); s.textContent = t.text; d.append(s); } d.w = d.offsetWidth; d.h = d.offsetHeight; }
-      const e2 = st.b.pl.by[t.tag] || st.b.pl.valves.find((v) => v.tag === t.tag); const q = st.project(st.s.morph < 0.5 && e2?.p2 ? [...toGround([e2.p2[0], e2.p2[1] - (e2.type ? TYPES[e2.type].size2(e2.o)[1] / 2 : 21)])].flatMap((v, i) => (i ? [0, v] : [v])) : st.top(t.tag, 1)); const off = q.x < -10 || q.x > st.w + 10 || q.y < 90 || q.y > (this.maxY || st.h) - 10; boxes.push({ tag: t.tag, d, a: off ? 0 : t.a, x: q.x, y: q.y - 22, q, sym: off || st.s.morph > 0 || !e2?.p2 ? null : this.symbol(e2) }); }
+      const e2 = st.b.pl.by[t.tag] || st.b.pl.valves.find((v) => v.tag === t.tag); const q = st.project(st.s.morph < 0.5 && e2?.p2 ? [...toGround([e2.p2[0], e2.p2[1] - (e2.type ? TYPES[e2.type].size2(e2.o)[1] / 2 : 21)])].flatMap((v, i) => (i ? [0, v] : [v])) : st.top(t.tag, 1)); const off = q.x < -10 || q.x > st.w + 10 || q.y < 90 || q.y > (this.maxY || st.h) - 10; boxes.push({ tag: t.tag, must: !!t.must, rank: t.rank ?? 0, d, a: off ? 0 : t.a, x: q.x, y: q.y - 22, q, sym: off || st.s.morph > 0 || !e2?.p2 ? null : this.symbol(e2) }); }
     boxes.sort((a, b) => b.y - a.y || 0); for (const b of boxes) if (!b.a) b.y = -999; const put = this.keepOut ? [this.keepOut] : [];
-    for (const b of boxes) { let x = clamp(b.x - 14, 12, (this.maxX || st.w) - b.d.w - 12), y = b.y - b.d.h; for (let g = 0; g < 8; g++) { const o = put.find((p) => x < p.x + p.w + 6 && x + b.d.w + 6 > p.x && y < p.y + p.h + 6 && y + b.d.h + 6 > p.y); if (!o) break; y = o.y - b.d.h - 7; } const top = this.minY || 76; if (y < top) { y = top; for (let g = 0; g < 8; g++) { const o = put.find((p) => x < p.x + p.w + 6 && x + b.d.w + 6 > p.x && y < p.y + p.h + 6 && y + b.d.h + 6 > p.y); if (!o) break; y = o.y + o.h + 7; } } let line = Math.max(0, b.q.y - y - b.d.h);
+    if (this.far) this.near(boxes, put);
+    for (const b of boxes) { if (b.done) continue; let x = clamp(b.x - 14, 12, (this.maxX || st.w) - b.d.w - 12), y = b.y - b.d.h; for (let g = 0; g < 8; g++) { const o = put.find((p) => x < p.x + p.w + 6 && x + b.d.w + 6 > p.x && y < p.y + p.h + 6 && y + b.d.h + 6 > p.y); if (!o) break; y = o.y - b.d.h - 7; } const top = this.minY || 76; if (y < top) { y = top; for (let g = 0; g < 8; g++) { const o = put.find((p) => x < p.x + p.w + 6 && x + b.d.w + 6 > p.x && y < p.y + p.h + 6 && y + b.d.h + 6 > p.y); if (!o) break; y = o.y + o.h + 7; } } let line = Math.max(0, b.q.y - y - b.d.h);
       const bottom = (this.maxY || st.h) - 8;
       if (b.a && y + b.d.h > bottom) { // pushed out below: the nearest free place, or none
         const { w, h } = b.d, right = (this.maxX || st.w) - 12 - w; let near = Infinity, spot = null;
@@ -22,8 +24,35 @@ export class Tags {
             const n = covers(at); if (n < least - 1) { least = n; x = X; y = Y; line = 0; }
           } }
       }
-      put.push({ x, y, w: b.d.w, h: b.d.h }); b.d.style.cssText = `z-index:${Math.max(0, Math.round(y))};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);opacity:${b.a.toFixed(3)};--s:${line.toFixed(0)}px;--l:${clamp(b.x - x, 6, b.d.w - 6).toFixed(0)}px`; }
+      if (b.sym && b.a && this.flatFar && !b.must) { const s = b.sym, dx = Math.max(s.x - x - b.d.w, x - s.x - s.w, 0), dy = Math.max(s.y - y - b.d.h, y - s.y - s.h, 0); symbols ??= this.symbols(boxes); const hides = symbols.some((o) => o.tag !== b.tag && shared({ x, y, w: b.d.w, h: b.d.h }, o) > 0.3 * o.w * o.h); if (hides || (dx && dy) || Math.max(dx, dy) > this.flatFar) { b.d.style.opacity = 0; continue; } } // it would hide another machine, or seem to belong to it
+      put.push({ x, y, w: b.d.w, h: b.d.h }); this.lay(b, x, y, line); }
     for (const [k, d] of this.pool) if (!seen.has(k)) { d.remove(); this.pool.delete(k); } }
+  // In the plant a label stays close to its machine. The important ones choose first. One that would have
+  // to stand too far away is left out, unless its machine failed or has just taken over.
+  near(boxes, put) {
+    const st = this.st, all = boxes.filter((b) => b.a && !b.sym).sort((a, b) => b.must - a.must || a.rank - b.rank), right = (this.maxX || st.w) - 12, top = this.minY || 76, low = (this.maxY || st.h) - 8;
+    const key = this.view + all.map((b) => b.tag).join(); if (key !== this.key) { this.key = key; for (const b of all) b.d.out = false; } // which labels fit is settled until the view or the failure changes, the slow sway of the camera must not make them blink
+    const bodies = all.filter((b) => b.must).map((b) => ({ tag: b.tag, ...this.body(b.tag) }));
+    for (const b of all) {
+      const { d } = b, { w, h } = d, gap = d.slot ? 1 : 8; let best = null, least = Infinity;
+      if (d.out && !b.must) { b.done = true; d.style.opacity = 0; continue; }
+      for (const lift of LIFTS) if (lift <= this.far) for (const [k, shift] of [14, w - 14, w / 2].entries()) {
+        const slot = `${lift},${k}`, at = { x: clamp(b.q.x - shift, 12, right - w), y: b.q.y - lift - h, w, h }; if (at.y < top || at.y + h > low) continue;
+        const cost = lift + k * 6 - (slot === d.slot ? 24 : 0) + bodies.reduce((n, o) => n + (o.tag === b.tag ? 0 : shared(at, o) * 0.05), 0);
+        if (cost < least && !put.some((p) => hit({ x: at.x - gap, y: at.y - gap, w: w + 2 * gap, h: h + 2 * gap }, p))) { least = cost; best = { ...at, slot, lift }; }
+      }
+      if (!best && b.must) continue; // finds a place below, after the others
+      b.done = true; d.slot = best?.slot; if (!best) { d.out = true; d.style.opacity = 0; continue; }
+      put.push(best); this.lay(b, best.x, best.y, best.lift);
+    }
+  }
+  lay(b, x, y, line) { b.d.style.cssText = `z-index:${Math.max(0, Math.round(y))};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);opacity:${b.a.toFixed(3)};--s:${line.toFixed(0)}px;--l:${clamp(b.x - x, 6, b.d.w - 6).toFixed(0)}px`; }
+  // where a machine lies on screen in 3D
+  body(tag) {
+    const { min, max } = this.st.b.els[this.st.b.ids[tag]].box ?? {}; if (!min) return { x: 0, y: 0, w: 0, h: 0 };
+    const p = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => this.st.project([i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z])), x = Math.min(...p.map((q) => q.x)), y = Math.min(...p.map((q) => q.y));
+    return { x, y, w: Math.max(...p.map((q) => q.x)) - x, h: Math.max(...p.map((q) => q.y)) - y };
+  }
   // everything on the drawing that a label could hide
   symbols(boxes) { const { pl, ids } = this.st.b, named = new Set(boxes.filter((b) => b.a).map((b) => b.tag)); return [...pl.eq, ...pl.valves.filter((v) => v.tag && named.has(v.tag))].filter((e) => !e.hidden && this.st.x[ids[e.tag]]?.vis > 0.5).map((e) => ({ tag: e.tag, named: named.has(e.tag), ...this.symbol(e) })); }
   // where a machine's symbol lies on screen while the drawing is flat

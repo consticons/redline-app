@@ -203,9 +203,8 @@ class Editor {
   questions(tag) {
     const all = this.now.questions.filter((q) => q.kind !== 'goal' && (!tag || q.tags.includes(tag))); if (!all.length) return null;
     const g = this.graph, find_ = (t) => g.equipment.find((e) => e.tag === t) || g.valves.find((v) => v.tag === t);
-    const load = (t) => { for (const s of Object.values(g.services)) for (const q of s.groups) if (t in q.m) return q.m[t]; return 0; };
     return el('section', { class: 'ed-ask' }, el('h2', {}, all.length === 1 ? 'One question' : 'Questions'), el('p', {}, 'This is not on the drawing. The marked answers are assumed.'), all.map((q) => {
-      const yes = q.kind === 'alone' ? q.tags.every((t) => load(t) >= 0.995) : !!find_(q.tags[0])?.bypass, k = `${q.kind}-${q.tags[0]}`;
+      const yes = q.kind === 'alone' ? q.yes : !!find_(q.tags[0])?.bypass, k = `${q.kind}-${q.tags[0]}`;
       const answer = (v) => { if (v === yes) return; const keep = this.sel; this.change((c) => { if (q.kind === 'alone') Object.assign(c, answerAlone(c, q.tags, v)); else c.valves.find((x) => x.tag === q.tags[0]).bypass = v; }, { select: keep, settled: false }); };
       return el('div', { class: 'ed-q', role: 'group', 'aria-label': q.text }, el('span', {}, q.text.split(q.tags[0]).flatMap((t, n) => (n ? [el('i', {}, q.tags[0]), t] : [t])), q.kind === 'alone' && q.tags.length > 1 ? el('small', {}, `Beside it: ${q.tags.slice(1).join(', ')}`) : null), el('button', { 'data-k': `${k}-y`, 'aria-pressed': String(yes), onclick: () => answer(true) }, 'Yes'), el('button', { 'data-k': `${k}-n`, 'aria-pressed': String(!yes), onclick: () => answer(false) }, 'No'));
     }));

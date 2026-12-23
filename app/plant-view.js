@@ -13,9 +13,10 @@ import { TYPES } from '../src/scene/types.js';
 import { SHEET, toGround } from '../src/plants/index.js';
 import { low } from '../src/names.js';
 
+const svg = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
-const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, SMALL_LABELS = 7, TOP = 212; // pixels that the header and the text take on a phone
+const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 3, SMALL_LABELS = 7, LABELS = 8, FLAT_LABELS = 6, LABEL_FAR = 88, FLAT_FAR = 44, TOP = 220; // pixels that the header and the text take on a phone
 
 const LOW = matchMedia('(max-width:960px) and (max-height:500px) and (min-aspect-ratio:9/10)'), LOW_PANEL = 300; // a phone held sideways: the panel stands on the right, as in app.css
 
@@ -29,10 +30,11 @@ export class PlantView {
     this.rank = el('ol', { id: 'rank' }); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.actions = el('div', { class: 'actions' });
     this.ui = el('div', { class: 'labui' },
       el('div', { class: 'lab-l' }, this.name, this.label = el('p', { class: 'read-l' })),
-      this.panel = el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), this.rank, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
+      this.panel = el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), el('p', { class: 'rank-n' }, 'The number is the output lost. The bar also counts how often such a part fails.'), this.rank, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
       el('div', { class: 'lab-b' }, this.answer));
     this.node = el('div', { class: 'lab' },
       el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a machine to stop it, or use the list.' }),
+      this.marks = svg('svg', { class: 'stops', 'aria-hidden': 'true' }),
       el('div', { class: 'tags' }),
       el('div', { class: 'tools' }, el('p', { class: 'hint' }, 'Drag to turn'), tool('zo', 'Zoom out', 'M4 10H16'), tool('zi', 'Zoom in', 'M4 10H16M10 4V16'), tool('zr', 'Reset the view', 'M4.5 8A6 6 0 1 1 4 11.5M4 4V8.4H8.4'), fold, el('button', { class: 'fs wide', 'aria-pressed': 'false' }, 'Full view')),
       this.ui);
@@ -71,7 +73,7 @@ export class PlantView {
   unfold({ focus } = {}) { this.age = 0; this.setFlat(false); if (focus) this.actions.querySelector('button')?.focus({ preventScroll: true }); }
   close() {
     this.visit++; this.building?.abort(); this.building = null; cancelAnimationFrame(this.raf); if (this.viewer.full) this.viewer.setFull(false);
-    this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.plant = null; this.changed = null; this.keep.replaceChildren(); this.node.remove();
+    this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.marks.replaceChildren(); this.plant = null; this.changed = null; this.keep.replaceChildren(); this.node.remove();
   }
 
   idle() { this.answer.textContent = this.flatTo > 0.05 && this.flatTo < 0.95 ? 'Slide to either end to pick a machine.' : `${matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click'} any machine to stop it.`; }
@@ -100,12 +102,13 @@ export class PlantView {
       if (next) out.push(btn(`Add a ${low(next.name)}`, () => (next.ready ? this.setFixed(true, next.tag) : this.addStandby(next))));
       if (this.fixed && [...this.down].some((t) => this.covered(t))) out.push(btn('Take the standby out', () => this.setFixed(false), true));
       out.push(one ? btn(['Start ', el('span', {}, first, ' '), 'again'], () => this.toggle(first), true) : btn('Start all again', () => this.startAll(), true));
-      if (one) { const b = btn(['Stop another', el('span', {}, ' one too')], () => this.addMore(!this.adding), true); b.setAttribute('aria-pressed', String(this.adding)); out.push(b); }
+      if (one) { const b = btn(['Stop another', el('span', {}, ' too')], () => this.addMore(!this.adding), true); b.setAttribute('aria-pressed', String(this.adding)); out.push(b); }
     } else {
       const weak = sim.rank(this.plant, this.fixed).find((r) => r.lost > 0.001);
       if (weak) out.push(btn('Stop the weakest point', () => this.toggle(weak.tag)));
       if (this.fixed) out.push(btn('Take the standby out', () => this.setFixed(false), true));
     }
+    const ghosts = out.filter((b) => b.classList.contains('ghost')); if (ghosts.length % 2) ghosts[0].classList.add('row'); // two side by side
     this.actions.replaceChildren(...out);
     if (had) this.actions.querySelector('button, .wait')?.focus();
   }
@@ -205,7 +208,7 @@ export class PlantView {
   }
 
   // How many labels fit: a phone and a small window only have room for a few.
-  few() { const n = COMPACT.matches ? PHONE_LABELS : this.stage.w < 1240 || this.stage.h < 780 ? SMALL_LABELS : Infinity; return new Set([...this.first].slice(0, Math.max(n, this.down.size))); }
+  few() { const n = COMPACT.matches ? (this.flat > 0.95 ? PHONE_FLAT : PHONE_LABELS) : this.stage.w < 1240 || this.stage.h < 780 ? SMALL_LABELS : this.flat > 0.95 ? FLAT_LABELS : LABELS; return new Set([...this.first].slice(0, Math.max(n, this.down.size))); }
   // Labels must not run into the name of the plant.
   titleBox() {
     const key = [this.stage.w, this.stage.h, this.name.textContent, this.label.textContent].join(); if (this.title?.key === key) return this.title.box;
@@ -284,12 +287,27 @@ export class PlantView {
     this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < this.whole() - 0.015);
 
     const tags = [], few = c && this.few(), shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
-    if (c) for (const t in c.eq) if (shown(t) && few.has(t)) tags.push({ tag: t, text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
-    if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', a: 1 });
-    if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', a: 1 });
+    if (c) for (const [rank, t] of [...few].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
+    if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', must: true, a: 1 });
+    for (const q of tags) if (q.tag === this.hover) q.must = true; // whoever points at a machine wants its label
+    if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', must: true, a: 1 });
     for (let i = 1; i < X.length; i++) X[i].hi += ((st.b.els[i].tag === this.hover ? 1 : 0) - X[i].hi) * 0.2;
     if (this.flat > 0) st.showFix(this.fixed);
-    st.render(calm ? 0 : Math.min(dt, 0.05)); v.tags.set(tags);
+    st.render(calm ? 0 : Math.min(dt, 0.05)); v.tags.far = st.s.morph > 0 ? LABEL_FAR : 0; v.tags.flatFar = FLAT_FAR; v.tags.view = [...Object.values(v.goal).map((n) => n.toFixed(1)), st.w, st.h].join(); v.tags.set(tags);
+    this.drawMarks(c && st.s.morph === 0 ? Object.keys(c.eq).filter((t) => shown(t) && X[st.b.ids[t]].fail > 0.5) : []);
+  }
+  // On the flat drawing every machine that stands still gets a red shade, a failed one a dashed frame.
+  drawMarks(list) {
+    if (!list.length && !this.marks.firstChild) return;
+    const P = this.plant, old = new Map([...this.marks.children].map((n) => [n.dataset.t, n]));
+    for (const t of list) {
+      const e = P.by[t] || P.valves.find((v) => v.tag === t); if (!e?.p2) continue;
+      const [w, h] = TYPES[e.type]?.size2(e.o) ?? [42, 42], n = old.get(t) ?? svg('polygon', { 'data-t': t }), m = this.down.has(t) ? 12 : 4; old.delete(t);
+      n.setAttribute('class', this.down.has(t) ? 'failed' : 'stopped'); // four corners, because the drawing can be turned
+      n.setAttribute('points', [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const [x, z] = toGround([e.p2[0] + i * (w / 2 + m), e.p2[1] + j * (h / 2 + m)]), q = this.stage.project([x, 0.09, z]); return `${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join(' '));
+      if (!n.parentNode) this.marks.append(n);
+    }
+    for (const n of old.values()) n.remove();
   }
 
   // Where the drawing lies on screen when the plant is folded flat.
