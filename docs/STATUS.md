@@ -5,13 +5,16 @@
 - Trial run (22 December 2026): `npm ci`, `npm test` and `npm run build` pass, Chromium shows the 3D plant and a pump failure, PostgreSQL 16 starts, and `supabase start` (CLI 3.8.0) works once `dockerd` has been started by hand.
 - **Task 1, base** (23 December 2026): first screen, list of examples, plant screen in 3D with ranking and failure, hash routes, messages for wrong addresses and missing WebGL. Plants are built in a web worker with progress, get a new `id` each time and are disposed. More than 127 parts are refused. Clicked through with all five examples at 1440 × 900 and 390 × 844.
 
+- **Task 2, whole story** (23 December 2026): pick an example, the drawing is marked with running counters, it folds up into the plant, a slider goes back and forth, the weakest point fails, a standby machine brings the output back to 100 %. All five examples, at 1440 × 900 and 390 × 844. Standby machines also work for every other machine that costs output, except the distillation column. New tests: `tests/story.spec.js` and `app/test-fixes.mjs`, which also compares the ranking with `expected.json`.
+
 ## Open
 
-Tasks 2 to 10, see TASKS.md. For task 2 still missing: the reading step, the slider between drawing and plant (there is a button now), the fix.
+Tasks 3 to 10, see TASKS.md.
 
-- "Data center cooling" takes about 12 to 14 seconds to build here, the others under 4.
 - Tanks and some vessels are in no service of the examples, so stopping them changes nothing. The app says that this is not known. Task 3 should cover them.
-- In "Distillation column" the vapour pipe makes an odd triangle above the column. It comes from the automatic pipe routing.
+- In "Heating skid" only the failed machine gets a label. The prepared graph names no machine that depends on the water, so none is reported as stopped.
+- In "Distillation column" the vapour pipe looks like a triangle above the column. The route is correct (up, back, across, down behind the column), it only looks odd from this side.
+- `app/read.js` is the one way in for drawings, but only knows examples so far.
 
 ## Not verified
 

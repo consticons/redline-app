@@ -9,15 +9,18 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(problems).toEqual([]));
 
+// the drawing has been marked and has become the plant
+const ready = async (page) => { await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
+
 test('from the first screen to a stopped pump', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText(/sign in/i)).toHaveCount(0); // accounts are not connected
   await page.getByRole('link', { name: 'Try it without an account' }).click();
   await page.getByRole('link', { name: 'Heating skid' }).click();
-  await expect(page.locator('.load')).toHaveClass(/done/);
+  await ready(page);
   await expect(page.locator('.meter b')).toHaveText('100%');
 
-  const pump = page.getByRole('button', { name: /P-701/ });
+  const pump = page.locator('#rank').getByRole('button', { name: /P-701/ });
   await pump.click();
   await expect(page.locator('.meter b')).toHaveText('0%');
   await expect(page.locator('.tag', { hasText: 'P-701' })).toContainText('Failed');
@@ -28,13 +31,13 @@ test('from the first screen to a stopped pump', async ({ page }) => {
 
 test('a reload stays on the plant, and going back works', async ({ page }) => {
   await page.goto('/#/plant/skid');
-  await expect(page.locator('.load')).toHaveClass(/done/);
+  await ready(page);
   await page.reload();
-  await expect(page.locator('.load')).toHaveClass(/done/);
+  await ready(page);
   await expect(page.getByRole('heading', { name: 'Heating skid' })).toBeVisible();
   await page.getByRole('link', { name: 'All drawings' }).click();
   await page.getByRole('link', { name: 'Heating skid' }).click();
-  await expect(page.locator('.load')).toHaveClass(/done/);
+  await ready(page);
 });
 
 test('wrong addresses give a message, never an empty page', async ({ page }) => {
