@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: 23. Dezember 2026, 12:45 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md`. Bis 15 Uhr geht es weiter mit den offenen Punkten aus `docs/STATUS.md`, um 14:45 Uhr wird diese Datei noch einmal erneuert.
+Stand: 23. Dezember 2026, 17:30 Uhr, Endstand für heute. Alle zehn Aufgaben aus `docs/TASKS.md` und die Nacharbeit des Tages sind in `claude/night`. Der letzte volle Testlauf hat keinen Fehler: 148 Tests im Browser bestanden, 6 absichtlich ausgelassen.
 
 ## Was geht
 
@@ -19,7 +19,7 @@ Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für 
 
 Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. Jeder offene Punkt hat eigene Antworten, zum Beispiel „Turn it around“, und „Next: …“ führt zum nächsten. Leitungen kannst du mit Maus oder Finger ziehen und die Zeichnung vergrößern. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
 
-Eigene Zeichnungen: Auf „Upload your drawing“ eine PDF-, SVG- oder JSON-Datei hineinziehen. Redline liest sie im Browser, markiert alles auf deiner Zeichnung und öffnet dann den Prüfschritt mit dem, was unsicher ist. Zum Ausprobieren liegen Pläne in `tests/plans/`, zum Beispiel `osmosis.pdf` und `brew-water.svg`. „Download as a JSON file“ in der Anlage speichert sie als Datei, die du wieder hochladen kannst.
+Eigene Zeichnungen: Auf „Upload your drawing“ eine PDF-, SVG- oder JSON-Datei hineinziehen. Redline liest sie im Browser, markiert alles auf deiner Zeichnung und öffnet dann den Prüfschritt mit dem, was unsicher ist. **Beantworte die Fragen im Prüfschritt, sie ändern die Zahlen**, zum Beispiel wie viele gleiche Pumpen nötig sind. Was Redline nur annimmt, hat einen Rahmen, deine Antwort ist ausgefüllt. Zum Ausprobieren liegen Pläne in `tests/plans/`, zum Beispiel `osmosis.pdf` und `brew-water.svg`. „Download as a JSON file“ in der Anlage speichert sie als Datei, die du wieder hochladen kannst.
 
 „Save“ rechts in der Anlage speichert sie, ohne Konto in deinem Browser. Gespeicherte Anlagen und offene Korrekturen stehen unter „Your plants“ bei den Beispielen, auch nachdem der Tab zu war.
 
@@ -42,6 +42,7 @@ Es ist nichts veröffentlicht. Der Workflow „Publish test version“ passt zum
 - In vollen Anlagen haben nicht alle Maschinen ein Schild, sonst sieht man die Anlage nicht mehr. Am Laptop erscheint es, wenn du auf die Maschine zeigst. Am Handy steht nach einem Ausfall „… more machines stand still“ in der Leiste, „Why“ öffnet die Liste mit allen Gründen.
 - In einer hochgeladenen Zeichnung lassen sich unter „Original“ manche Leitungen nicht ziehen. Der Editor sagt es, unter „Corrected“ geht es.
 - In kleinen Fenstern stehen Schilder in 3D noch dicht am Namen der Anlage und über anderen Maschinen.
+- Bei eigenen Plänen mit Rücklaufrohren kannst du den Zahlen noch nicht blind trauen. Manchmal wirkt eine Pumpe zu harmlos. Auch wenn Dampf oder Kühlwasser durch mehrere Wärmetauscher hintereinander läuft, ist der Verlust zu klein.
 
 ## Nicht geprüft
 
