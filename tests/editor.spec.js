@@ -14,7 +14,7 @@ const at = async (page, x, y) => { const b = await page.locator('.ed-sheet').bou
 const click = async (page, x, y) => page.mouse.click(...(await at(page, x, y)));
 const out = (page) => page.locator('.meter b');
 const built = async (page) => { await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
-const saved = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('redline-work-skid')).graph);
+const saved = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('redline-work-skid'))?.graph);
 
 test('a deliberately wrong drawing is repaired, built and still tells the story', async ({ page }) => {
   const g = skid(), by = (id) => g.lines.find((l) => l.id === id); // wrong type, a tag twice, a line to nowhere, a lost branch
@@ -110,4 +110,29 @@ test('every example opens without a complaint, and the plant leads to it', async
   await page.goto('/#/plant/skid'); await page.getByRole('link', { name: 'Check the drawing' }).or(page.getByRole('link', { name: 'Check', exact: true })).click();
   await expect(page.locator('.ed-panel h1')).toHaveText('Check the drawing');
   await page.goto('/#/check/unknown'); await expect(page.getByRole('heading', { name: 'This plant is not here' })).toBeVisible();
+});
+
+test('without its twin a filter carries the plant, and the numbers agree', async ({ page }) => {
+  await open(page); await row(page, 'F-701B').click(); await page.getByRole('button', { name: 'Delete this machine' }).click();
+  await expect(page.locator('.ed-panel h1')).toBeFocused();
+  for (const id of ['W-703', 'W-705']) { await page.locator('.ed-problem button', { hasText: id }).click(); await page.getByRole('button', { name: 'Delete this line' }).click(); }
+  await built(page); await expect(out(page)).toHaveText('100%'); await expect(page.locator('#rank')).toContainText('−100%');
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click(); await expect(out(page)).toHaveText('0%');
+  await page.getByRole('button', { name: /^Add a standby/ }).click(); await expect(page.locator('#answer')).toContainText('output is back at 100%');
+});
+
+test('a plant that is too weak shows its real output', async ({ page }) => {
+  await open(page); await row(page, 'P-701').click(); await field(page, 'capacity').fill('60'); await field(page, 'capacity').press('Enter');
+  await expect(page.locator('.ed-problem')).toContainText('can carry only 60%');
+  await built(page); await expect(out(page)).toHaveText('60%'); await expect(page.locator('.meter')).not.toHaveClass(/bad/); // red is for failures
+});
+
+test('the last correction counts even if you build at once, and lists work with the keyboard', async ({ page }) => {
+  await open(page); await row(page, 'E-701').click();
+  await field(page, 'type').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Tab');
+  await expect(page.locator('.ed-problem')).toHaveCount(0); expect((await saved(page))?.equipment.find((e) => e.tag === 'E-701').type ?? 'hx').toBe('hx');
+  await page.locator('.ed-back').click(); await row(page, 'F-701B').click(); await field(page, 'tag').fill('F-701A');
+  await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(field(page, 'tag')).toBeFocused(); // refused, and it says why
+  await expect(page.locator('.ed-err').first()).toHaveText('F-701A is already taken.');
+  await field(page, 'tag').fill('F-709'); await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(page).toHaveURL(/plant\/my-skid$/);
 });

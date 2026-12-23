@@ -24,7 +24,7 @@
 
 .ed-r{display:flex;flex-direction:column;border-left:1.5px solid var(--line);min-height:0}
 .ed-panel{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px var(--g) 28px 28px}
-.ed-panel h1{font-size:34px;overflow-wrap:anywhere}.ed-label{color:var(--cob);font-weight:600;font-size:16px;margin-top:8px;line-height:1.35;overflow-wrap:anywhere}
+.ed-panel h1{font-size:34px;overflow-wrap:anywhere}.ed-panel h1:focus{outline:none}.ed-label{color:var(--cob);font-weight:600;font-size:16px;margin-top:8px;line-height:1.35;overflow-wrap:anywhere}
 .ed-reset,.ed-turn,.ed-ok,.ed-two button{height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}.ed-reset:hover,.ed-turn:hover,.ed-ok:hover,.ed-two button:hover{color:var(--cob)}.ed-ok{white-space:nowrap}
 .ed-panel section,.ed-panel details{margin-top:24px}.ed-panel section>p{color:var(--soft);font-size:15px;line-height:1.4}
 .ed-problem{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);font-size:16px;line-height:1.35}.ed-problem>button:first-child{flex:1;text-align:left;padding:11px 0;display:grid;gap:2px}.ed-problem>button:disabled{cursor:default}

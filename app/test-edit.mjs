@@ -46,7 +46,7 @@ for (const id of IDS) {
   check(edit.badName(g, 'W-1') && edit.badName(g, '') && edit.badName(g, 'a.b') && !edit.badName(g, 'T-9', 'T-9'), 'bad names are refused');
   let h = again(g); check(lost(h, 'P-799') === 1 && !errors(h).length, 'the renamed plant still works'); sound(h, 'renamed');
 
-  edit.removeMachine(h, m(h, 'F-701B')); h = again(h); check(!l(h, 'W-703').to.tag && lost(h, 'F-701A') === 1, 'without its twin the filter stops the plant');
+  const pair = h; h = structuredClone(h); edit.removeMachine(h, m(h, 'F-701B')); h = again(h); edit.resetShares(pair, h); h = again(h); check(!l(h, 'W-703').to.tag && lost(h, 'F-701A') === 1, 'without its twin the filter stops the plant');
   edit.removeLine(h, l(h, 'W-703')); edit.removeLine(h, l(h, 'W-705')); h = again(h); check(!edit.check(h).length, `after removing the open lines: ${edit.check(h).map((p) => p.text)}`);
   const f = edit.addMachine(h, 'filter', 760, 640); check(f.tag === 'F-702', `new tag ${f.tag}`);
   edit.addLine(h, { line: 'W-1' }, { tag: f.tag }); edit.addLine(h, { tag: f.tag }, { line: 'W-704' }); h = again(h); sound(h, 'filter back');
@@ -57,6 +57,16 @@ for (const id of IDS) {
   const at = l(h, 'S-701'); edit.turnAround(h, at); check(at.to.label === 'Steam' && at.from.tag === 'E-701' && at.from.port === 'ho', `turned around: ${JSON.stringify(at.from)}`); sound(h, 'turned');
   m(h, 'P-799').mtbf = 1; check(sim.rank(model(h))[0].tag === 'P-799' && sim.rank(model(h))[0].mtbf === 1, 'the typical life can be changed');
 }
+
+// A wrong type and back must not mix up two circuits, neither with what the editor
+// remembers nor for a symbol that a reader could not name. And a machine whose
+// twin is gone is assumed to carry the plant alone again.
+for (const id of IDS) for (const e0 of load(id).equipment) for (const via of ['generic', 'stx', 'tank']) {
+  const g = load(id), e = m(g, e0.tag), ends = () => JSON.stringify(edit.linesAt(g, m(g, e0.tag)).map(({ l: x, side }) => [x.id, side, x[side].port, x[side].port2])), was = ends();
+  edit.setType(g, e, via); edit.setType(g, e, e0.type); check(ends() === was, `${id} ${e0.tag} via ${via}: ${was} became ${ends()}`); check(JSON.stringify(e.options) === JSON.stringify(e0.options), `${id} ${e0.tag}: size lost`); sound(g, `${id} ${e0.tag} via ${via}`);
+}
+{ const g = load('cooling'), e = m(g, 'CH-101'), at = edit.linesAt(g, e), was = at.map(({ l: x, side }) => x[side].port).join(); e.type = 'generic'; for (const { l: x, side } of at) x[side] = { tag: e.tag, port: side === 'to' ? 'left' : 'right' }; const guessed = edit.setType(g, e, 'chiller'); check(guessed && at.map(({ l: x, side }) => x[side].port).join() === was, 'an unknown symbol becomes a chiller with the right connections'); }
+{ const a = load('skid'), b = structuredClone(a); edit.removeMachine(b, m(b, 'F-701B')); let c = again(b); check(edit.check(c).some((p) => p.where === 'F-701A' && /70%/.test(p.text)), 'a plant that is too weak is reported'); check(edit.resetShares(a, c).join() === 'F-701A', 'the share is reset'); c = again(c); check(sim.solve(model(c)).out === 1, 'the last filter carries the plant'); }
 
 // 3. A deliberately wrong graph: wrong type, same tag twice, line to nowhere,
 // line on a missing line, a machine that is not there, valve on a missing line.

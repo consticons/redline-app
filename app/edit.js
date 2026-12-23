@@ -4,6 +4,8 @@
 import { TYPES } from '../src/scene/types.js';
 import { SHEET } from '../src/plants/index.js';
 import { lint } from './adapter.js';
+import { model } from './model.js';
+import { solve } from '../src/engine/sim.js';
 
 // --- 1. Ports -------------------------------------------------------------------
 // Which way the flow usually goes through a port, and what to call it. Ports with
@@ -38,9 +40,11 @@ export const sizeOf = (e) => typeOf(e).size2(e.options || {});
 const WAY = { from: 'out', to: 'in' };
 
 // The best free port for a line that starts (from) or ends (to) at a machine.
-function pickPort(g, e, side, me) {
+// near: where the line touched the machine before. After a wrong type that is
+// the best hint, because the symbol on the drawing has its ports there.
+function pickPort(g, e, side, me, near) {
   const used = g.lines.flatMap((l) => ['from', 'to'].filter((s) => l[s].tag === e.tag && !(l === me && s === side)).map((s) => l[s].port)), all = Object.entries(PORTS[e.type] || {});
-  const worth = ([port, [way, , half]]) => (used.includes(port) ? 0 : 4) + (way === WAY[side] ? 10 : way === 'any' ? 7 : 0) + (half && all.some(([q, x]) => q !== port && x[2] === half && used.includes(q)) ? 1 : 0);
+  const worth = ([port, [way, , half]]) => (used.includes(port) ? 0 : 4) + (way === WAY[side] ? 10 : way === 'any' ? 7 : 0) + (half && all.some(([q, x]) => q !== port && x[2] === half && used.includes(q)) ? 1 : 0) - (near ? Math.min(9, gapTo(nozzle(e, endAt(e, port)).p, near) / 20) : 0);
   const best = all.reduce((a, b) => (worth(b) > worth(a) ? b : a), all[0]);
   return best && { tag: e.tag, port: best[0], ...(best[1][3] ? { port2: best[1][3] } : {}) };
 }
@@ -155,6 +159,7 @@ export function badName(g, name, old) {
   if (name === old) return '';
   if (!name) return 'It needs a tag.';
   if (name.includes('.')) return 'A tag cannot contain a dot.';
+  if (name in Object.prototype) return 'Please choose another tag.';
   return names(g).has(name) ? `${name} is already taken.` : '';
 }
 
@@ -169,8 +174,10 @@ export function addMachine(g, type, x, y) {
   g.equipment.push(e); keepOnSheet(e); changed(g); return e;
 }
 function keepOnSheet(e) {
-  const [w, h] = sizeOf(e), fit = (v, half, max) => Math.round(half * 2 + 60 > max ? max / 2 : Math.min(max - half - 30, Math.max(half + 30, v)));
-  e.x = fit(e.x, w / 2, SHEET.w); e.y = fit(e.y, h / 2, SHEET.h);
+  const [w, h] = sizeOf(e), T = typeOf(e), [dx, dy, side] = typeof T.tag2 === 'function' ? T.tag2(e.options || {}) : T.tag2, text = (e.tag || '').length * 10; // the tag stands beside or below
+  const fit = (v, lo, hi, max) => Math.round(lo + hi + 50 > max ? (max - hi + lo) / 2 : Math.min(max - hi - 25, Math.max(lo + 25, v)));
+  e.x = fit(e.x, Math.max(w / 2, side === 'right' ? text - dx : side === 'center' ? text / 2 - dx : 0), Math.max(w / 2, side === 'left' ? dx + text : side === 'center' ? dx + text / 2 : 0), SHEET.w);
+  e.y = fit(e.y, Math.max(h / 2, 10 - dy), Math.max(h / 2, dy + 10), SHEET.h);
 }
 export function freeSpot(g, type) { // for placing a machine without a mouse
   const [w, h] = TYPES[type].size2({}), hits = (x, y) => g.equipment.some((e) => { const [a, b] = sizeOf(e); return Math.abs(e.x - x) < (w + a) / 2 + 30 && Math.abs(e.y - y) < (h + b) / 2 + 40; }) || g.lines.some((l) => nearest(l.path, [x, y]).d < Math.max(w, h) / 2 + 40);
@@ -182,15 +189,20 @@ export function moveMachine(g, e, x, y) {
   const mine = connected(g, e); e.x = x; e.y = y; keepOnSheet(e);
   for (const { l } of mine) settle(g, l);
 }
+// Returns true if the lines of a machine with two circuits had to be guessed.
 export function setType(g, e, type) {
-  const mine = connected(g, e); e.type = type; delete e.options; if (!TYPES[type].vessel) delete e.reliefValve;
+  const mine = connected(g, e).map((x) => ({ ...x, tip: tip(x.l, x.side), old: x.l[x.side] })), from = e.type;
+  // what belongs to the old type is remembered, so that trying another one does no harm
+  const { [type]: back, ...before } = { ...e.before, [from]: { ...(e.options ? { options: e.options } : {}), ...(e.reliefValve !== undefined ? { reliefValve: e.reliefValve } : {}) } };
+  e.type = type; e.before = before; delete e.options; if (!TYPES[type].vessel) delete e.reliefValve; Object.assign(e, back);
   keepOnSheet(e);
-  const ways = PORTS[type], keep = mine.filter(({ l, side }) => ways[l[side].port] && [WAY[side], 'any'].includes(ways[l[side].port][0]));
-  for (const x of keep) x.l[x.side] = endAt(e, x.l[x.side].port);
-  const rest = mine.filter((x) => !keep.includes(x)); for (const { l, side } of rest) l[side] = { tag: e.tag, port: '' };
-  for (const { l, side } of rest) l[side] = pickPort(g, e, side, l);
+  const ways = PORTS[type], fits = (port, side) => ways[port] && [WAY[side], 'any'].includes(ways[port][0]), alike = Object.keys(PORTS[from] || {}).length < 3; // "in" stays "in", but a side of a box says nothing about a chiller
+  for (const x of mine) { const known = x.old.before?.[type]; x.end = known && ways[known.port] ? known : alike && fits(x.old.port, x.side) ? endAt(e, x.old.port) : null; x.l[x.side] = x.end || { tag: e.tag, port: '' }; }
+  const rest = mine.filter((x) => !x.end); for (const x of rest) x.l[x.side] = pickPort(g, e, x.side, x.l, x.tip);
+  for (const { l, side, old } of mine) { const { tag, before: b, ...port } = old; l[side] = { ...l[side], tag: e.tag, before: { ...b, ...(PORTS[from] ? { [from]: port } : {}) } }; }
   for (const { l } of mine) { again(l); settle(g, l); }
   changed(g);
+  return rest.length > 0 && mine.length > 2 && Object.values(ways).some(([, , half]) => half === 2);
 }
 export function renameMachine(g, e, tag) {
   const old = e.tag, mine = connected(g, e), only = g.equipment.filter((x) => x.tag === old).length === 1;
@@ -200,6 +212,15 @@ export function renameMachine(g, e, tag) {
 export function removeMachine(g, e) { // its lines stay, with an open end
   for (const { l, side } of connected(g, e)) { l[side] = {}; again(l); }
   g.equipment.splice(g.equipment.indexOf(e), 1); if (g.goal === e.tag) delete g.goal; changed(g);
+}
+
+// How much a machine carries was assumed for the group it stood in. When machines
+// beside it come or go, that no longer holds. Returns the tags that were reset.
+export function resetShares(before, g) {
+  const sizes = (x) => { const o = new Map(); for (const s of Object.values(x.services || {})) for (const q of s.groups || []) for (const t in q.m) o.set(t, Object.keys(q.m).length); return o; };
+  const was = sizes(before), now = sizes(g), reset = [];
+  for (const e of g.equipment) if (e.capacity !== undefined && now.has(e.tag) && was.has(e.tag) && now.get(e.tag) !== was.get(e.tag)) { delete e.capacity; reset.push(e.tag); }
+  return reset;
 }
 
 // Lines that hang on this one, directly or over others: it must not end on them.
@@ -239,7 +260,7 @@ export function setEnd(g, l, side, E) {
   changed(g);
 }
 export function turnAround(g, l) {
-  [l.from, l.to] = [l.to, l.from]; l.path.reverse(); again(l); changed(g);
+  [l.from, l.to] = [l.to, l.from]; delete l.from.before; delete l.to.before; l.path.reverse(); again(l); changed(g);
   for (const side of ['from', 'to']) { const E = l[side], e = E.tag && machineOf(g, E.tag, tip(l, side)), way = e && PORTS[e.type]?.[E.port]?.[0]; if (way && way !== 'any' && way !== WAY[side]) l[side] = pickPort(g, e, side, l); }
   settle(g, l);
 }
@@ -287,7 +308,7 @@ export function check(g, uncertain = []) {
   if (!g.equipment.length) say('error', 'Plant', 'Add at least one machine.');
   g.equipment.forEach((e, i) => {
     const at = { kind: 'machine', i };
-    if (!e.tag || e.tag.includes('.')) say('error', e.tag || e.name || 'Machine', badName(g, e.tag), at);
+    if (!e.tag || e.tag.includes('.') || e.tag in Object.prototype) say('error', e.tag || e.name || 'Machine', badName(g, e.tag), at);
     if (e.type === 'generic') say('warn', e.tag, 'Unknown symbol. Which machine is it?', at);
     const mine = connected(g, e); // a compressor may draw air from the room
     if (THROUGH.includes(e.type) && mine.length) for (const [side, text] of [['to', 'Nothing flows in.'], ['from', 'Nothing flows out.']]) if (!mine.some((x) => x.side === side) && !(side === 'to' && e.type === 'compressor')) say('warn', e.tag, text, at);
@@ -307,6 +328,10 @@ export function check(g, uncertain = []) {
     if (!v.tag && !lineOf(g, v.line)) { const p = out.find((x) => x.where === 'Valve' && !x.at); if (p) p.at = at; }
   });
   for (const u of uncertain) say('unsure', u.where, u.text || 'Not sure about this one.');
+  if (!out.some((p) => p.level === 'error')) try { // too weak even while everything runs
+    const have = solve(model(g)).out;
+    if (have < 0.995) for (const s of Object.values(g.services)) for (const q of s.groups) { const tags = Object.keys(q.m), sum = tags.reduce((a, t) => a + q.m[t], 0); if (sum < 0.995 && !q.bypass) say('warn', tags[0], `${tags.length > 1 ? 'Together with the ones beside it, this' : 'This'} can carry only ${Math.round(sum * 100)}% of what the plant needs.`); }
+  } catch { /* the editor says so itself */ }
   const seen = {}; // the second of two equal tags is the one to change
   for (const p of out) {
     if (/tag appears twice/.test(p.text) && !p.at) { const all = g.equipment.flatMap((e, i) => (e.tag === p.where ? [i] : [])), n = (seen[p.where] = (seen[p.where] || 0) + 1); p.at = { kind: 'machine', i: all[n] ?? all[0] }; }

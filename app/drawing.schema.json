@@ -34,5 +34,5 @@
   "derived": { "type": "boolean", "description": "services, needs and stops come from app/dependencies.js" },
   "why": { "type": "object", "description": "Tag to one sentence that explains a failure", "additionalProperties": { "type": "string" } }
  },
- "$defs": { "end": { "type": "object", "description": "One of: a port of a machine, a branch off another line, or an open end with its label", "properties": { "tag": { "type": "string" }, "port": { "type": "string" }, "port2": { "type": "string", "description": "Port of the 2D symbol if it is named differently" }, "line": { "type": "string" }, "label": { "type": "string" } } } }
+ "$defs": { "end": { "type": "object", "description": "One of: a port of a machine, a branch off another line, or an open end with its label", "properties": { "tag": { "type": "string" }, "port": { "type": "string" }, "port2": { "type": "string", "description": "Port of the 2D symbol if it is named differently" }, "line": { "type": "string" }, "label": { "type": "string" }, "before": { "type": "object", "description": "Written by the editor: the ports this end had while the machine had another type" } } } }
 }

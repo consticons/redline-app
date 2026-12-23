@@ -5,6 +5,8 @@ import { drawFrame, drawSymbols, drawPipes, drawArrows, drawInst, drawNotes } fr
 import { SHEET } from '../src/plants/index.js';
 import { nearest } from './edit.js';
 
+const tagBox = (e) => { const T = TYPES[e.type], [dx, dy, al] = typeof T.tag2 === 'function' ? T.tag2(e.o) : T.tag2, w = e.tag.length * 10.5 + 6; return [e.p2[0] + dx - (al === 'center' ? w / 2 : al === 'right' ? w - 3 : 3), e.p2[1] + dy - 10, w, 20]; };
+
 const level = (path, p) => { const s = path.slice(1).map((b, i) => [path[i], b]).sort((a, b) => nearest(a, p).d - nearest(b, p).d)[0]; return Math.abs(s[0][1] - s[1][1]) < 0.01 ? 0 : 1; };
 const machine = (e) => ({ tag: e.tag, type: TYPES[e.type] ? e.type : 'generic', p2: [e.x, e.y], o: e.options || {}, fix: e.standby });
 function model(g) {
@@ -31,7 +33,13 @@ export function drawSheet(canvas, graph, { width = 1600 } = {}) {
 export function drawChanges(canvas, graph, printed, { width = 1600 } = {}) {
   const c = ink(canvas, width), all = model(graph), old = model(printed), key = (x) => JSON.stringify([x.tag, x.type, x.t, x.p2, x.o]), had = new Set([...old.eq, ...old.valves].map(key));
   const eq = all.eq.filter((e) => !had.has(key(e))), valves = all.valves.filter((v) => !had.has(key(v)));
-  c.save(); c.fillStyle = '#fff'; for (const e of eq) { const [w, h] = TYPES[e.type].size2(e.o); c.fillRect(e.p2[0] - w / 2 - 4, e.p2[1] - h / 2 - 4, w + 8, h + 8); const o = old.eq.find((x) => Math.hypot(x.p2[0] - e.p2[0], x.p2[1] - e.p2[1]) < 30), [a, b] = o ? TYPES[o.type].size2(o.o) : [0, 0]; if (o) c.fillRect(o.p2[0] - a / 2, o.p2[1] - b / 2, a, b); } // the old symbol at the same place c.restore();
+  c.save(); c.fillStyle = '#fff';
+  for (const e of eq) {
+    const [w, h] = TYPES[e.type].size2(e.o), o = old.eq.find((x) => Math.hypot(x.p2[0] - e.p2[0], x.p2[1] - e.p2[1]) < 30); // printed at the same place
+    c.fillRect(e.p2[0] - w / 2 - 4, e.p2[1] - h / 2 - 4, w + 8, h + 8);
+    if (o) { const [a, b] = TYPES[o.type].size2(o.o); c.fillRect(o.p2[0] - a / 2, o.p2[1] - b / 2, a, b); c.fillRect(...tagBox(o)); }
+  }
+  c.restore();
   c.save(); c.strokeStyle = c.fillStyle = '#0838d8'; drawSymbols(c, { ...all, eq, valves }, { bg: '#fff' }); c.restore();
 }
 export function sheetImage(graph) { const cv = document.createElement('canvas'); drawSheet(cv, graph, { width: 2400 }); return cv.toDataURL('image/png'); }

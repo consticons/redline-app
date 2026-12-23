@@ -74,7 +74,8 @@ class Editor {
     let uncertain = this.now.uncertain; const said = fn(graph, item);
     if (item && settled) uncertain = uncertain.filter((u) => u.where !== name); // whoever corrects it has looked at it
     this.past.push({ now: this.now, sel: this.sel }); if (this.past.length > 100) this.past.shift(); this.future = [];
-    this.now = this.derived({ graph, uncertain }); this.touched = true; this.preview = null;
+    this.now = this.derived({ graph, uncertain });
+    if (edit.resetShares(this.past.at(-1).now.graph, this.now.graph).length) this.now = this.derived(this.now); this.touched = true; this.preview = null;
     if (select !== undefined) this.sel = select && typeof select === 'function' ? select(graph) : select;
     if (this.item === undefined) this.sel = null;
     this.say(typeof said === 'string' ? said : '', typeof said === 'string'); this.save(); this.draw();
@@ -90,6 +91,7 @@ class Editor {
   select(sel) { this.sel = sel?.i === undefined ? null : { kind: sel.kind, i: sel.i }; this.say(''); this.fresh = true; this.draw(); }
   setMode(mode) { this.mode = mode; this.first = null; this.say(''); this.draw(); }
   key(e) {
+    if (e.key === 'Escape' && this.view?.start?.moving) return this.view.cancel();
     if (e.key === 'Escape' && (this.mode || this.sel) && !e.target.closest?.('select')) { if (this.mode) this.setMode(null); else this.select(null); return; }
     if (e.target.matches?.('input,select')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && this.now) { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); }
@@ -116,10 +118,12 @@ class Editor {
   }
   addMachine(x, y) {
     const type = this.kind.value; this.mode = null; this.sel = null; this.fresh = true;
-    this.change((g) => `${edit.addMachine(g, type, Math.round(x / 5) * 5, Math.round(y / 5) * 5).tag} added. Drag it to move it.`, { select: (g) => ({ kind: 'machine', i: g.equipment.length - 1 }) });
+    this.change((g) => `${edit.addMachine(g, type, Math.round(x / 5) * 5, Math.round(y / 5) * 5).tag} added.${matchMedia('(pointer:coarse)').matches ? '' : ' Drag it to move it.'}`, { select: (g) => ({ kind: 'machine', i: g.equipment.length - 1 }) });
   }
 
   finish() {
+    const wrong = this.panel.querySelector('[aria-invalid]'); if (wrong) { wrong.focus(); return; } // its message stands below it
+    this.pressed = false; this.draw(); // a change made by this very click is not on the screen yet
     const bad = this.problems.find((p) => p.level === 'error');
     if (bad) { if (bad.at?.i !== undefined) this.select(bad.at); else { this.select(null); this.panel.querySelector('[data-k="goal"]')?.focus(); } return this.say(`${bad.where}: ${bad.text}`); }
     if (this.same()) { dropDraft(this.id); location.hash = plantLink(this.id); return; }
@@ -135,14 +139,14 @@ class Editor {
     this.waiting = false;
     this.problems = edit.check(this.graph, this.now.uncertain); if (this.now.failed) this.problems.unshift({ level: 'error', where: 'Plant', text: 'What depends on what could not be worked out. Undo the last change.' });
     this.drawSheet();
-    const key = document.activeElement?.dataset?.k, scroll = this.panel.scrollTop;
+    const active = document.activeElement, key = active?.dataset?.k, inside = this.panel.contains(active) || this.hintBox.contains(active), scroll = this.panel.scrollTop;
     this.panel.replaceChildren(...(this.item ? this.detail() : this.overview()).flat(Infinity).filter(Boolean));
-    if (this.fresh) { this.panel.scrollTop = 0; if (this.panel.contains(document.activeElement) || key) this.panel.querySelector('.ed-back')?.focus({ preventScroll: true }); if (getComputedStyle(this.panel).overflowY === 'visible') this.panel.scrollIntoView(); }
+    if (this.fresh) { this.panel.scrollTop = 0; if (inside) this.panel.querySelector('.ed-back, h1')?.focus({ preventScroll: true }); if (getComputedStyle(this.panel).overflowY === 'visible') scrollTo(0, 0); } // on a phone the page itself scrolls
     else { this.panel.scrollTop = scroll; if (key) [...this.panel.querySelectorAll('[data-k]')].find((n) => n.dataset.k === key)?.focus({ preventScroll: true }); }
     this.fresh = false;
     this.undoB.disabled = !this.past.length; this.redoB.disabled = !this.future.length;
     this.addM.setAttribute('aria-pressed', this.mode === 'machine'); this.addL.setAttribute('aria-pressed', this.mode === 'line'); this.look.forEach((b, i) => b.setAttribute('aria-pressed', !!i === this.clean));
-    this.drawHint();
+    this.drawHint(); if (inside && !this.fresh && document.activeElement === document.body) (this.mode === 'line' ? this.addL : this.addM).focus({ preventScroll: true });
     const errors = this.problems.filter((p) => p.level === 'error').length;
     this.left.textContent = errors ? `${count(errors, 'thing')} must be corrected first.` : ''; this.build.classList.toggle('ghost', !!errors);
   }
@@ -164,7 +168,7 @@ class Editor {
   overview() {
     const g = this.graph, list = (kind, title) => el('details', { open: !this.shut[kind], ontoggle: (e) => { this.shut[kind] = !e.target.open; } }, el('summary', { 'data-k': `list-${kind}` }, title, el('span', {}, String(g[LISTS[kind]].length))), g[LISTS[kind]].map((_, i) => this.row(kind, i)));
     return [
-      el('h1', {}, 'Check the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? find(this.id).label : CORRECTED}.`), this.same() ? null : this.reset,
+      el('h1', { tabindex: -1 }, 'Check the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? find(this.id).label : CORRECTED}.`), this.same() ? null : this.reset,
       el('section', { class: 'ed-problems' }, el('h2', {}, this.problems.length ? 'To look at' : 'Nothing left to look at'), this.problems.map((p, n) => el('div', { class: `ed-problem ${p.level}` },
         el('button', { 'data-k': `problem${n}`, disabled: p.at?.i === undefined, onclick: () => this.select(p.at) }, el('b', {}, p.where), el('span', {}, p.text)),
         p.level === 'unsure' ? el('button', { class: 'ed-ok', onclick: () => this.confirm(p.where) }, 'It is right') : null))),
@@ -200,13 +204,22 @@ class Editor {
     const id = `ed-${k}`, err = el('small', { class: 'ed-err', id: `${id}-e`, role: 'alert' });
     const input = el('input', { id, 'data-k': k, value, maxlength: max, type, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': `${id}-e`, inputmode: type === 'number' ? 'decimal' : null, step: type === 'number' ? 'any' : null,
       onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); input.value = value; input.blur(); } },
-      onchange: () => { const v = input.value.trim(); if (v === String(value)) return; this.typing = true; const wrong = save(v); this.typing = false; if (typeof wrong === 'string') { err.textContent = wrong; input.setAttribute('aria-invalid', 'true'); } } });
+      onchange: () => { const v = input.value.trim(); err.textContent = ''; input.removeAttribute('aria-invalid'); if (v === String(value)) return; this.typing = true; const wrong = save(v); this.typing = false; if (typeof wrong === 'string') { err.textContent = wrong; input.setAttribute('aria-invalid', 'true'); } } });
     return el('div', { class: 'ed-field' }, el('label', { for: id }, label), el('div', {}, input, after ? el('span', {}, after) : null), err);
   }
   number(label, k, value, save, after, [min, max]) { return this.text(label, k, String(value), (v) => { const n = Number(v.replace(',', '.')); if (!v || !(n >= min && n <= max)) return `Between ${min} and ${max}.`; save(n); }, 8, 'number', after); }
+  // With the keyboard every arrow or letter changes a closed list. The value counts
+  // once you move on or press Enter, a choice with the mouse counts at once.
+  pick(props, options, save) {
+    let keyed = false, open = null; const now = (v) => { open = null; if (v === first) return; this.typing = true; save(v); this.typing = false; };
+    const list = el('select', { ...props,
+      onpointerdown: () => { keyed = false; }, onkeydown: (e) => { if (e.key === 'Enter' && open !== null) { e.preventDefault(); return now(open); } keyed = !['Enter', ' ', 'F4', 'Tab'].includes(e.key) && !e.altKey; },
+      onchange: (e) => { if (keyed) open = e.target.value; else now(e.target.value); }, onblur: () => { if (open !== null) now(open); } }, options), first = list.value;
+    return list;
+  }
   select_(label, k, options, value, save) {
     const id = `ed-${k}`, known = options.some(([v]) => v === value);
-    return el('div', { class: 'ed-field' }, el('label', { for: id }, label), el('select', { id, 'data-k': k, onchange: (e) => save(e.target.value) }, known ? null : el('option', { value, selected: true, disabled: true }, value || 'Please choose'), options.map(([v, t]) => el('option', { value: v, selected: v === value }, t))));
+    return el('div', { class: 'ed-field' }, el('label', { for: id }, label), this.pick({ id, 'data-k': k }, [known ? null : el('option', { value, selected: true, disabled: true }, value || 'Please choose'), ...options.map(([v, t]) => el('option', { value: v, selected: v === value }, t))], save));
   }
   head(kind, title, extra) {
     const mine = this.problems.filter((p) => p.at?.kind === kind && p.at.i === this.sel.i);
@@ -223,7 +236,7 @@ class Editor {
       el('section', { class: 'ed-form' },
         this.text('Tag', 'tag', e.tag, (v) => { const w = edit.badName(g, v, e.tag); if (w) return w; this.change((c, x) => edit.renameMachine(c, x, v)); }, 24),
         this.text('Name', 'name', e.name || '', (v) => v ? this.change((c, x) => { x.name = v; }) : 'It needs a name.', 60),
-        this.select_('Type', 'type', edit.KINDS.map((k) => [k.type, k.label]), e.type, (v) => this.change((c, x) => edit.setType(c, x, v))),
+        this.select_('Type', 'type', edit.KINDS.map((k) => [k.type, k.label]), e.type, (v) => this.setType(e, v)),
         T?.vessel ? el('label', { class: 'ed-tick' }, el('input', { type: 'checkbox', 'data-k': 'psv', checked: !!e.reliefValve, onchange: (ev) => { const v = ev.target.checked; this.change((c, x) => { x.reliefValve = v; }); } }), 'Has a relief valve') : null),
       el('section', { class: 'ed-links' }, el('h2', {}, at.length ? 'Its lines' : 'No line yet'), at.map(({ l, side }, n) => { const i = g.lines.indexOf(l); return el('button', { class: 'ed-row', 'data-k': `at${n}`, onclick: () => this.select({ kind: 'line', i }) }, el('b', {}, l.id), el('span', {}, side === 'to' ? `in, from ${this.end(l.from)}` : `out, to ${this.end(l.to)}`)); }),
         el('div', { class: 'ed-two' }, ['in', 'out'].map((way) => el('button', { 'data-k': `new-${way}`, onclick: () => this.addLineAt(e, way) }, `Add a line ${way}`)))),
@@ -233,6 +246,11 @@ class Editor {
         this.number('Runs without a failure for', 'mtbf', e.mtbf ?? T?.mtbf ?? LIFE, (v) => this.change((c, x) => { x.mtbf = v; }, { settled: false }), 'years', [0.1, 200])) : null,
       this.remove('Delete this machine', (c, x) => { const n = at.length; edit.removeMachine(c, x); return `${x.tag} deleted.${n ? ` ${count(n, 'line')} now ${n === 1 ? 'has' : 'have'} an open end.` : ''}`; })];
   }
+  setType(e, type) {
+    let guessed; this.change((c, x) => { guessed = edit.setType(c, x, type); });
+    if (!guessed) return;
+    this.now.uncertain = [...this.now.uncertain, { where: e.tag, text: 'Do its lines sit at the right connections? They were guessed.' }]; this.save(); this.draw();
+  }
   addLineAt(e, way) { this.sel = null; this.fresh = true; const E = { tag: e.tag }, open = { label: 'Open end' }; this.change((c) => { edit.addLine(c, ...(way === 'out' ? [E, open] : [open, E])); return 'Line added. Choose where its other end goes.'; }, { select: (c) => ({ kind: 'line', i: c.lines.length - 1 }) }); }
 
   line(l) {
@@ -241,9 +259,10 @@ class Editor {
       const E = l[side], e = E.tag && g.equipment.find((x) => x.tag === E.tag), value = E.tag ? `m:${E.tag}` : E.line ? `l:${E.line}` : 'open', id = `ed-${side}`;
       const opt = (v, t) => el('option', { value: v, selected: v === value }, t), gone = (E.tag && !e) || (E.line && !free.some((x) => x.id === E.line));
       return el('div', { class: 'ed-end' },
-        el('div', { class: 'ed-field' }, el('label', { for: id }, label), el('select', { id, 'data-k': side, onchange: (ev) => { const v = ev.target.value; this.change((c, x) => edit.setEnd(c, x, side, v === 'open' ? { label: 'Open end' } : v[0] === 'm' ? { tag: v.slice(2) } : { line: v.slice(2) })); } },
+        el('div', { class: 'ed-field' }, el('label', { for: id }, label), this.pick({ id, 'data-k': side }, [
           gone ? el('option', { value, selected: true, disabled: true }, `${E.tag || E.line} (not possible)`) : null, opt('open', 'Open end'),
-          el('optgroup', { label: 'Machines' }, g.equipment.map((x) => opt(`m:${x.tag}`, `${x.tag}, ${x.name}`))), el('optgroup', { label: 'Lines' }, free.map((x) => opt(`l:${x.id}`, `${x.id}, ${this.end(x.from)} to ${this.end(x.to)}`))))),
+          el('optgroup', { label: 'Machines' }, g.equipment.map((x) => opt(`m:${x.tag}`, `${x.tag}, ${x.name}`))), el('optgroup', { label: 'Lines' }, free.map((x) => opt(`l:${x.id}`, `${x.id}, ${this.end(x.from)} to ${this.end(x.to)}`)))],
+          (v) => this.change((c, x) => edit.setEnd(c, x, side, v === 'open' ? { label: 'Open end' } : v[0] === 'm' ? { tag: v.slice(2) } : { line: v.slice(2) })))),
         e ? this.select_('Connection', `${side}-port`, edit.portsOf(e.type).map((p) => [p.port, p.label]), E.port, (v) => this.change((c, x) => edit.setEnd(c, x, side, edit.endAt(e, v)))) : null,
         !E.tag && !E.line ? this.text('Text at the open end', `${side}-label`, E.label || '', (v) => this.change((c, x) => { x[side] = v ? { label: v } : {}; }), 30) : null);
     };
