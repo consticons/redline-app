@@ -20,16 +20,10 @@ export class SavePanel {
     this.button = el('button', { class: 'btn ghost', onclick: () => this.save() });
     this.tick = el('input', { type: 'checkbox', checked: !!src.kept?.drawing, onchange: () => { this.chosen = true; this.draw(); } });
     this.ask = el('label', {}, this.tick, el('span', {}, 'Store my drawing in my account, too.', el('span', { class: 'wide-only' }, ' If not, it stays in this browser.')));
-<<<<<<< HEAD
     const file = el('button', { class: 'keep-file', onclick: () => { const g = view.base(); download(toJson(g, src.kept?.uncertain), g.name); } }, 'Download as a JSON file');
     view.keep.replaceChildren(this.ask, this.button, file, this.say); view.changed = () => this.draw();
-    account?.watch(() => this.draw(), signal);
-    this.draw();
-=======
-    view.keep.replaceChildren(this.ask, this.button, this.say); view.changed = () => this.draw();
     account?.watch(() => { this.look(); this.draw(); }, signal);
     this.look(); this.draw();
->>>>>>> origin/claude/accounts
   }
   // Is the drawing in the account? What is open here may be older than that.
   look() { this.looking = drawingStored(this.src.id).then((is) => { this.inAccount = is; if (!this.chosen) this.tick.checked = is; this.draw(); }).catch(() => {}); }
