@@ -297,6 +297,12 @@ function freeEnd(g, me, { p, d }, E) { // a short piece into the open
   const all = [140, 90, 50].flatMap((n) => ways.map((w) => [p[0] + w[0] * n, p[1] + w[1] * n])).filter(inside);
   return all.find((q) => !g.equipment.some((e) => { const [w, h] = sizeOf(e); return Math.abs(e.x - q[0]) < w / 2 + 10 && Math.abs(e.y - q[1]) < h / 2 + 10; })) || all[0] || [p[0] + ways[0][0] * 30, p[1] + ways[0][1] * 30];
 }
+// The product arrived at an open end that is connected now, or at a part that is gone.
+export function keepGoal(before, g) {
+  const open = (x) => { const l = !x.equipment.some((e) => e.tag === x.goal) && lineOf(x, x.goal); return l && !l.to.tag && !l.to.line; };
+  if (before.goal === g.goal && open(before) && !open(g)) { const l = lineOf(g, g.goal); if (l?.to.tag) g.goal = l.to.tag; else delete g.goal; }
+  if (!g.goal) delete g.goalBy; // the app chooses again
+}
 export function setEnd(g, l, side, E) { return E.tag && E.tag === l[side].tag ? onPaper(g, () => connect(g, l, side, E)) : connect(g, l, side, E); }
 function connect(g, l, side, E) {
   if (E.tag && !E.port) E = pickPort(g, machineOf(g, E.tag), side, l);

@@ -128,6 +128,12 @@ for (const id of IDS) for (const e0 of load(id).equipment) for (const via of ['g
   edit.swapStreams(g, e); const now = edit.streamsOf(g, e).map((p) => p.map((x) => x.id)); sound(g, 'other streams'); check(was[0].split(',')[1] === now[1][1] && was[0].split(',')[0] === now[0][0], `streams: ${was} then ${now}`);
   edit.swapStreams(g, e); check(String(edit.streamsOf(g, e).map((p) => p.map((x) => x.id).join())) === String(was), 'swapping twice'); sound(g, 'streams back');
 }
+{ // where the product arrives follows what is done to that place
+  const g = load('skid'), x = l(g, 'W-706'); edit.setEnd(g, x, 'to', { label: 'Out' }); g.goal = 'W-706'; g.goalBy = 'you';
+  const a = structuredClone(g); edit.setEnd(a, l(a, 'W-706'), 'to', { tag: 'T-702' }); edit.keepGoal(g, a); check(a.goal === 'T-702' && a.goalBy === 'you', `the end is connected, the goal is ${a.goal}`);
+  const b = structuredClone(g); edit.removeLine(b, l(b, 'W-706')); edit.keepGoal(g, b); check(!b.goal && !b.goalBy, 'the chosen end is gone');
+  const c = structuredClone(g); edit.renameLine(c, l(c, 'W-706'), 'X'); edit.keepGoal(g, c); check(c.goal === 'X' && c.goalBy === 'you', 'the chosen end is renamed');
+}
 { // the answers to the points: leaving an open end as it is settles it
   const g = load('skid'); edit.removeMachine(g, m(g, 'F-701B')); const p = edit.check(g).filter((x) => /is open/.test(x.text)); check(p.length === 2 && p.every((x) => edit.answers(x, g).ok && ['from', 'to'].includes(edit.answers(x, g).fix.field)), 'answers to an open end');
   for (const x of p) edit.accept(g, x, []); check(!edit.check(g).some((x) => /is open/.test(x.text)), 'an accepted open end is still listed');

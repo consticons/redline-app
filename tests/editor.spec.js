@@ -189,6 +189,8 @@ test('taking back while a line is held only lets go of it', async ({ page, hasTo
   const path = async () => String((await saved(page)).lines.find((l) => l.id === 'W-703').path);
   await pull(25); await page.mouse.up(); await expect(page.locator('.ed-said')).toContainText('new way'); const first = await path();
   await pull(25); await page.keyboard.press('Control+z'); await page.mouse.up(); expect(await path()).toBe(first);
+  const b = await page.locator('.ed-pull:not([hidden])').first().boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.keyboard.press('Control+z'); // pressed, not moved yet
+  await page.mouse.move(b.x + 80, b.y + 80, { steps: 3 }); await page.mouse.up(); expect(await path()).toBe(first);
   await page.keyboard.press('Control+z'); await expect(page.locator('.ed-bar').getByRole('button', { name: 'Redo' })).toBeEnabled(); await expect(page.locator('.ed-bar').getByRole('button', { name: 'Undo' })).toBeDisabled();
 });
 
@@ -198,4 +200,9 @@ test('a plan built by hand delivers where it ends', async ({ page }) => {
   for (const [type, x, y] of [['tank', 200, 400], ['pump', 600, 600], ['tank', 1200, 400]]) { await page.getByRole('button', { name: 'Add a machine' }).click(); await page.getByLabel('Which machine').selectOption(type); await page.waitForTimeout(350); await click(page, x, y); }
   for (const pair of [[[200, 400], [600, 600]], [[600, 600], [1200, 400]]]) { await page.getByRole('button', { name: 'Add a line', exact: true }).click(); await page.waitForTimeout(350); for (const p of pair) await click(page, ...p); }
   await page.locator('.ed-back').click(); await expect(field(page, 'goal')).toHaveValue('T-102'); await expect(page.locator('.ed-problems h2')).toHaveText('Nothing left to look at');
+});
+
+test('an answer settles only its own point', async ({ page }) => {
+  await own(page, 'diesel.svg'); const mine = point(page, 'L-5'); await expect(mine).toHaveCount(2);
+  await mine.getByRole('button', { name: 'Turn it around' }).click(); await expect(mine).toHaveCount(1); await expect(mine).toContainText('No pipe size');
 });

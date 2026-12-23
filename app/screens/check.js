@@ -73,11 +73,13 @@ class Editor {
   get graph() { return this.now.graph; }
   get item() { return this.sel?.i === undefined ? null : this.graph[LISTS[this.sel.kind]][this.sel.i]; }
   // fn gets a copy of the graph and the selected item in it. It may return a text for the status line.
-  change(fn, { select, settled = true, aim = false } = {}) {
+  change(fn, { select, settled = true, aim = false, answered } = {}) {
     const graph = structuredClone(this.graph), item = this.item && graph[LISTS[this.sel.kind]][this.sel.i], name = item && (item.tag ?? item.id);
     let uncertain = this.now.uncertain; const said = fn(graph, item);
+    edit.keepGoal(this.graph, graph);
     if (aim) graph.goalBy = 'you'; else if (!this.printed.equipment.length && !graph.goalBy) delete graph.goal; // a plan that is being built by hand: the end is where it ends now
     if (item && settled) uncertain = uncertain.filter((u) => u.where !== name); // whoever corrects it has looked at it
+    if (answered) uncertain = uncertain.filter((u) => u.where !== answered.where || u.text !== answered.text); // only this one, not what else is open there
     if (aim) uncertain = uncertain.filter((u) => !/what the plant is for/.test(u.text));
     uncertain = edit.doubtsLeft(this.graph, graph, uncertain);
     this.past.push({ now: this.now, sel: this.sel }); if (this.past.length > 100) this.past.shift(); this.future = [];
@@ -95,21 +97,22 @@ class Editor {
     const kept = await saveDraft(this.src, { graph: this.graph, uncertain: this.now.uncertain, corrected: !this.same() });
     if (this.lost === kept) { this.lost = !kept; this.draw(); }
   }
-  step(from, to) { const s = from.pop(); if (!s) return; to.push({ now: this.now, sel: this.sel }); this.now = s.now; this.sel = s.sel; this.mode = this.first = null; if (this.item === undefined) this.sel = null; this.say(''); this.save(); this.draw(); }
+  step(from, to) { const s = from.pop(); if (!s) return; if (!s.sel !== !this.sel) { this.leaveList(); this.fresh = true; } to.push({ now: this.now, sel: this.sel }); this.now = s.now; this.sel = s.sel; this.mode = this.first = null; if (this.item === undefined) this.sel = null; this.say(''); this.save(); this.draw(); }
   undo() { this.step(this.past, this.future); }
   redo() { this.step(this.future, this.past); }
   startOver() { this.past.push({ now: this.now, sel: this.sel }); this.future = []; this.now = this.start; this.sel = this.mode = this.first = null; this.touched = true; this.save(); this.say(this.src.base ? 'Back to the prepared result.' : 'Back to the drawing as it was read.', true); this.draw(); }
   same() { return JSON.stringify(this.graph) === JSON.stringify(this.start.graph) && JSON.stringify(this.now.uncertain) === JSON.stringify(this.start.uncertain); }
 
   say(text, canUndo = false) { this.said.textContent = text; this.again.hidden = !text || !canUndo; }
-  select(sel) { if (!this.sel) this.was = this.scroll; this.sel = sel?.i === undefined ? null : { kind: sel.kind, i: sel.i }; this.say(''); this.fresh = true; this.draw(); }
+  leaveList() { if (!this.sel) this.was = this.scroll; } // to come back to the same place
+  select(sel) { this.leaveList(); this.sel = sel?.i === undefined ? null : { kind: sel.kind, i: sel.i }; this.say(''); this.fresh = true; this.draw(); }
   get pageScrolls() { return getComputedStyle(this.panel).overflowY === 'visible'; } // on an upright phone
   get scroll() { return this.pageScrolls ? scrollY : this.panel.scrollTop; }
   zoomed(k) { const text = k > 1 ? 'Show the whole drawing' : 'Zoom in'; this.zoomB.setAttribute('aria-pressed', k > 1); this.zoomB.setAttribute('aria-label', text); this.zoomB.title = text; this.zoomB.querySelector('path').setAttribute('d', k > 1 ? CLOSER.replace('M9 6.5V11.5', '') : CLOSER); }
   setMode(mode) { this.mode = mode; this.first = this.nag = null; this.say(''); this.draw(); }
   key(e) {
     const back = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z';
-    if ((e.key === 'Escape' || back) && this.view?.start?.moving) { e.preventDefault(); return this.view.cancel(); } // lets go of what is held, no more
+    if ((e.key === 'Escape' || back) && this.view?.start) { e.preventDefault(); return this.view.cancel(); } // lets go of what is held, no more
     if (e.key === 'Escape' && (this.mode || this.sel) && !e.target.closest?.('select')) { if (this.mode) this.setMode(null); else this.select(null); return; }
     if (e.target.matches?.('input,select')) return;
     if (back && this.now) { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); }
@@ -117,6 +120,7 @@ class Editor {
 
   // --- on the drawing ---
   move(i, x, y, done) {
+    if (this.sel?.kind !== 'machine' || this.sel.i !== i) { this.leaveList(); this.fresh = true; } // its panel opens at the top
     this.sel = { kind: 'machine', i };
     if (done === null) { this.preview = null; this.drawSheet(); return this.draw(); }
     if (done) return this.change((g, e) => edit.moveMachine(g, e, x, y), { settled: false });
@@ -138,11 +142,11 @@ class Editor {
     }
     const end = (h) => (h?.kind === 'machine' ? { tag: g.equipment[h.i].tag } : h?.kind === 'line' ? { line: g.lines[h.i].id } : { label: 'Open end' });
     if (hit && hit.kind === this.first.kind && hit.i === this.first.i) { this.nag = 'That is where it starts. Now click where the line ends.'; return this.drawHint(); }
-    const first = this.first; this.mode = this.first = this.nag = null; this.sel = null;
+    this.leaveList(); const first = this.first; this.mode = this.first = this.nag = null; this.sel = null;
     this.change((c) => `${edit.addLine(c, end(first), end(hit), { from: first.kind === 'line' ? first.p : undefined, to: hit?.kind === 'machine' ? undefined : p }).id} added.`, { select: (c) => ({ kind: 'line', i: c.lines.length - 1 }) });
   }
   addMachine(x, y) {
-    const type = this.kind.value; this.mode = null; this.sel = null; this.fresh = true;
+    this.leaveList(); const type = this.kind.value; this.mode = null; this.sel = null; this.fresh = true;
     this.change((g) => `${edit.addMachine(g, type, Math.round(x / 5) * 5, Math.round(y / 5) * 5).tag} added. Drag it to move it.`, { select: (g) => ({ kind: 'machine', i: g.equipment.length - 1 }) });
   }
 
@@ -231,7 +235,7 @@ class Editor {
       if (how === 'swap') { edit.swapStreams(g, x); return `${name}: ${this.pairs(edit.streamsOf(g, x))}.`; }
       if (how === 'control') { x.kind = 'control'; if (x.name === 'Valve') x.name = 'Control valve'; return `${name} is a control valve now.`; }
       edit.removeLine(g, x); return `${name} deleted.`;
-    }, { select: how === 'delete' ? null : inside }); this.past.at(-1).sel = inside; // undo leads back to where one was
+    }, { select: how === 'delete' ? null : inside, settled: false, answered: p }); this.past.at(-1).sel = inside; // undo leads back to where one was
   }
   goTo(field) { const n = this.panel.querySelector(`[data-k="${field}"]`); if (!n) return; n.focus({ preventScroll: true }); n.scrollIntoView({ block: this.pageScrolls ? 'nearest' : 'center' }); n.classList.add('ed-here'); }
   stream([a, b]) { const [from, to] = [this.end(a.from), this.end(b.to)]; return from === to ? `${from} and back` : `${from} to ${to}`; }
@@ -310,7 +314,7 @@ class Editor {
       T?.mtbf !== 0 ? el('section', { class: 'ed-form' }, el('h2', {}, 'Assumed'), el('p', {}, 'Typical values, not from the drawing.'),
         load ? this.number('Can carry, as a share of the need', 'capacity', Math.round(load * 100), (v) => this.change((c, x) => { x.capacity = v / 100; }, { settled: false }), '%', [1, 1000]) : null,
         this.number('Runs without a failure for', 'mtbf', e.mtbf ?? T?.mtbf ?? LIFE, (v) => this.change((c, x) => { x.mtbf = v; }, { settled: false }), 'years', [0.1, 200])) : null,
-      el('p', { class: 'ed-narrow ed-tip' }, 'Drag it on the drawing to move it.'),
+      el('div', { class: 'ed-narrow ed-tip' }, el('p', {}, 'Drag it on the drawing to move it.'), this.same() ? null : this.lookB()),
       this.remove('Delete this machine', (c, x) => { const n = at.length; edit.removeMachine(c, x); return `${x.tag} deleted.${n ? ` ${count(n, 'line')} now ${n === 1 ? 'has' : 'have'} an open end.` : ''}`; })];
   }
   setType(e, type) {
@@ -318,7 +322,7 @@ class Editor {
     if (!guessed) return;
     this.now.uncertain = [...this.now.uncertain, { where: e.tag, text: 'Do its lines sit at the right connections? They were guessed.' }]; this.save(); this.draw();
   }
-  addLineAt(e, way) { this.sel = null; this.fresh = true; const E = { tag: e.tag }, open = { label: 'Open end' }; this.change((c) => { edit.addLine(c, ...(way === 'out' ? [E, open] : [open, E])); return 'Line added. Choose where its other end goes.'; }, { select: (c) => ({ kind: 'line', i: c.lines.length - 1 }) }); }
+  addLineAt(e, way) { this.leaveList(); this.sel = null; this.fresh = true; const E = { tag: e.tag }, open = { label: 'Open end' }; this.change((c) => { edit.addLine(c, ...(way === 'out' ? [E, open] : [open, E])); return 'Line added. Choose where its other end goes.'; }, { select: (c) => ({ kind: 'line', i: c.lines.length - 1 }) }); }
 
   line(l) {
     const g = this.graph, hanging = edit.hangingOn(g, l), free = g.lines.filter((x) => !hanging.has(x)), valves = g.valves.map((v, i) => [v, i]).filter(([v]) => v.line === l.id);

@@ -36,9 +36,10 @@ test('a finger moves the selected machine, and scrolls everywhere else', async (
   await page.evaluate(() => scrollTo(0, 0));
   const tank = await at(130, 200); await page.touchscreen.tap(tank.x, tank.y);
   await expect(page.getByRole('heading', { name: 'T-401' })).toBeVisible();
-  await swipe(await at(130, 200), 32, 32);
+  await page.waitForTimeout(400); const unit = 1600 / (await page.locator('.ed-paper').boundingBox()).width; expect(unit).toBeLessThan(2.5); // the drawing has come closer
+  await swipe(await at(130, 200), 40, 40);
   await expect(undo).toBeEnabled();
-  const [x, y] = await middle(); expect(Math.abs(x - 261)).toBeLessThan(12); expect(Math.abs(y - 331)).toBeLessThan(12);
+  const [x, y] = await middle(); expect(Math.abs(x - 130 - 40 * unit)).toBeLessThan(12); expect(Math.abs(y - 200 - 40 * unit)).toBeLessThan(12);
   await page.getByRole('button', { name: 'Show the corrected' }).click();
   await expect(page.getByRole('button', { name: 'Show the original' })).toBeVisible();
   await undo.click();

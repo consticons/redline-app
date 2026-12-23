@@ -106,9 +106,9 @@ export class SheetView {
     const s = this.start;
     if (s?.piece >= 0) { const n = this.grips[s.piece]; if (s.to && n) Object.assign(n.style, n.classList.contains('level') ? { top: `${(s.to[1] / SHEET.h) * 100}%` } : { left: `${(s.to[0] / SHEET.w) * 100}%` }); return; } // it is held, so it must stay in the page
     for (const n of this.grips) n.remove(); this.grips = []; if (!l) return;
-    const path = bendable(this.graph, l, this.onPrint) ?? [], on = this.marked.valves.filter((v) => v.line === l.id);
+    const path = bendable(this.graph, l, this.onPrint) ?? [], on = [...this.marked.valves.filter((v) => v.line === l.id), ...this.signs];
     this.grips = path.slice(1).map((b, i) => {
-      const a = path[i], level = Math.abs(a[1] - b[1]) < 0.01, free = (t) => { const p = between(a, b, t); return Math.min(60, ...on.map((v) => Math.hypot(v.x - p[0], v.y - p[1]))); }, t = [0.5, 0.3, 0.7].sort((x, y) => free(y) - free(x))[0], [x, y] = between(a, b, t);
+      const a = path[i], level = Math.abs(a[1] - b[1]) < 0.01, free = (t) => { const p = between(a, b, t); return Math.min(60, ...on.map((v) => Math.hypot(v.x - p[0], v.y - p[1]))); }, t = [0.5, 0.28, 0.72].sort((x, y) => free(y) - free(x))[0], [x, y] = between(a, b, t);
       return el('div', { class: `ed-pull ${level ? 'level' : ''}`, hidden: Math.hypot(a[0] - b[0], a[1] - b[1]) < 24, style: `left:${(x / SHEET.w) * 100}%;top:${(y / SHEET.h) * 100}%` });
     });
     this.paper.append(...this.grips);
@@ -131,6 +131,7 @@ export class SheetView {
       ...(line ? [svg('circle', { cx: line.path[0][0], cy: line.path[0][1], r: 9, class: 'm-start' }), arrow(line.path)] : []),
       ...[...badge.values()].map(([at, sign]) => { const [x, y] = spot(at), t = svg('text', { x, y: y + 7, 'text-anchor': 'middle' }); t.textContent = sign; return svg('g', { class: 'm-badge' }, svg('circle', { cx: x, cy: y, r: 16 }), t); }),
     );
+    this.signs = [...badge.values()].map(([at]) => spot(at)).map(([x, y]) => ({ x, y }));
     this.handles(!mode && line ? this.graph.lines[sel.i] : null);
     const m = !mode && sel?.kind === 'machine' && graph.equipment[sel.i]; this.grip.hidden = !m;
     if (m) { const [w, h] = sizeOf(m); Object.assign(this.grip.style, { left: `${(m.x / SHEET.w) * 100}%`, top: `${(m.y / SHEET.h) * 100}%`, width: `${((w + 22) / SHEET.w) * 100}%`, height: `${((h + 22) / SHEET.h) * 100}%` }); }
