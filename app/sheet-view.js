@@ -36,7 +36,7 @@ export class SheetView {
   look(k, x, y) {
     const fit = (v) => Math.min(1 - 1 / k, Math.max(0, v)); if (k < 1.05) k = 1; this.z = { k, x: fit(x), y: fit(y) };
     this.paper.style.transform = k === 1 ? '' : `scale(${k}) translate(${-this.z.x * 100}%,${-this.z.y * 100}%)`;
-    this.node.classList.toggle('near', k > 1); this.on.zoom?.(k);
+    this.paper.style.setProperty('--k', k); this.node.classList.toggle('near', k > 1); this.on.zoom?.(k);
   }
   // Brings what was selected into view. On a phone it also comes closer.
   reveal(sel) {
@@ -106,7 +106,7 @@ export class SheetView {
     const s = this.start;
     if (s?.piece >= 0) { const n = this.grips[s.piece]; if (s.to && n) Object.assign(n.style, n.classList.contains('level') ? { top: `${(s.to[1] / SHEET.h) * 100}%` } : { left: `${(s.to[0] / SHEET.w) * 100}%` }); return; } // it is held, so it must stay in the page
     for (const n of this.grips) n.remove(); this.grips = []; if (!l) return;
-    const path = bendable(this.graph, l, this.onPrint), on = this.marked.valves.filter((v) => v.line === l.id);
+    const path = bendable(this.graph, l, this.onPrint) ?? [], on = this.marked.valves.filter((v) => v.line === l.id);
     this.grips = path.slice(1).map((b, i) => {
       const a = path[i], level = Math.abs(a[1] - b[1]) < 0.01, free = (t) => { const p = between(a, b, t); return Math.min(60, ...on.map((v) => Math.hypot(v.x - p[0], v.y - p[1]))); }, t = [0.5, 0.3, 0.7].sort((x, y) => free(y) - free(x))[0], [x, y] = between(a, b, t);
       return el('div', { class: `ed-pull ${level ? 'level' : ''}`, hidden: Math.hypot(a[0] - b[0], a[1] - b[1]) < 24, style: `left:${(x / SHEET.w) * 100}%;top:${(y / SHEET.h) * 100}%` });
@@ -117,9 +117,8 @@ export class SheetView {
   show(graph, printed, { sel, first, problems = [], clean, mode }) {
     Object.assign(this, { graph, sel, mode, clean });
     this.node.classList.toggle('clean', clean); this.node.classList.toggle('aim', !!mode);
-    if (clean) drawSheet(this.canvas, graph, { width: 2000 }); else drawChanges(this.canvas, graph, printed, { width: 2000 });
-    this.onPrint = this.own && !clean; this.marked = this.onPrint ? onDrawing(graph) : graph; // the marks lie on what is drawn
-    if (this.onPrint && sel?.kind === 'line') this.marked.lines[sel.i].path = bendable(graph, graph.lines[sel.i], true); // and the handles on the marks
+    this.onPrint = this.own && !clean; const seen = this.onPrint ? onDrawing : (g) => g; this.marked = seen(graph); // the marks lie on what is drawn
+    if (clean) drawSheet(this.canvas, graph, { width: 2000 }); else drawChanges(this.canvas, this.marked, seen(printed), { width: 2000 });
     graph = this.marked;
     const is = (x, kind, i) => x?.kind === kind && x.i === i, cls = (kind, i, more = '') => `m-${kind} ${is(sel, kind, i) ? 'sel' : ''} ${is(first, kind, i) ? 'first' : ''} ${more}`;
     const badge = new Map(); for (const p of problems) if (p.at?.i !== undefined && !badge.has(`${p.at.kind}${p.at.i}`)) badge.set(`${p.at.kind}${p.at.i}`, [p.at, p.level === 'error' ? '!' : '?']);

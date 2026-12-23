@@ -49,7 +49,7 @@ class Editor {
     } });
     const tool = (text, d, onclick, short = text) => el('button', { class: 'ed-tool', 'aria-label': text, title: text, onclick }, icon(d), el('span', { class: 'ed-long' }, text), el('span', { class: 'ed-short' }, short));
     this.undoB = tool('Undo', 'M7 4L3 8L7 12M3 8H12A5 4.5 0 0 1 12 17H8', () => this.undo()); this.redoB = tool('Redo', 'M13 4L17 8L13 12M17 8H8A5 4.5 0 0 0 8 17H12', () => this.redo());
-    this.kind = el('select', { 'aria-label': 'Which machine', onchange: () => { this.hint = null; this.draw(); } }, edit.KINDS.map((k) => el('option', { value: k.type, ...(k.type === 'pump' ? { selected: true } : {}) }, k.label)));
+    this.kind = el('select', { 'aria-label': 'Which machine', onchange: () => { this.draw(); } }, edit.KINDS.map((k) => el('option', { value: k.type, ...(k.type === 'pump' ? { selected: true } : {}) }, k.label)));
     this.addM = tool('Add a machine', 'M10 4V16M4 10H16', () => this.setMode(this.mode === 'machine' ? null : 'machine'), 'Machine'); this.addL = tool('Add a line', 'M3 14H9V6H17', () => this.setMode(this.mode === 'line' ? null : 'line'), 'Line');
     this.zoomB = tool('Zoom in', 'M13.5 13.5L17.5 17.5M9 3.5A5.5 5.5 0 1 1 9 14.5A5.5 5.5 0 1 1 9 3.5M6.5 9H11.5M9 6.5V11.5', () => { if (this.view.z.k > 1) this.view.look(1, 0, 0); else this.view.zoom(2.2); }); this.zoomB.classList.add('ed-only');
     this.look = ['Original', 'Corrected'].map((t, i) => el('button', { onclick: () => { this.clean = !!i; this.draw(); } }, t));
@@ -177,9 +177,10 @@ class Editor {
     const quit = el('button', { onclick: () => this.setMode(null) }, 'Cancel');
     if (this.mode === 'machine') this.hintBox.replaceChildren(this.kind, el('p', {}, 'Click the drawing where it stands.'), el('button', { onclick: () => { const s = edit.freeSpot(this.graph, this.kind.value); this.addMachine(s.x, s.y); } }, 'Find a free spot'), quit);
     else if (this.mode === 'line') this.hintBox.replaceChildren(el('p', {}, this.nag ?? (this.first ? 'Now click where the line ends. An empty spot makes an open end.' : 'Click the machine or line where the flow starts.')), quit);
-    else this.hintBox.replaceChildren(el('p', { class: 'ed-idle' }, this.sel?.kind === 'line' ? 'Drag a handle to pull the line somewhere else.' : 'Blue marks show what Redline knows. Click one to correct it, drag a machine to move it.'));
+    else this.hintBox.replaceChildren(el('p', { class: 'ed-idle' }, this.sel?.kind === 'line' ? this.pulling(this.item) : 'Blue marks show what Redline knows. Click one to correct it, drag a machine to move it.'));
   }
 
+  pulling(l) { return !this.view.onPrint || edit.bendable(this.graph, l, true) ? 'Drag a handle on the drawing to pull the line somewhere else.' : 'Show the corrected drawing to pull this line somewhere else.'; }
   name(at) { const x = this.graph[LISTS[at.kind]][at.i]; return x.tag ?? x.id ?? 'Valve'; }
   about(at) { // what it is, for people who do not know the tag
     const x = this.graph[LISTS[at.kind]][at.i]; return at.kind === 'machine' ? x.name : at.kind === 'line' ? `${this.end(x.from)} to ${this.end(x.to)}` : `${x.name || (x.kind === 'control' ? 'Control valve' : 'Hand valve')} on ${x.line}`;
@@ -197,7 +198,7 @@ class Editor {
     const n = this.problems.length, empty = !g.equipment.length, open = n && !this.problems.some((p) => p.level === 'error');
     return [
       el('h1', { tabindex: -1 }, 'Check the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? this.src.start : this.src.base ? CORRECTED : OWN_CORRECTED}.`),
-      this.same() ? null : el('div', { class: 'ed-two ed-state' }, this.reset, el('button', { class: 'ed-narrow', 'data-k': 'look', onclick: () => { this.clean = !this.clean; this.draw(); } }, this.clean ? 'Show the original' : 'Show the corrected')),
+      this.same() ? null : el('div', { class: 'ed-two ed-state' }, this.reset, this.lookB()),
       empty ? el('section', { class: 'ed-problems' }, el('h2', {}, 'Start with a machine'), el('p', {}, 'Choose “Add a machine”, say which one it is and click where it stands on the drawing. Then connect the machines with “Add a line”.'))
         : el('section', { class: 'ed-problems' }, el('h2', {}, n ? `${count(n, 'thing')} to look at` : 'Nothing left to look at'), open ? el('p', {}, 'Redline was not sure here. You can also build the plant now and come back later.') : null, this.problems.map((p, i) => this.problem(p, i))),
       empty ? null : [this.goal(), this.questions(), list('machine', 'Machines'), list('line', 'Lines'), list('valve', 'Valves')],
@@ -206,6 +207,7 @@ class Editor {
         this.text('What it delivers', 'plant-out', g.outputName || '', (v) => v ? this.change((c) => { c.outputName = v; }) : 'Say what comes out.', 60)),
     ];
   }
+  lookB() { return el('button', { class: 'ed-narrow', 'data-k': 'look', onclick: () => { this.clean = !this.clean; this.draw(); } }, this.clean ? 'Show the original' : 'Show the corrected'); }
   // One point to look at: which part, what about it, and the answers to it.
   problem(p, i) {
     const known = p.at?.i !== undefined, what = [el('b', {}, p.where), known ? el('i', {}, this.about(p.at)) : null, el('span', {}, p.text)];
@@ -229,7 +231,8 @@ class Editor {
     }, { select: how === 'delete' ? null : inside });
   }
   goTo(field) { const n = this.panel.querySelector(`[data-k="${field}"]`); if (!n) return; n.focus({ preventScroll: true }); n.scrollIntoView({ block: this.pageScrolls ? 'nearest' : 'center' }); n.classList.add('ed-here'); }
-  pairs(s) { return s.map(([a, b]) => `${this.end(a.from)} to ${this.end(b.to)}`).join(', and '); }
+  stream([a, b]) { const [from, to] = [this.end(a.from), this.end(b.to)]; return from === to ? `${from} and back` : `${from} to ${to}`; }
+  pairs(s) { return s.map((x) => this.stream(x)).join(', and '); }
   goal() {
     const g = this.graph, first = this.ends.length > 1 && g.goal === this.start.graph.goal && !this.problems.some((p) => /what the plant is for/.test(p.text));
     return el('section', { class: 'ed-form ed-goal' }, el('h2', {}, 'The product'),
@@ -291,19 +294,20 @@ class Editor {
 
   machine(e) {
     const g = this.graph, T = TYPES[e.type], at = edit.linesAt(g, e), streams = edit.streamsOf(g, e), load = (() => { for (const s of Object.values(g.services)) for (const q of s.groups) if (e.tag in q.m) return q.m[e.tag]; return null; })();
-    return [this.head('machine', e.tag || 'Machine', e.name && T && e.name !== T.label ? `${e.name}. Type: ${T.label}` : T?.label || 'Unknown type'), el('p', { class: 'ed-narrow ed-tip' }, 'Drag it on the drawing to move it.'),
+    return [this.head('machine', e.tag || 'Machine', e.name && T && e.name !== T.label ? `${e.name}. Type: ${T.label}` : T?.label || 'Unknown type'),
       el('section', { class: 'ed-form' },
         this.text('Tag', 'tag', e.tag, (v) => { const w = edit.badName(g, v, e.tag); if (w) return w; this.change((c, x) => edit.renameMachine(c, x, v)); }, 24),
         this.text('Name', 'name', e.name || '', (v) => v ? this.change((c, x) => { x.name = v; }) : 'It needs a name.', 60),
         this.select_('Type', 'type', edit.KINDS.map((k) => [k.type, k.label]), e.type, (v) => this.setType(e, v)),
         T?.vessel ? el('label', { class: 'ed-tick' }, el('input', { type: 'checkbox', 'data-k': 'psv', checked: !!e.reliefValve, onchange: (ev) => { const v = ev.target.checked; this.change((c, x) => { x.reliefValve = v; }); } }), 'Has a relief valve') : null),
-      streams ? el('section', {}, el('h2', {}, 'What belongs together'), streams.map(([a, b], n) => el('p', { class: 'ed-stream' }, `${n + 1}. From ${this.end(a.from)} to ${this.end(b.to)}`)), el('button', { class: 'ed-turn', 'data-k': 'swap', onclick: () => this.change((c, x) => { edit.swapStreams(c, x); return `${x.tag}: ${this.pairs(edit.streamsOf(c, x))}.`; }) }, 'Pair them the other way')) : null,
+      streams ? el('section', {}, el('h2', {}, 'What belongs together'), streams.map((x, n) => el('p', { class: 'ed-stream' }, `${n + 1}. ${this.stream(x)}`)), el('button', { class: 'ed-turn', 'data-k': 'swap', onclick: () => this.change((c, x) => { edit.swapStreams(c, x); return `${x.tag}: ${this.pairs(edit.streamsOf(c, x))}.`; }) }, 'Pair them the other way')) : null,
       el('section', { class: 'ed-links' }, el('h2', {}, at.length ? 'Its lines' : 'No line yet'), at.map(({ l, side }, n) => { const i = g.lines.indexOf(l); return el('button', { class: 'ed-row', 'data-k': `at${n}`, onclick: () => this.select({ kind: 'line', i }) }, el('b', {}, l.id), el('span', {}, side === 'to' ? `in, from ${this.end(l.from)}` : `out, to ${this.end(l.to)}`)); }),
         el('div', { class: 'ed-two' }, ['in', 'out'].map((way) => el('button', { 'data-k': `new-${way}`, onclick: () => this.addLineAt(e, way) }, `Add a line ${way}`)))),
       this.questions(e.tag),
       T?.mtbf !== 0 ? el('section', { class: 'ed-form' }, el('h2', {}, 'Assumed'), el('p', {}, 'Typical values, not from the drawing.'),
         load ? this.number('Can carry, as a share of the need', 'capacity', Math.round(load * 100), (v) => this.change((c, x) => { x.capacity = v / 100; }, { settled: false }), '%', [1, 1000]) : null,
         this.number('Runs without a failure for', 'mtbf', e.mtbf ?? T?.mtbf ?? LIFE, (v) => this.change((c, x) => { x.mtbf = v; }, { settled: false }), 'years', [0.1, 200])) : null,
+      el('p', { class: 'ed-narrow ed-tip' }, 'Drag it on the drawing to move it.'),
       this.remove('Delete this machine', (c, x) => { const n = at.length; edit.removeMachine(c, x); return `${x.tag} deleted.${n ? ` ${count(n, 'line')} now ${n === 1 ? 'has' : 'have'} an open end.` : ''}`; })];
   }
   setType(e, type) {
@@ -326,12 +330,13 @@ class Editor {
         e ? this.select_('Connection', `${side}-port`, edit.portsOf(e.type).map((p) => [p.port, p.label]), E.port, (v) => this.change((c, x) => edit.setEnd(c, x, side, edit.endAt(e, v)))) : null,
         !E.tag && !E.line ? this.text('Text at the open end', `${side}-label`, E.label || '', (v) => this.change((c, x) => { x[side] = v ? { label: v } : {}; }), 30) : null);
     };
-    return [this.head('line', l.id, `Line from ${this.end(l.from)} to ${this.end(l.to)}`), el('p', { class: 'ed-narrow ed-tip' }, 'Drag a handle on the drawing to pull the line somewhere else.'),
+    return [this.head('line', l.id, `Line from ${this.end(l.from)} to ${this.end(l.to)}`),
       el('section', { class: 'ed-form' }, end('from', 'Comes from'), end('to', 'Goes to'), el('button', { class: 'ed-turn', 'data-k': 'turn', onclick: () => this.change((c, x) => edit.turnAround(c, x)) }, 'Turn the flow around')),
       el('section', { class: 'ed-form' },
         this.text('Name', 'id', l.id, (v) => { const w = edit.badName(g, v, l.id); if (w) return w; this.change((c, x) => edit.renameLine(c, x, v)); }, 24),
         this.number('Pipe size DN', 'dn', l.dn || '', (v) => this.change((c, x) => { x.dn = v; }), 'mm', [6, 2000])),
       el('section', { class: 'ed-links' }, el('h2', {}, valves.length ? 'Its valves' : 'No valve on it'), valves.map(([, i]) => this.row('valve', i, `on${i}`)), el('div', { class: 'ed-two' }, el('button', { 'data-k': 'add-valve', onclick: () => { this.fresh = true; this.change((c, x) => `${edit.addValve(c, x).tag} added.`, { select: (c) => ({ kind: 'valve', i: c.valves.length - 1 }) }); } }, 'Add a valve'))),
+      el('div', { class: 'ed-narrow ed-tip' }, el('p', {}, this.pulling(l)), !this.view.onPrint || edit.bendable(g, l, true) ? null : this.lookB()),
       this.remove('Delete this line', (c, x) => { edit.removeLine(c, x); return `${x.id} deleted${valves.length ? `, with ${count(valves.length, 'valve')}` : ''}.`; })];
   }
 

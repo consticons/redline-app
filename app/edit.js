@@ -149,15 +149,17 @@ function seat(g, l) { // valves stay on their line
 // A line can be drawn by hand: one straight piece is pulled to the side, the
 // pieces beside it follow, both ends stay where they are connected.
 const along = (a, b) => (Math.abs(a[1] - b[1]) < 0.01 ? 1 : 0); // which coordinate a straight piece keeps: 1 if it is level
-export function bendable(g, l, printed) { // the path whose pieces can be pulled: as it is printed, if that is what one sees and it fits the plant
+// The path whose pieces can be pulled. null: it is printed in a way that our machine
+// has no connection for, so it can only be pulled on the corrected drawing.
+export function bendable(g, l, printed) {
   const p = printed ? pathOn(l) : l.path; if (p === l.path) return p;
   const flat = tidy(p), straight = segs(flat).every(([a, b]) => Math.abs(a[0] - b[0]) < 0.5 || Math.abs(a[1] - b[1]) < 0.5), dir = (side) => place(g, l, side, tip(l, side)).d;
   const fits = (d, a, b) => !d || (b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1] > 0.5;
-  return straight && flat.length > 1 && fits(dir('from'), flat[0], flat[1]) && fits(dir('to'), flat.at(-1), flat.at(-2)) ? flat : l.path;
+  return straight && flat.length > 1 && fits(dir('from'), flat[0], flat[1]) && fits(dir('to'), flat.at(-1), flat.at(-2)) ? flat : null;
 }
 // Pulls piece i to where p is. Returns false, and changes nothing, if there is no way.
 export function bend(g, l, i, p, printed) {
-  const shown = bendable(g, l, printed), all = segs(shown), k = all[i] && along(...all[i]); if (k === undefined) return false;
+  const shown = bendable(g, l, printed), all = segs(shown || []), k = all[i] && along(...all[i]); if (k === undefined) return false;
   const ends = [place(g, l, 'from', l.path[0]), place(g, l, 'to', l.path.at(-1))], n = all.length;
   const at = all.map(([a, b]) => [along(a, b), a[along(a, b)]]); // each piece: its direction and where it lies
   for (const [j, e] of [[0, ends[0]], [n - 1, ends[1]]]) if (e.d && j !== i) at[j][1] = e.p[at[j][0]]; // printed symbols can be larger or smaller than ours

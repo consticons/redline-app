@@ -28,7 +28,7 @@ test('a finger moves the selected machine, and scrolls everywhere else', async (
   await page.goto('/#/check/distillation');
   const sheet = page.locator('.ed-sheet'), undo = page.locator('.ed-bar').getByRole('button', { name: 'Undo' }); await expect(sheet).toBeVisible();
   const cdp = await page.context().newCDPSession(page), send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  const at = async (x, y) => { const b = await sheet.boundingBox(); return { x: b.x + (x / 1600) * b.width, y: b.y + (y / 900) * b.height }; };
+  const at = async (x, y) => { const b = await page.locator('.ed-paper').boundingBox(); return { x: b.x + (x / 1600) * b.width, y: b.y + (y / 900) * b.height }; };
   const swipe = async (from, dx, dy) => { await send('touchStart', from); for (let i = 1; i <= 8; i++) await send('touchMove', { x: from.x + (dx * i) / 8, y: from.y + (dy * i) / 8 }); await send('touchEnd'); };
   const middle = () => page.locator('.ed-grip').evaluate((n) => [parseFloat(n.style.left) * 16, parseFloat(n.style.top) * 9]);
   await swipe(await at(130, 200), 0, -60);

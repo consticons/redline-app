@@ -107,12 +107,41 @@ for (const id of IDS) for (const e0 of load(id).equipment) for (const via of ['g
     let x = load(id); edit.setEnd(x, l(x, line), side, E); x = again(x); check(lost(x, tag) === 0, `${id}: ${tag} still stops the plant although ${line} is open`);
   }
 }
+{ // drawing a line by hand: both ends stay connected, what hangs on it follows, and back is back
+  const g = load('skid'); let moved = 0, tried = 0;
+  for (const x of g.lines) for (let i = 0; i < x.path.length - 1; i++) for (const by of [-60, 45]) {
+    const h = structuredClone(g), y = l(h, x.id), [a, b] = [y.path[i], y.path[i + 1]], ends = JSON.stringify([y.from, y.to]); tried++;
+    const before = JSON.stringify(h), ok = edit.bend(h, y, i, [(a[0] + b[0]) / 2 + by, (a[1] + b[1]) / 2 + by]);
+    if (!ok) { check(JSON.stringify(h) === before, `${x.id}.${i}: refused, but changed`); continue; }
+    moved++; sound(h, `pulled ${x.id}.${i} by ${by}`); check(JSON.stringify([y.from, y.to]) === ends, `${x.id}: pulled off its connection`); check(!errors(again(h)).length, `pulled ${x.id}: ${errors(again(h))}`);
+  }
+  check(moved > tried * 0.6, `only ${moved} of ${tried} pieces can be pulled`);
+  const h = structuredClone(g), y = l(h, 'W-702'), was = String(y.path), i = 0; edit.bend(h, y, i, [y.path[0][0] + 70, 540]); check(String(y.path) !== was, 'the first piece moves');
+}
+{ // what is printed keeps its marks when only the direction, the type or a connection changes
+  const g = load('skid'), y = l(g, 'W-706'), path = y.path.map((p) => [p[0], p[1] + 3]); y.drawn = { path, now: String(y.path) };
+  edit.turnAround(g, y); check(String(y.drawn.path) === String(path.slice().reverse()) && y.drawn.now === String(y.path), 'a line that is turned around leaves the drawing');
+  edit.turnAround(g, y); check(String(y.drawn.path) === String(path) && y.drawn.now === String(y.path), 'and back');
+}
+{ // the two streams of a heat exchanger
+  const g = load('pharma'), e = m(g, 'E-301'), was = edit.streamsOf(g, e)?.map((p) => p.map((x) => x.id).join()); check(was?.length === 2, 'the streams of E-301');
+  edit.swapStreams(g, e); const now = edit.streamsOf(g, e).map((p) => p.map((x) => x.id)); sound(g, 'other streams'); check(was[0].split(',')[1] === now[1][1] && was[0].split(',')[0] === now[0][0], `streams: ${was} then ${now}`);
+  edit.swapStreams(g, e); check(String(edit.streamsOf(g, e).map((p) => p.map((x) => x.id).join())) === String(was), 'swapping twice'); sound(g, 'streams back');
+}
+{ // the answers to the points: leaving an open end as it is settles it
+  const g = load('skid'); edit.removeMachine(g, m(g, 'F-701B')); const p = edit.check(g).filter((x) => /is open/.test(x.text)); check(p.length === 2 && p.every((x) => edit.answers(x, g).ok && ['from', 'to'].includes(edit.answers(x, g).fix.field)), 'answers to an open end');
+  for (const x of p) edit.accept(g, x, []); check(!edit.check(g).some((x) => /is open/.test(x.text)), 'an accepted open end is still listed');
+  const two = [{ where: 'P-701', text: 'A' }, { where: 'P-701', text: 'B' }]; check(edit.accept(g, { where: 'P-701', text: 'A' }, two).map((u) => u.text).join() === 'B', 'one answer settles one doubt only');
+  const say = (where, text) => { const q = edit.check(g, [{ where, text }]).find((x) => x.text === text); return edit.answers(q, g); };
+  check(say('W-701', 'No arrow was found. The flow direction is a guess.').fix.do === 'turn' && say('E-701', 'x').ok && edit.answers({ level: 'unsure', where: 'E-301', at: { kind: 'machine', i: load('pharma').equipment.findIndex((x) => x.tag === 'E-301') }, text: 'Please check which two lines belong together here. Read as one stream: A to B.' }, load('pharma')).fix.do === 'swap', 'direct answers');
+  check(say('Plant', 'The drawing does not say what the plant is for. T-702 is assumed, you can change it.').fix.do === 'goal' && say('Plant', '3 lines have no pipe size.').fix === null, 'answers about the plant');
+}
 let seed = 7; const rnd = (n) => { seed = (seed * 16807) % 2147483647; return seed % n; }, any = (a) => a[rnd(a.length)];
 let steps = 0;
 for (const id of IDS) for (let run = 0; run < 6; run++) {
   let g = load(id); const log = [];
   for (let i = 0; i < 25; i++) {
-    const e = any(g.equipment), x = any(g.lines), op = rnd(9), y = any(g.lines.filter((q) => x && !edit.hangingOn(g, x).has(q))); if (!e || !x) break; log.push(`${op} ${e.tag} ${x.id}`);
+    const e = any(g.equipment), x = any(g.lines), op = rnd(11), y = any(g.lines.filter((q) => x && !edit.hangingOn(g, x).has(q))); if (!e || !x) break; log.push(`${op} ${e.tag} ${x.id}`);
     try {
       if (op === 0) edit.setType(g, e, any(edit.KINDS).type);
       if (op === 1) edit.moveMachine(g, e, rnd(1600), rnd(900));
@@ -123,6 +152,8 @@ for (const id of IDS) for (let run = 0; run < 6; run++) {
       if (op === 6) edit.setEnd(g, x, any(['from', 'to']), rnd(3) || !y ? { tag: e.tag } : { line: y.id });
       if (op === 7) edit.turnAround(g, x);
       if (op === 8) edit.addValve(g, x);
+      if (op === 9) edit.bend(g, x, rnd(x.path.length - 1), [rnd(1600), rnd(900)]);
+      if (op === 10) edit.swapStreams(g, e);
       g = again(g); edit.check(g); sound(g, `random ${id} ${run} step ${i} (${log.at(-1)})`); steps++;
     } catch (err) { check(false, `random ${id} ${run}: ${log.join(', ')}: ${err.stack.split('\n').slice(0, 3).join(' ')}`); break; }
   }

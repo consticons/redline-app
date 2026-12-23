@@ -11,7 +11,7 @@ const skid = () => JSON.parse(fs.readFileSync('fixtures/skid/graph.json'));
 const open = async (page, id = 'skid') => { await page.goto(`/#/check/${id}`); await expect(page.locator('.ed-sheet')).toBeVisible(); };
 const row = (page, tag) => page.locator('.ed-panel .ed-row').filter({ has: page.locator('b', { hasText: new RegExp(`^${tag}$`) }) });
 const field = (page, k) => page.locator(`.ed-panel [data-k="${k}"]`);
-const at = async (page, x, y) => { const b = await page.locator('.ed-sheet').boundingBox(); return [b.x + (x / 1600) * b.width, b.y + (y / 900) * b.height]; };
+const at = async (page, x, y) => { const b = await page.locator('.ed-paper').boundingBox(); return [b.x + (x / 1600) * b.width, b.y + (y / 900) * b.height]; };
 const click = async (page, x, y) => page.mouse.click(...(await at(page, x, y)));
 const out = (page) => page.locator('.meter b');
 const built = async (page) => { await page.getByRole('button', { name: 'Build the plant' }).click(); await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
