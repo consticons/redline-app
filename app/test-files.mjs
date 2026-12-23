@@ -95,7 +95,8 @@ for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // eac
 }
 { // the name says something else than the tag
   const named = (tag, name) => problems(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200"><g fill="none" stroke="#000"><path d="M20 60h80v80h-80zM300 60h100v80h-100zM100 100h200M400 100h200"/></g><path d="M300 100l-9-3v6zM600 100l-9-3v6z"/><g font-size="11" text-anchor="middle"><text x="60" y="100">TK-1</text><text x="350" y="95">${tag}</text><text x="350" y="110">${name}</text><text x="640" y="104">Outlet</text></g></svg>`));
-  for (const [tag, name] of [['B-4', 'Burner'], ['P-9', 'Press'], ['E-6', 'Extruder'], ['F-5', 'Deaerator'], ['V-8', 'Granulator'], ['R-2', 'Tumbler'], ['F-1', 'Filter vessel']]) { const { said } = named(tag, name); say(said.some((t) => t.startsWith(`${tag}: `)), `${tag} ${name} is taken for something else and nobody says so`); }
+  for (const [tag, name] of [['B-4', 'Burner'], ['P-9', 'Press'], ['E-6', 'Extruder'], ['F-5', 'Deaerator'], ['V-8', 'Granulator'], ['R-2', 'Tumbler'], ['F-1', 'Filter vessel'], ['S-1', 'Milk separator'], ['P-5', 'Sand filter']]) { const { said } = named(tag, name); say(said.some((t) => t.startsWith(`${tag}: `)), `${tag} ${name} is taken for something else and nobody says so`); }
+  same(named('R-1', 'Reaction vessel').graph.equipment[1].type, 'reactor', 'a reaction vessel');
   const { graph } = named('V-3', 'NH3 receiver'); same(graph.equipment.map((e) => `${e.tag} ${e.name}`), ['TK-1 Tank', 'V-3 NH3 receiver'], 'a formula is no tag');
 }
 

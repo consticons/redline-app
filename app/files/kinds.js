@@ -35,14 +35,15 @@ function sheets(m, { w, h }) {
   return at.some((v) => v > 0.04 && v < 0.3) && at.some((v) => v > 0.7 && v < 0.96);
 }
 
+const family = (t) => ({ hdrum: 'tank', reactor: 'tank', bullets: 'tank', stx: 'hx', chiller: 'hx', tower: 'hx', demin: 'filter', dryer: 'filter' })[t] ?? t; // these are easily named for each other, that needs no question
 export function guessType(m, { lines, ins }) {
   const s = shapeOf(m), letters = /^(?:\d+[-.])?([A-Z]+)/.exec(m.tag ?? '')?.[1] ?? '', word = LAST.test(m.name ?? '') ? 'tank' : ENDS.find(([, re]) => re.test((m.name ?? '').replace(/( [\dA-H]+)$/, '')))?.[0] ?? WORDS.find(([, re]) => re.test(m.name ?? ''))?.[0];
   const vessel = (type) => (type !== 'tank' ? type : s.flat && s.curved ? 'hdrum' : 'tank');
   const exchanger = () => (s.round || (s.flat && s.curved) || sheets(m, s) ? 'stx' : 'hx');
   let type, note = '';
-  const tagSays = TAGS[letters]?.replace('?', ''), end = LAST.test(m.name ?? '');
+  const tagSays = TAGS[letters]?.replace('?', ''), end = LAST.test(m.name ?? ''), mixes = MIXED.test(m.name ?? '') && /(tank|vessel|drum|behälter)( [\dA-H]+)?$/i.test(m.name);
   if (word === 'hx' && s.tall && s.curved && !s.round && TAGS[letters] === 'tank') type = 'tank'; // "Pasteurizer feed tank" is no exchanger
-  else if (end && MIXED.test(m.name)) { type = 'reactor'; if (tagSays !== 'reactor') note = 'Is this a reactor? The tag does not say it clearly.'; }
+  else if (mixes) { type = 'reactor'; if (tagSays !== 'reactor') note = 'Is this a reactor? The tag does not say it clearly.'; }
   else if (end && tagSays && tagSays !== 'tank' && !TAGS[letters].endsWith('?')) { type = vessel('tank'); note = `Is this a tank? Its tag looks like a ${NAMES[tagSays] ?? 'different machine'}.`; }
   else if (word === 'generic') { type = word; note = ''; }
   else if (word) { type = word === 'hx' ? exchanger() : vessel(word); if (/boiler|kessel/i.test(m.name) && type !== 'tank' && word === 'hx') note = 'Redline has no boiler yet. It is treated as a heat exchanger.'; }
@@ -61,6 +62,9 @@ export function guessType(m, { lines, ins }) {
     else if (type && type !== 'generic' && /\p{L}{3}/u.test(m.name ?? '') && !(letters.length > 1 && !open) && !(['tank', 'hdrum'].includes(type) && s.curved && !/(er|or)( [\dA-H]+)?$/i.test(m.name))) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name does not say so, only its tag.`; // tanks are mostly named after what is in them
     if (!type) { type = 'generic'; note = ''; }
   }
+  // "Separator" can be a vessel or a centrifuge, the symbol and the tag know better.
+  if (type === 'tank' && /separator$/i.test(m.name ?? '') && (s.round || letters === 'S')) { type = 'centrifuge'; note = 'Is this a centrifuge? A separator can also be a vessel.'; }
+  if (word && !note && type !== 'generic' && tagSays && !TAGS[letters].endsWith('?') && family(tagSays) !== family(type)) note = `Is this a ${NAMES[type] ?? 'machine of this type'}? Its name says so, but its tag looks like a ${NAMES[tagSays] ?? 'different machine'}.`;
   if (type === 'demin' && ins) type = 'filter'; // in Redline water treatment has no way in, it is where the water comes from
   // Some types have no way in or out, because they are the start or the end of the examples.
   if (type === 'transformer' && lines > 1) { type = 'generic'; note = ''; }

@@ -40,7 +40,7 @@
   "machines": ["B101 tank","B102 tank","B103 tank","E101 filter","F101 filter","P101 pump","P102 pump"],
   "lines": ["@L-3 > @L-4 80","B101.right > P101.in 80","B102.right > P102.in 80","B103.left > E101.in 80","E101.out > B102.left 80","F101.out > E101.in 80","P101.out > F101.in 80","P102.out > Sudhaus 80","Stadtwasser > B101.top 80"],
   "valves": ["RV101 hand","V101 hand","V102 hand","V103 hand"],
-  "uncertain": ["Plant","P102","L-1","L-5"],
+  "uncertain": ["Plant","E101","P102","L-1","L-5"],
   "stops": ["P101","B102","P102"],
   "spare": []
  },
@@ -175,7 +175,7 @@
   "machines": ["B-4 generic","C-5 generic","E-6 generic","F-7 filter","P-2 pump","T-1 tank","V-3 hx"],
   "lines": ["B-4.right > C-5.left 80","C-5.right > E-6.left 80","E-6.top > F-7.in 80","F-7.out > Stack 80","Hot oil > V-3.ci 80","P-2.out > V-3.hi 80","T-1.gas > P-2.in 80","V-3.co > Oil return 80","V-3.ho > B-4.left 80"],
   "valves": [],
-  "uncertain": ["Plant","F-7","L-5","L-6"],
+  "uncertain": ["Plant","V-3","F-7","L-5","L-6"],
   "stops": ["T-1","P-2","V-3"],
   "spare": []
  },
