@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: Nacht auf den 23. Dezember 2026, nach Aufgabe 4. Diese Datei wird in der Nacht weiter ergänzt.
+Stand: Nacht auf den 23. Dezember 2026, nach den Aufgaben 1 bis 7 und 9. Diese Datei wird in der Nacht weiter ergänzt.
 
 ## Was geht
 

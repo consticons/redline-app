@@ -157,7 +157,7 @@ test('signing in from a plant that was just saved leads back to it, and nothing 
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible(); expect(fake.rows).toEqual([]);
   await other.goto(`${CONNECTED}#/account`); await other.getByRole('button', { name: 'Sign out' }).click(); await expect(other.getByRole('link', { name: 'Create account' })).toBeVisible(); await other.close(); // a question of this tab may still be on its way then, and is refused
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible(); await ready(page);
-  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await expect(h1(page)).toHaveText('Welcome back'); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
+  await page.getByRole('navigation').getByRole('link', { name: 'Sign in' }).click(); await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible(); await fill(page, 'anna@example.com', LONG); await press(page, 'Sign in');
   await expect(page).toHaveURL(at); await ready(page); await press(page, 'Save'); await expect(page.getByText('Saved in your account.')).toBeVisible(); expect(fake.rows).toHaveLength(1);
   await page.goto(`${CONNECTED}#/drawings`); await expect(mine(page).getByRole('listitem')).toHaveCount(1); await expect(mine(page).getByRole('button', { name: /^Move/ })).toHaveCount(0);
 });
