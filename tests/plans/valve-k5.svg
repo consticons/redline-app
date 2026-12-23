@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="600" viewBox="0 0 1200 600"><style>.p{fill:none;stroke:#111;stroke-width:2.4}.e{fill:none;stroke:#111;stroke-width:1.2}.f{fill:#fff}text{font-family:Arial;fill:#111}</style><defs>
+<symbol id="pump" overflow="visible"><g class="e"><circle cx="0" cy="0" r="20"/><polyline points="-10,-17.3 20,0 -10,17.3"/></g></symbol>
+<symbol id="comp" overflow="visible"><g class="e"><circle cx="0" cy="0" r="24"/><polyline points="-14,-19.5 21,-11"/><polyline points="-14,19.5 21,11"/></g></symbol>
+<symbol id="valve" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/></g></symbol>
+<symbol id="cv" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/><polyline points="0,0 0,-16"/><path d="M-9 -16A9 9 0 0 1 9 -16Z" style="fill:#fff"/></g></symbol>
+<symbol id="check" overflow="visible"><g class="e"><polyline points="-8,-6 -8,6"/><polygon points="-8,-6 8,0 -8,6" style="fill:#fff"/><polyline points="8,-6 8,6"/></g></symbol>
+</defs><g transform="translate(10 5) scale(1)"><g transform="translate(-10 -5)">
+<g class="e" transform="matrix(1 0 0 1 150 200)"><path d="M0 18.0A50.0 18.0 0 0 1 100 18.0V152.0A50.0 18.0 0 0 1 0 152.0Z"/></g>
+<g class="e" transform="matrix(1 0 0 1 810 200)"><path d="M0 18.0A50.0 18.0 0 0 1 100 18.0V152.0A50.0 18.0 0 0 1 0 152.0Z"/></g>
+<use xlink:href="#pump" transform="translate(520,320) rotate(0) scale(1,1)"/>
+<text transform="translate(200 275) rotate(0)" font-size="11" text-anchor="middle">T-1</text>
+<text transform="translate(860 275) rotate(0)" font-size="11" text-anchor="middle">T-2</text>
+<text transform="translate(520 360) rotate(0)" font-size="11" text-anchor="middle">P-1</text>
+<text transform="translate(200 288) rotate(0)" font-size="8" text-anchor="middle">Feed tank</text>
+<text transform="translate(860 288) rotate(0)" font-size="8" text-anchor="middle">Product tank</text>
+<text transform="translate(520 372) rotate(0)" font-size="8" text-anchor="middle">Feed pump</text>
+<path class="p" d="M40,260L150,260" style="stroke-width:2.4"/>
+<path transform="translate(150 260) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(40 244) rotate(0)" font-size="9" text-anchor="start">Raw water</text>
+<path class="p" d="M250,320L500,320" style="stroke-width:2.4"/>
+<path transform="translate(500 320) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<path class="p" d="M540,320L810,320" style="stroke-width:2.4"/>
+<path transform="translate(810 320) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<path class="p" d="M910,260L1080,260" style="stroke-width:2.4"/>
+<path transform="translate(1080 260) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1088 264) rotate(0)" font-size="9" text-anchor="start">Product</text>
+<use xlink:href="#valve" transform="translate(640,320) rotate(0) scale(1,1)"/>
+<text transform="translate(640 305) rotate(0)" font-size="9" text-anchor="middle">K-5</text>
+<g class="e" transform="matrix(1 0 0 1 670 290)"><polygon points="0,0 50,0 50,60 0,60"/><polyline points="0,60 50,0"/></g></g></g></svg>

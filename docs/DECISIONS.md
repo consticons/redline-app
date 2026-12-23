@@ -106,6 +106,8 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Two outlets of one tank that lead through equal machines to the same place count as one,** so the machines back each other up or share the work, instead of all being needed.
 - **The way out of a reactor is the product,** not its jacket, unless a jacket is drawn or a line is named like one (steam, cooling water).
 - **Files are read in a web worker,** `app/files/plan.worker.js`.
+- **A PDF with several pages asks which page to read,** with small pictures of the first 12, further pages by number. Only one page is read, plants over several pages are not joined. To change: `SMALL` in `app/files/index.js`, `choosePage()` in `app/screens/upload.js`. This replaces "Only the first page of a PDF is read" in task 5.
+- **If a name speaks of two machines, the tag decides** ("V-31 Reactor product separator" is a vessel). If the tag does not help, the last word counts and the check step asks.
 
 ## Task 9, several failures (23 December 2026)
 
@@ -140,4 +142,11 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The flat drawing is only drawn again when something changes,** and once a second to be safe. The same holds in 3D with reduced motion. To change: `still()` in `src/scene/stage.js`.
 - **Drawings, editor and plant are loaded after the first screen,** in the background. To change: `LATER` in `app/main.js`.
 - **"Stop another one too" is now "Stop another too",** so that it fits beside "Start again".
+
+## Task 5, reading own drawings, second part (23 December 2026)
+
+- **Heat exchangers are asked about rather than guessed.** The way through is taken without a question only if position and labels do not contradict each other, or if both labels name supply and return of one medium. A few right readings are asked about too. To change: `portsFor()` and `sameStream()` in `app/files/plan.js`.
+- **65-PP-108 is a line of DN 65** if at least three numbers with the same letters and different sizes stand on the drawing. With a single letter like P or W one of the sizes has to be 65, 80, 125 or 150, and a machine with the same letter and no number in front has to be on the drawing, except for W like water, because 10-P-101 is mostly pump 101 in area 10. To change: `coded` and `isLine` in `sort()` in `app/files/plan.js`.
+- **Water treatment with a way in is calculated as a filter,** and the check step says so. To change: the end of `guessType()` in `app/files/kinds.js`.
+
 - **In a drawing of your own a stopped machine says what it waits for,** "Waits for feed pump", because the flows there have no names. The examples keep their prepared names, such as "No condenser water". To change: `reasons()` in `src/failure.js`.

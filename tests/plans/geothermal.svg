@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1900" height="1050" viewBox="0 0 1900 1050"><style>.p{fill:none;stroke:#111;stroke-width:2.4}.e{fill:none;stroke:#111;stroke-width:1.2}.f{fill:#fff}text{font-family:Arial;fill:#111}</style><defs>
+<symbol id="pump" overflow="visible"><g class="e"><circle cx="0" cy="0" r="20"/><polyline points="-10,-17.3 20,0 -10,17.3"/></g></symbol>
+<symbol id="comp" overflow="visible"><g class="e"><circle cx="0" cy="0" r="24"/><polyline points="-14,-19.5 21,-11"/><polyline points="-14,19.5 21,11"/></g></symbol>
+<symbol id="valve" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/></g></symbol>
+<symbol id="cv" overflow="visible"><g class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/><polyline points="0,0 0,-16"/><path d="M-9 -16A9 9 0 0 1 9 -16Z" style="fill:#fff"/></g></symbol>
+<symbol id="check" overflow="visible"><g class="e"><polyline points="-8,-6 -8,6"/><polygon points="-8,-6 8,0 -8,6" style="fill:#fff"/><polyline points="8,-6 8,6"/></g></symbol>
+</defs><g transform="translate(10 5) scale(1)"><g transform="translate(-10 -5)">
+<text transform="translate(950 28) rotate(0)" font-size="15" text-anchor="middle">GEOTHERMAL HEAT AND POWER STATION</text>
+<path class="p" d="M40,300L140,300" style="stroke-width:2.4"/>
+<path transform="translate(140 300) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(40 286) rotate(0)" font-size="9" text-anchor="start">Brine from well</text>
+<text transform="translate(92 318) rotate(0)" font-size="8" text-anchor="middle">200-W-101</text>
+<g class="e" transform="matrix(1 0 0 1 140 220)"><path d="M0 18.0A50.0 18.0 0 0 1 100 18.0V152.0A50.0 18.0 0 0 1 0 152.0Z"/></g>
+<text transform="translate(190 300) rotate(0)" font-size="11" text-anchor="middle">V-101</text>
+<text transform="translate(190 312) rotate(0)" font-size="8" text-anchor="middle">Degasser</text>
+<g class="e" transform="matrix(1 0 0 1 0 0)"><polyline points="125.5,293 125.5,307"/><polyline points="130.5,293 130.5,307"/></g>
+<g class="e" transform="matrix(1 0 0 1 0 0)"><polyline points="249.5,343 249.5,357"/><polyline points="254.5,343 254.5,357"/></g>
+<path class="p" d="M240,350L360,350" style="stroke-width:2.4"/>
+<path transform="translate(360 350) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(300 342) rotate(0)" font-size="8" text-anchor="middle">200-W-102</text>
+<use xlink:href="#pump" transform="translate(380,350) rotate(0) scale(1,1)"/>
+<text transform="translate(380 388) rotate(0)" font-size="11" text-anchor="middle">P-101</text>
+<text transform="translate(380 400) rotate(0)" font-size="8" text-anchor="middle">Brine pump</text>
+<g class="e" transform="matrix(1 0 0 1 0 0)"><polygon points="417,344 431,350 417,356" style="fill:#fff"/><polyline points="431,344 431,356"/></g>
+<use xlink:href="#valve" transform="translate(462,350) rotate(0) scale(1,1)"/>
+<path class="p" d="M400,350L600,350" style="stroke-width:2.4"/>
+<path transform="translate(600 350) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(530 342) rotate(0)" font-size="8" text-anchor="middle">150-W-103</text>
+<g class="e" transform="matrix(1 0 0 1 600 300)"><polygon points="0,0 100,0 100,70 0,70"/><polyline points="0,70 35.0,21.0 65.0,49.0 100,0"/></g>
+<text transform="translate(740 385) rotate(0)" font-size="11" text-anchor="middle">E-101</text>
+<text transform="translate(740 397) rotate(0)" font-size="8" text-anchor="middle">Evaporator</text>
+<g class="e" transform="matrix(1 0 0 1 0 0)"><polyline points="585.5,343 585.5,357"/><polyline points="590.5,343 590.5,357"/></g>
+<path class="p" d="M700,330L900,330" style="stroke-width:2.4"/>
+<path transform="translate(900 330) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(800 322) rotate(0)" font-size="8" text-anchor="middle">150-W-104</text>
+<g class="e" transform="matrix(1 0 0 1 900 280)"><polygon points="0,0 100,0 100,70 0,70"/><polyline points="0,70 35.0,21.0 65.0,49.0 100,0"/></g>
+<text transform="translate(1055 375) rotate(0)" font-size="11" text-anchor="middle">E-102</text>
+<text transform="translate(1055 387) rotate(0)" font-size="8" text-anchor="middle">District heat exchanger</text>
+<path class="p" d="M1000,310L1180,310" style="stroke-width:2.4"/>
+<path transform="translate(1180 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1090 302) rotate(0)" font-size="8" text-anchor="middle">150-W-105</text>
+<g class="e" transform="matrix(1 0 0 1 1180 275)"><polygon points="0,0 60,0 60,70 0,70"/><polyline points="0,70 60,0"/></g>
+<text transform="translate(1210 362) rotate(0)" font-size="11" text-anchor="middle">F-101</text>
+<text transform="translate(1210 374) rotate(0)" font-size="8" text-anchor="middle">Brine filter</text>
+<path class="p" d="M1240,310L1400,310" style="stroke-width:2.4"/>
+<path transform="translate(1400 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1310 302) rotate(0)" font-size="8" text-anchor="middle">150-W-106</text>
+<use xlink:href="#pump" transform="translate(1420,310) rotate(0) scale(1,1)"/>
+<text transform="translate(1420 348) rotate(0)" font-size="11" text-anchor="middle">P-102</text>
+<text transform="translate(1420 360) rotate(0)" font-size="8" text-anchor="middle">Reinjection pump</text>
+<g class="e" transform="matrix(1 0 0 1 0 0)"><polygon points="1457,304 1471,310 1457,316" style="fill:#fff"/><polyline points="1471,304 1471,316"/></g>
+<path class="p" d="M1440,310L1640,310" style="stroke-width:2.4"/>
+<path transform="translate(1640 310) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1560 302) rotate(0)" font-size="8" text-anchor="middle">125-W-107</text>
+<text transform="translate(1648 314) rotate(0)" font-size="9" text-anchor="start">Brine to injection well</text>
+<path class="p" d="M950,480L950,350" style="stroke-width:2.4"/>
+<path transform="translate(950 350) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(990 440) rotate(0)" font-size="8" text-anchor="middle">100-W-108</text>
+<text transform="translate(950 494) rotate(0)" font-size="9" text-anchor="middle">Heating return</text>
+<path class="p" d="M950,280L950,150" style="stroke-width:2.4"/>
+<path transform="translate(950 150) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(990 220) rotate(0)" font-size="8" text-anchor="middle">100-W-109</text>
+<text transform="translate(950 138) rotate(0)" font-size="9" text-anchor="middle">Heating supply</text>
+<path class="p" d="M650,300L650,140L400,140" style="stroke-width:2.4"/>
+<path transform="translate(400 140) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(560 132) rotate(0)" font-size="8" text-anchor="middle">150-IP-201</text>
+<g class="e" transform="matrix(1 0 0 1 0 0)"><polygon points="400,120 400,160 340,180 340,100"/></g>
+<text transform="translate(370 208) rotate(0)" font-size="11" text-anchor="middle">TU-101</text>
+<text transform="translate(370 220) rotate(0)" font-size="8" text-anchor="middle">Vapour turbine</text>
+<path class="p" d="M340,160L270,160L270,620L330,620" style="stroke-width:2.4"/>
+<path transform="translate(330 620) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(236 480) rotate(0)" font-size="8" text-anchor="middle">250-IP-202</text>
+<g class="e" transform="matrix(1 0 0 1 330 585)"><polygon points="0,0 100,0 100,70 0,70"/><polyline points="0,70 35.0,21.0 65.0,49.0 100,0"/></g>
+<text transform="translate(380 674) rotate(0)" font-size="11" text-anchor="middle">E-103</text>
+<text transform="translate(380 686) rotate(0)" font-size="8" text-anchor="middle">Condenser</text>
+<path class="p" d="M430,620L560,620" style="stroke-width:2.4"/>
+<path transform="translate(560 620) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(495 612) rotate(0)" font-size="8" text-anchor="middle">80-IP-203</text>
+<g class="e" transform="matrix(1 0 0 1 560 570)"><path d="M0 16.2A45.0 16.2 0 0 1 90 16.2V93.8A45.0 16.2 0 0 1 0 93.8Z"/></g>
+<text transform="translate(605 625) rotate(0)" font-size="11" text-anchor="middle">V-102</text>
+<text transform="translate(605 637) rotate(0)" font-size="8" text-anchor="middle">Pentane tank</text>
+<path class="p" d="M650,650L760,650" style="stroke-width:2.4"/>
+<path transform="translate(760 650) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(705 642) rotate(0)" font-size="8" text-anchor="middle">80-IP-204</text>
+<use xlink:href="#pump" transform="translate(780,650) rotate(0) scale(1,1)"/>
+<text transform="translate(780 688) rotate(0)" font-size="11" text-anchor="middle">P-103</text>
+<text transform="translate(780 700) rotate(0)" font-size="8" text-anchor="middle">Pentane pump</text>
+<path class="p" d="M780,630L780,470L650,470L650,370" style="stroke-width:2.4"/>
+<path transform="translate(650 370) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(715 462) rotate(0)" font-size="8" text-anchor="middle">65-IP-205</text>
+<use xlink:href="#valve" transform="translate(715,470) rotate(0) scale(1,1)"/>
+<path class="p" d="M355,800L355,655" style="stroke-width:2.4"/>
+<path transform="translate(355 655) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(395 760) rotate(0)" font-size="8" text-anchor="middle">200-CW-301</text>
+<text transform="translate(355 814) rotate(0)" font-size="9" text-anchor="middle">Cooling water supply</text>
+<path class="p" d="M405,585L405,460" style="stroke-width:2.4"/>
+<path transform="translate(405 460) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(445 520) rotate(0)" font-size="8" text-anchor="middle">200-CW-302</text>
+<text transform="translate(405 448) rotate(0)" font-size="9" text-anchor="middle">Cooling water return</text></g></g></svg>

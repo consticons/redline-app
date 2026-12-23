@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1800" height="1000" viewBox="0 0 1800 1000"><style>.p{fill:none;stroke:#111;stroke-width:1}.e{fill:none;stroke:#111;stroke-width:2}.f{fill:#fff}text{font-family:Arial;fill:#111}</style><defs>
+<g id="pump" class="e"><circle cx="0" cy="0" r="20"/><polyline points="-10,-17.3 20,0 -10,17.3"/></g>
+<g id="comp" class="e"><circle cx="0" cy="0" r="24"/><polyline points="-14,-19.5 21,-11"/><polyline points="-14,19.5 21,11"/></g>
+<g id="valve" class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/></g>
+<g id="cv" class="e"><polygon points="-9,-5 9,5 9,-5 -9,5" style="fill:#fff"/><polyline points="0,0 0,-16"/><path d="M-9 -16A9 9 0 0 1 9 -16Z" style="fill:#fff"/></g>
+<g id="check" class="e"><polyline points="-8,-6 -8,6"/><polygon points="-8,-6 8,0 -8,6" style="fill:#fff"/><polyline points="8,-6 8,6"/></g>
+</defs><g transform="translate(10 5) scale(1)"><g transform="translate(-10 -5)">
+<text transform="translate(900 36) rotate(0)" font-size="16" text-anchor="middle">GALVANIC WASTE WATER</text>
+<g class="e" transform="matrix(1 0 0 1 15 15)"><polygon points="0,0 1770,0 1770,970 0,970"/></g>
+<g class="e" transform="matrix(1 0 0 1 150 250)"><path d="M0 18A60.0 18 0 0 1 120 18V142A60.0 18 0 0 1 0 142Z"/></g>
+<text transform="translate(210 330) rotate(0)" font-size="11" text-anchor="middle">T-101</text>
+<text transform="translate(210 342) rotate(0)" font-size="8" text-anchor="middle">Equalisation tank</text>
+<path class="p" d="M40,290L150,290" style="stroke-width:1"/>
+<path transform="translate(150 290) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(95.0 284.0) rotate(0)" font-size="8" text-anchor="middle">100-PP-101</text>
+<text transform="translate(40 274) rotate(0)" font-size="9" text-anchor="start">Rinse water</text>
+<path class="p" d="M270,370L380,370" style="stroke-width:1"/>
+<path transform="translate(380 370) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(325.0 364.0) rotate(0)" font-size="8" text-anchor="middle">100-PP-102</text>
+<use xlink:href="#pump" transform="translate(400,370) rotate(0) scale(1,1)"/>
+<text transform="translate(400 410) rotate(0)" font-size="11" text-anchor="middle">P-101</text>
+<text transform="translate(400 422) rotate(0)" font-size="8" text-anchor="middle">Lift pump</text>
+<path class="p" d="M420,370L560,370" style="stroke-width:1"/>
+<path transform="translate(560 370) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(490.0 364.0) rotate(0)" font-size="8" text-anchor="middle">80-PP-103</text>
+<g class="e" transform="matrix(1 0 0 1 560 270)"><path d="M0 18A60.0 18 0 0 1 120 18V132A60.0 18 0 0 1 0 132Z"/></g>
+<text transform="translate(620 345) rotate(0)" font-size="11" text-anchor="middle">R-101</text>
+<text transform="translate(620 357) rotate(0)" font-size="8" text-anchor="middle">Chromium reactor</text>
+<path class="p" d="M620,150L620,270" style="stroke-width:1"/>
+<path transform="translate(620 270) rotate(90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(660 190) rotate(0)" font-size="8" text-anchor="middle">25-PP-113</text>
+<text transform="translate(620 140) rotate(0)" font-size="9" text-anchor="middle">Sulphuric acid</text>
+<path class="p" d="M680,330L820,330" style="stroke-width:1"/>
+<path transform="translate(820 330) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(750.0 324.0) rotate(0)" font-size="8" text-anchor="middle">100-PP-104</text>
+<g class="e" transform="matrix(1 0 0 1 820 270)"><path d="M0 18A60.0 18 0 0 1 120 18V132A60.0 18 0 0 1 0 132Z"/></g>
+<text transform="translate(880 345) rotate(0)" font-size="11" text-anchor="middle">R-102</text>
+<text transform="translate(880 357) rotate(0)" font-size="8" text-anchor="middle">Neutralisation reactor</text>
+<path class="p" d="M940,350L1100,350" style="stroke-width:1"/>
+<path transform="translate(1100 350) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1020.0 344.0) rotate(0)" font-size="8" text-anchor="middle">100-PP-105</text>
+<g class="e" transform="matrix(1 0 0 1 1100 290)"><polygon points="0,0 140,0 140,90 70,150 0,90"/></g>
+<text transform="translate(1170 335) rotate(0)" font-size="11" text-anchor="middle">S-101</text>
+<text transform="translate(1170 347) rotate(0)" font-size="8" text-anchor="middle">Lamella settling tank</text>
+<path class="p" d="M1240,320L1400,320" style="stroke-width:1"/>
+<path transform="translate(1400 320) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1320.0 314.0) rotate(0)" font-size="8" text-anchor="middle">80-PP-106</text>
+<g class="e" transform="matrix(1 0 0 1 1400 270)"><path d="M0 14.399999999999999A40.0 14.399999999999999 0 0 1 80 14.399999999999999V115.6A40.0 14.399999999999999 0 0 1 0 115.6Z"/></g>
+<text transform="translate(1440 335) rotate(0)" font-size="11" text-anchor="middle">F-102</text>
+<text transform="translate(1440 347) rotate(0)" font-size="8" text-anchor="middle">Gravel filter</text>
+<path class="p" d="M1480,350L1640,350" style="stroke-width:1"/>
+<path transform="translate(1640 350) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1560.0 344.0) rotate(0)" font-size="8" text-anchor="middle">80-PP-107</text>
+<text transform="translate(1648 354) rotate(0)" font-size="9" text-anchor="start">To sewer</text>
+<path class="p" d="M1170,440L1170,640L1080,640" style="stroke-width:1"/>
+<path transform="translate(1080 640) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(1194.0 540.0) rotate(0)" font-size="8" text-anchor="middle">65-PP-108</text>
+<use xlink:href="#valve" transform="translate(1170,520) rotate(90) scale(1,1)"/>
+<use xlink:href="#pump" transform="translate(1060,640) rotate(0) scale(-1,1)"/>
+<text transform="translate(1060 680) rotate(0)" font-size="11" text-anchor="middle">P-102</text>
+<text transform="translate(1060 692) rotate(0)" font-size="8" text-anchor="middle">Sludge pump</text>
+<path class="p" d="M1040,640L860,640" style="stroke-width:1"/>
+<path transform="translate(860 640) rotate(180.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(950.0 634.0) rotate(0)" font-size="8" text-anchor="middle">50-PP-109</text>
+<g class="e" transform="matrix(1 0 0 1 740 600)"><polygon points="0,0 120,0 120,80 0,80"/></g>
+<text transform="translate(800 640) rotate(0)" font-size="11" text-anchor="middle">F-101</text>
+<text transform="translate(800 652) rotate(0)" font-size="8" text-anchor="middle">Filter press</text>
+<path class="p" d="M740,640L507,640A7,7 0 0 0 493,640L210,640L210,410" style="stroke-width:1"/>
+<path transform="translate(210 410) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(400 634) rotate(0)" font-size="8" text-anchor="middle">50-PP-110</text>
+<g class="e" transform="matrix(1 0 0 1 300 750)"><path d="M0 14.399999999999999A40.0 14.399999999999999 0 0 1 80 14.399999999999999V105.6A40.0 14.399999999999999 0 0 1 0 105.6Z"/></g>
+<text transform="translate(340 810) rotate(0)" font-size="11" text-anchor="middle">T-102</text>
+<text transform="translate(340 822) rotate(0)" font-size="8" text-anchor="middle">Caustic tank</text>
+<path class="p" d="M380,820L480,820" style="stroke-width:1"/>
+<path transform="translate(480 820) rotate(0.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(430.0 814.0) rotate(0)" font-size="8" text-anchor="middle">25-PP-111</text>
+<use xlink:href="#pump" transform="translate(500,820) rotate(0) scale(1,1)"/>
+<text transform="translate(500 858) rotate(0)" font-size="11" text-anchor="middle">P-103</text>
+<text transform="translate(500 870) rotate(0)" font-size="8" text-anchor="middle">Dosing pump</text>
+<path class="p" d="M500,800L500,500L880,500L880,420" style="stroke-width:1"/>
+<path transform="translate(880 420) rotate(-90.0)" d="M0 0L-11 -4L-11 4Z" fill="#111"/>
+<text transform="translate(640 494) rotate(0)" font-size="8" text-anchor="middle">25-PP-112</text></g></g></svg>

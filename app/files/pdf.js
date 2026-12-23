@@ -7,12 +7,12 @@ const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0
 const to = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 const MOST = 200_000; // drawing steps
 
-// pdfjs: the library. Resolves to { page, pages, close }, page is the first one.
-export async function openPdf(bytes, pdfjs, options = {}) {
+// pdfjs: the library, number: which page. Resolves to { page, pages, close, other }, other(n) gets another page.
+export async function openPdf(bytes, pdfjs, { number = 1, ...options } = {}) {
   const task = pdfjs.getDocument({ data: bytes, enableXfa: false, ...options }), close = () => task.destroy(); let doc;
   try { doc = await task.promise; }
   catch (e) { close(); throw new FileError(e?.name === 'PasswordException' ? 'This PDF is protected with a password. Please save it without one.' : 'This PDF is damaged or not complete.'); }
-  try { return { page: await doc.getPage(1), pages: doc.numPages, close }; } catch { close(); throw new FileError('This PDF has no page that can be read.'); }
+  try { return { page: await doc.getPage(number), pages: doc.numPages, close, other: (n) => doc.getPage(n) }; } catch { close(); throw new FileError('This PDF has no page that can be read.'); }
 }
 
 export async function readPdf(page, { OPS }) {
