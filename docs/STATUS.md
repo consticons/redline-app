@@ -19,6 +19,8 @@
 
 - **Task 8, errors, phone, speed** (23 December 2026): finding the pipe routes takes about a fifth of the time, with exactly the same routes ("Data center cooling": 3.6 to 4.1 seconds per spacing before, 0.7 after, measured in Node). A made-up plan with 95 parts takes under 2 seconds. Without WebGL the message leads to the editor, which works without 3D. If the browser takes the graphics memory away, a message with "Try again" appears. The drawing shows before 3D starts. A finger drags the selected machine in the editor, and a phone can switch between the original and the corrected drawing. A plant is shown from another side where a tall machine would hide others, so the vapour pipe of the distillation no longer looks like a triangle. Labels on the flat drawing make room for every machine. 26 broken or huge files were uploaded, each gives a clear message or opens in the editor. On a phone the drawing and its labels stay above the panel, held sideways the panel stands on the right. Small windows show seven labels at most, and none covers the name of the plant. New tests: `tests/errors.spec.js`. Checked by a subagent that did not write it, at 1440 × 900, 1024 × 768 and 390 × 844, its findings are fixed; the fixes themselves were only checked by the author.
 
+- **Independent check of tasks 2, 3, 4, 6, 7 and 9** (23 December 2026) by a thread that wrote none of the code: whole story and two failures at once with all five examples, the second machine picked on the flat drawing, editor, accounts with a made-up service, all at 1440 × 900 and 390 × 844. `npm run test:db` and `tests/accounts.spec.js` (laptop) also ran against a local Supabase. A separate path search over all 68 parts of the examples found no part that is needed but does not count. Fixed: an open line end now always counts as leading outside the drawing (before, only with a text at it, so deleting a machine could give wrong results), the editor says so, and doubts about deleted parts disappear with them.
+
 ## Open
 
 Task 10, see TASKS.md.
@@ -37,12 +39,13 @@ Task 10, see TASKS.md.
 - Files: a very detailed drawing can hold the page still for up to six seconds before the message comes.
 - Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces. If two devices save the same plant at the very same moment, or many uploads start at once, the box about the drawing can show the wrong state and the limit of 100 drawings can be passed by a few.
 
+- On a phone, after a failure, the lower edge of the flat drawing and some labels lie under the panel. On the flat drawing of "Data center cooling" the label CT-101 covers the title (1440 × 900). Reported to the work on task 8.
+
 ## Not verified
 
 - Files from real companies and straight from AutoCAD, Visio or draw.io. All test plans are invented and imitate the style of these programs.
 
 - Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
-- Several failures: choosing the second machine on the flat drawing was not clicked through.
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.

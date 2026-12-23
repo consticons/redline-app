@@ -210,7 +210,7 @@ function work(input, must) {
 
   // Shorten: what lies in a row becomes one element, what lies side by side too.
   const makers = (n) => els.filter((e) => e.out.includes(n)), takers = (n) => els.filter((e) => e.in.includes(n));
-  const opens = (n) => g.lines.some((l) => l.to.label !== undefined && !l.to.tag && nets.end(l) === n && l.dn > dnAt(n) / 2);
+  const opens = (n) => g.lines.some((l) => !l.to.tag && !l.to.line && nets.end(l) === n && l.dn > dnAt(n) / 2);
   const single = (e) => e.in.length <= 1 && e.out.length <= 1;
   for (let more = true; more;) {
     more = false;
@@ -378,7 +378,7 @@ export function reaches(g, down) {
     if (trail.has(net)) return true;
     if (seen.has(net)) return false;
     seen.add(net); trail = new Set(trail).add(net);
-    if (real.lines.some((l) => l.from.label !== undefined && !l.from.tag && nets.start(l) === net)) return true;
+    if (real.lines.some((l) => !l.from.tag && !l.from.line && nets.start(l) === net)) return true;
     return ports.some((p) => { if (!p.out || p.net !== net) return false; const ins = ports.filter((q) => q.tag === p.tag && !q.out && sideOf(q) === sideOf(p)); return !real.lines.some((l) => l.to.tag === p.tag) || ins.some((q) => back(q.net, trail)); });
   };
   return goalLine ? back(nets.end(goalLine), new Set()) : ports.some((p) => goals.includes(p.tag) && !p.out && back(p.net, new Set()));

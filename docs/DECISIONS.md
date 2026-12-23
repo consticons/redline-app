@@ -110,3 +110,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **When the browser takes the 3D view away, the page is loaded again** with a button, not by itself, so that it cannot go round in circles. A standby that was not saved is lost.
 - **Without WebGL there is no flat replacement for the result,** only the editor. To change: the message in `app/screens/plant.js`.
 - **A small window shows seven labels at most,** a phone five. Labels that find no free place are left out. To change: `SMALL_LABELS` and `PHONE_LABELS` in `app/plant-view.js`.
+
+## Independent check (23 December 2026)
+
+- **An open line end counts as leading outside the drawing,** also without a text at it. So a plant can show 100 % although a machine was deleted, for example the condenser pump in "Data center cooling". The editor lists every such end with this assumption. To change: `opens()` and `reaches()` in `app/dependencies.js`.
