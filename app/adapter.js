@@ -3,6 +3,7 @@
 // space and pipe routes are worked out here, nobody has to enter them.
 import { TYPES } from '../src/scene/types.js';
 import { Geo } from '../src/scene/geom.js';
+import { contradictions } from './dependencies.js';
 import { resolve, toGround, SHEET } from '../src/plants/index.js';
 
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -250,6 +251,9 @@ export function lint(g) {
   const known = new Set([...tags, ...(g.valves || []).map((v) => v.tag)]);
   for (const [k, s] of Object.entries(S)) for (const q of s.groups || []) for (const t of [...Object.keys(q.m), ...Object.keys(q.fix || {})]) if (!known.has(t)) say('error', `Service ${k}`, `${t} is not on the drawing.`);
   for (const [t, n] of Object.entries(g.needs || {})) for (const k of n) if (!S[k]) say('error', t, `Needs the unknown service "${k}".`);
+  for (const [t, n] of Object.entries(g.stops || {})) for (const k of n) if (!S[k]) say('error', t, `Stops with the unknown service "${k}".`);
+  for (const [k, s] of Object.entries(S)) for (const u of [s.upstream || [], s.into || [], s.follows || []].flat()) if (!S[u]) say('error', `Service ${k}`, `Is connected to the unknown service "${u}".`);
   if (!S[g.product]) say('error', 'Output', 'Which service is the output of the plant?');
+  if (!out.some((p) => p.level === 'error')) for (const t of contradictions(g)) say('warn', t, 'Without it nothing reaches the output, but the calculation says otherwise.');
   return out;
 }

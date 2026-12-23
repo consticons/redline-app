@@ -1,0 +1,107 @@
+// The derived dependencies against expected.json, against the drawing itself, and
+// on small plants made up here. Nothing is built in 3D, so this is quick.
+import fs from 'fs';
+import { lint } from './adapter.js'; import { derive, answerAlone, contradictions, reaches } from './dependencies.js'; import { model } from './model.js'; import { suggestStandby, keepStandby } from './standby.js';
+import { TYPES } from '../src/scene/types.js'; import { reasons } from '../src/failure.js'; import * as sim from '../src/engine/sim.js';
+
+let bad = 0; const check = (ok, text) => { if (!ok) { bad++; console.log('  !', text); } };
+const lost = (g, ...tags) => 1 - sim.solve(model(g), new Set(tags)).out, near = (a, b) => Math.abs(a - b) < 0.002;
+const strip = (g) => { const o = structuredClone(g); for (const k of ['services', 'needs', 'stops', 'product', 'why']) delete o[k]; for (const l of o.lines) { delete l.service; delete l.main; } return o; };
+const errors = (g) => lint(g).filter((p) => p.level === 'error' || /calculation/.test(p.text)).map((p) => `${p.where}: ${p.text}`);
+
+// 1. The examples. expected.json leaves tanks and drums out (they lose nothing
+// there). On the drawing the product runs through them, so here they count.
+const VESSELS = { cooling: { 'T-101': 0.824 }, distillation: { 'T-401': 1, 'V-401': 1, 'T-402': 1, 'T-403': 1 }, hydrogen: { 'V-502': 1, 'T-501': 1 }, pharma: { 'T-301': 1, 'T-303': 1 }, skid: { 'T-701': 1, 'T-702': 1 } };
+for (const id of fs.readdirSync('fixtures').sort()) {
+  const raw = JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`)), X = JSON.parse(fs.readFileSync(`fixtures/${id}/expected.json`)), type = Object.fromEntries(raw.equipment.map((e) => [e.tag, e.type]));
+  const { graph: g } = derive(raw), more = VESSELS[id];
+  for (const [fixed, list] of [[false, X.rank], [true, X.rankWithStandby || []]]) {
+    const rank = sim.rank(model(g), fixed);
+    for (const x of list) { const r = rank.find((q) => q.tag === x.tag); check(r && near(r.lost, more[x.tag] ?? x.lost), `${id} ${x.tag}: loses ${r?.lost}, expected ${more[x.tag] ?? x.lost}`); }
+    check(rank.length === list.length || !list.length, `${id}: ${rank.length} parts in the ranking, expected ${list.length}`);
+  }
+  for (const t in more) check(TYPES[type[t]].vessel, `${id} ${t}: only vessels may differ from expected.json`);
+  const order = (l) => l.filter((x) => x.lost > 0.001 && !more[x.tag]).map((x) => x.tag).join();
+  check(order(sim.rank(model(g))) === order(X.rank), `${id}: the ranking has another order`);
+  check(!errors(g).length, `${id}: ${errors(g)}`);
+  check(JSON.stringify(derive(g).graph) === JSON.stringify(g), `${id}: deriving twice changes the result`);
+
+  // Without any prepared result: the same parts stop the plant, except for valves,
+  // where nobody has said yet that there is a way around them.
+  const bare = derive(strip(raw)), b = bare.graph; check(!errors(b).length, `${id} bare: ${errors(b)}`);
+  for (const x of X.rank) if (type[x.tag] && x.lost > 0.99) check(lost(b, x.tag) > 0.99, `${id} bare ${x.tag}: loses ${lost(b, x.tag)}`);
+  for (const e of raw.equipment) if (!e.standby) check((lost(b, e.tag) > 0.99) === (lost(g, e.tag) > 0.99), `${id} bare ${e.tag}: differs from the version with known values`);
+  for (const q of bare.questions) check(q.assumed && q.tags.length, `${id}: question without the mark "assumed"`);
+  console.log(`${id}: ${Object.keys(g.services).length} services, goal ${b.goal}, ${bare.questions.length} questions, ${Object.keys(more).length} vessels count now`);
+}
+
+// 2. Small plants. "a > b" is a pipe, "a.port" names a port, "@1" branches off or joins pipe 1.
+const KIND = { T: 'tank', P: 'pump', E: 'hx', F: 'filter', K: 'compressor', R: 'reactor', C: 'chiller', H: 'racks' }, OUT = { tank: 'right', hx: 'ho', reactor: 'drain', chiller: 'cho', racks: 'out' }, IN = { tank: 'left', hx: 'hi', reactor: 'feed', chiller: 'chi', racks: 'in' };
+function plant(pipes, valves = [], extra = {}) {
+  const tags = [], end = (s, from) => {
+    if (s[0] === '@') return { line: `L${s.slice(1).split(':')[0]}` };
+    if (s[0] === '"') return { label: s.slice(1, -1) };
+    const [t, p] = s.split('.'); if (!tags.includes(t)) tags.push(t);
+    const k = KIND[t[0]]; return { tag: t, port: p || (from ? OUT[k] || 'out' : IN[k] || 'in') };
+  };
+  const at = (s) => (s[0] === '@' ? [Number(s.split(':')[1] ?? 50), 0] : null);
+  const lines = pipes.map((p, i) => { const [a, b, dn] = p.split(' > '); return { id: `L${i + 1}`, dn: Number(dn || 100), from: end(a, true), to: end(b, false), path: [at(a) || [0, 0], at(b) || [100, 0]] }; });
+  return { id: 'x', name: 'X', outputName: 'X', lines, valves: valves.map((v) => { const [tag, on, x] = v.split(' '); return { tag, line: on, x: Number(x ?? 50), y: 0, kind: 'control' }; }), equipment: tags.map((t, i) => ({ tag: t, type: KIND[t[0]], name: `Machine ${t}`, x: 100 + i * 100, y: 100 })), ...extra };
+}
+const cases = [
+  ['a row', plant(['T1 > P1', 'P1 > E1', 'E1 > T2']), { T1: 1, P1: 1, E1: 1, T2: 1 }],
+  ['a spare pump', plant(['T1 > P1A', '@1 > P1B', 'P1A > T2', 'P1B > @3'], ['V1 L3 80', 'V2 L3 20']), { P1A: 0, P1B: 0, V1: 1, V2: 0 }],
+  ['two pumps that are both needed', plant(['T1 > P1', '@1 > P2', 'P1 > T2', 'P2 > @3']), { P1: 0.4, P2: 0.4 }],
+  ['two trains, each with its own filter', plant(['T1 > P1A', '@1 > P1B', 'P1A > F1A', 'P1B > F1B', 'F1A > T2', 'F1B > @5']), { P1A: 0, F1B: 0, 'P1A F1B': 1, 'P1A F1A': 0 }],
+  ['a pipe around a heater', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > @3']), { E1: 0, P1: 1 }],
+  ['a pipe around a valve', plant(['T1 > P1', 'P1 > T2', '@2:20 > @2:80'], ['V1 L2 50']), { V1: 0, P1: 1 }],
+  ['a heater with a thin line beside it', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > F1 > 50', 'F1 > @3 > 50']), { E1: 0.725, F1: 0 }],
+  ['two streams into a reactor', plant(['T1 > P1', 'P1 > R1', 'K1 > R1.air', 'R1 > P2', 'P2 > T2']), { P1: 1, K1: 1, P2: 1 }],
+  ['a small dosing tank', plant(['T1 > P1', 'P1 > R1', 'T3 > R1.dose > 40', 'R1 > P2', 'P2 > T2']), { T3: 0, T1: 1 }],
+  ['cooling with its own loop', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', 'P3 > E1.ci', 'E1.co > E2', 'E2 > P3']), { P3: 1, E2: 1, P1: 1 }],
+  ['cooling water from outside through a valve', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '"Water" > E1.ci', 'E1.co > "Return"'], ['V1 L4']), { V1: 1, E1: 1 }],
+  ['an exchanger that warms the feed with the product', plant(['T1 > E1', 'E1 > R1', 'R1 > P1', 'P1 > E1.ci', 'E1.co > T2']), { E1: 1, P1: 1, T1: 1 }],
+  ['an outlet that must stay open', plant(['T1 > R1', 'R1 > T2', 'R1.vent > P1', 'P1 > T3'], [], { goal: 'T2' }), { P1: 1, T3: 1 }],
+  ['a tank that feeds two places', plant(['P1 > T1', 'T1 > P2', 'T1.front > P3', 'P2 > T2', 'P3 > T3'], [], { goal: 'T2' }), { P2: 1, P3: 0, P1: 1 }],
+  ['a pipe that feeds two places', plant(['T1 > P1', 'P1 > F1', '@2 > F2', 'F1 > T2', 'F2 > T3'], [], { goal: 'T2' }), { F1: 1, F2: 0, T3: 0, P1: 1 }],
+  ['a closed loop', plant(['C1 > P1', 'P1 > H1', 'H1 > C1', 'C1.cwo > P2', 'P2 > C1.cwi']), { P1: 1, P2: 1, C1: 1 }],
+  ['an output that leaves the sheet', plant(['T1 > P1', 'P1 > "Product"']), { P1: 1, T1: 1 }],
+];
+for (const [name, raw, want] of cases) {
+  const { graph: g } = derive(raw); check(near(sim.solve(model(g)).out, 1), `${name}: does not run at all`);
+  for (const [t, x] of Object.entries(want)) check(near(lost(g, ...t.split(' ')), x), `${name}: ${t} loses ${lost(g, ...t.split(' ')).toFixed(3)}, expected ${x}`);
+  check(!errors(g).length, `${name}: ${errors(g)}`);
+  check(JSON.stringify(derive(g).graph) === JSON.stringify(g), `${name}: deriving twice changes the result`);
+}
+
+// 3. Answers and new machines.
+{
+  const raw = plant(['T1 > P1', '@1 > P2', 'P1 > T2', 'P2 > @3']), q = derive(raw).questions.find((x) => x.kind === 'alone');
+  check(near(lost(derive(answerAlone(raw, q.tags, true)).graph, 'P1'), 0) && !derive(answerAlone(raw, q.tags, true)).questions.some((x) => x.kind === 'alone' && x.assumed), 'the answer yes');
+  check(near(lost(derive(answerAlone(raw, q.tags, false)).graph, 'P1'), 0.4), 'the answer no');
+  const { graph: row } = derive(plant(['T1 > P1', 'P1 > E1', 'E1 > T2']));
+  for (const t of ['T1', 'P1', 'E1', 'T2']) { const s = suggestStandby(row, t), again = derive(keepStandby(s.graph)).graph; check(near(1 - sim.solve(model(s.graph), new Set([t]), true).out, 0), `${t}: the standby does not help`); check(near(lost(again, t), 0), `${t}: a kept standby is lost when deriving again`); }
+}
+{ // the words at a machine that stopped
+  const g = derive(JSON.parse(fs.readFileSync('fixtures/hydrogen/graph.json'))).graph, m = model(g), why = (down, t) => reasons(m, sim.solve(m, new Set([down])), down, t);
+  check(why('P-502', 'EL-501A') === 'No lye circulation', `P-502 down, EL-501A says: ${why('P-502', 'EL-501A')}`);
+  check(why('K-501', 'EL-501A') === 'Nothing takes its flow', `K-501 down, EL-501A says: ${why('K-501', 'EL-501A')}`);
+  const c = derive(JSON.parse(fs.readFileSync('fixtures/cooling/graph.json'))).graph, k = model(c); check(reasons(k, sim.solve(k, new Set(['P-201'])), 'P-201', 'CH-101') === 'No condenser water', 'P-201 down, CH-101 gives another reason');
+}
+{ // the check must notice a wrong model
+  const { graph: g } = derive(plant(['T1 > P1', 'P1 > T2'])); g.services[g.product].groups = g.services[g.product].groups.filter((q) => !('P1' in q.m)); g.stops = {};
+  check(contradictions(g).join() === 'P1' && lint(g).some((p) => p.where === 'P1'), `a missing pump was not noticed: ${contradictions(g)}`);
+}
+
+// 4. Damaged and random drawings: never a crash, never a contradiction.
+let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+const all = fs.readdirSync('fixtures').map((id) => strip(JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`)))); let n = 0, live = 0;
+for (let i = 0; i < 600; i++) {
+  const g = structuredClone(all[rnd(all.length)]);
+  for (let k = 0; k <= rnd(3); k++) { const what = rnd(3); if (what === 0) g.lines.splice(rnd(g.lines.length), 1); else if (what === 1) g.equipment.splice(rnd(g.equipment.length), 1); else { const l = g.lines[rnd(g.lines.length)]; [l.from, l.to] = [l.to, l.from]; l.path.reverse(); } }
+  if (rnd(2)) { const has = new Set(g.equipment.map((e) => e.tag)); for (let more = true; more;) { const ids = new Set(g.lines.map((l) => l.id)), before = g.lines.length; g.lines = g.lines.filter((l) => [l.from, l.to].every((E) => (!E.tag || has.has(E.tag)) && (!E.line || ids.has(E.line)))); more = g.lines.length < before; } }
+  try { const d = derive(g).graph; n++; if (sim.solve(model(d)).out > 0.99 && reaches(d, new Set())) live++; const c = contradictions(d); check(!c.length, `damaged drawing ${i} (${g.id}): ${c}`); } catch (e) { check(false, `damaged drawing ${i} (${g.id}): ${e.stack.split('\n').slice(0, 3).join(' ')}`); }
+}
+console.log(`${cases.length} small plants, ${n} damaged drawings, ${live} of them still run`);
+console.log(bad ? `${bad} problems` : 'all dependencies pass');
+process.exit(bad ? 1 : 0);

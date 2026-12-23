@@ -1,13 +1,13 @@
 // Every single machine that costs output must get a standby that brings it all
 // back, also one after the other. Nothing is built in 3D here, so this is quick.
 import fs from 'fs'; import { lint } from './adapter.js'; import { model } from './model.js'; import * as sim from '../src/engine/sim.js';
-import { suggestStandby, dropStandby, keepStandby, withStandby, hasStandby } from './standby.js';
-const NONE = ['C-401']; // no room for a second column on the sheet, the app says so
+import { derive } from './dependencies.js'; import { suggestStandby, dropStandby, keepStandby, withStandby, hasStandby } from './standby.js';
+const NONE = ['C-401', 'T-403']; // no room for a second one on the sheet, the app says so
 let bad = 0; const check = (ok, text) => { if (!ok) { bad++; console.log('  !', text); } };
-for (const id of fs.readdirSync('fixtures').sort()) {
-  const full = JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`)), X = JSON.parse(fs.readFileSync(`fixtures/${id}/expected.json`)), g = dropStandby(full);
+for (const id of fs.readdirSync('fixtures').sort()) for (const derived of [false, true]) { // the prepared dependencies, and the ones the app derives itself
+  const raw = JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`)), full = derived ? derive(raw).graph : raw, X = JSON.parse(fs.readFileSync(`fixtures/${id}/expected.json`)), g = dropStandby(full);
   check(!hasStandby(g) && hasStandby(withStandby(g)), `${id}: the weakest machine gets a standby`);
-  check(JSON.stringify(sim.rank(model(full)).map((r) => r.tag)) === JSON.stringify(X.rank.map((r) => r.tag)), `${id}: ranking differs from expected.json`);
+  if (!derived) check(JSON.stringify(sim.rank(model(full)).map((r) => r.tag)) === JSON.stringify(X.rank.map((r) => r.tag)), `${id}: ranking differs from expected.json`);
   const costly = sim.rank(model(g)).filter((r) => r.lost > 0.005 && g.equipment.some((e) => e.tag === r.tag)); let all = g, n = 0;
   for (const r of costly) {
     const s = suggestStandby(g, r.tag); if (!s) { check(NONE.includes(r.tag), `${id} ${r.tag}: no suggestion`); continue; }
@@ -18,6 +18,6 @@ for (const id of fs.readdirSync('fixtures').sort()) {
   }
   const left = sim.rank(model(all)).filter((r) => r.lost > 0.005 && all.equipment.some((e) => e.tag === r.tag) && !NONE.includes(r.tag)).map((r) => r.tag);
   check(!left.length, `${id}: still weak after ${n} standbys: ${left}`);
-  console.log(`${id}: ${costly.length} machines cost output, ${n} standbys one after the other`);
+  console.log(`${id}${derived ? ' derived' : ''}: ${costly.length} machines cost output, ${n} standbys one after the other`);
 }
 process.exit(bad ? 1 : 0);

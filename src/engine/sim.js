@@ -1,17 +1,18 @@
 // The failure model. A plant is a set of services (cooling water, air, feed…).
 // Each service is a chain of groups in series; the members of a group work in
 // parallel and add up. A service delivers as much as its weakest group, and
-// equipment only runs if the services it needs run.
+// equipment only runs if the services it needs run. A service also stops when
+// every service it runs into has stopped: the flow has nowhere to go.
 const HOURS = 8760;
 export const LIMIT = { water: 3, gas: 25 }; // usual design velocity in m/s
 
 export function solve(pl, down = new Set(), fixed = false) {
-  const S = pl.services, svc = {}, eq = {}; for (const k in S) svc[k] = 1; for (const e of pl.eq) eq[e.tag] = down.has(e.tag) ? 0 : 1; for (const v of pl.valves) if (v.listed) eq[v.tag] = down.has(v.tag) ? 0 : 1;
-  for (let it = 0; it < 12; it++) { let ch = false;
+  const S = pl.services, svc = {}, eq = {}, died = {}; let order = 0; for (const k in S) svc[k] = 1; for (const e of pl.eq) eq[e.tag] = down.has(e.tag) ? 0 : 1; for (const v of pl.valves) if (v.listed) eq[v.tag] = down.has(v.tag) ? 0 : 1;
+  for (let it = 0; it < 200; it++) { let ch = false;
     for (const e of pl.eq) if (!down.has(e.tag)) { const n = pl.needs[e.tag]; const f = n ? Math.min(...n.map((s) => svc[s])) : 1; const st = pl.stops?.[e.tag]; const c = f < 0.05 || (st && st.some((s) => svc[s] < 0.05)) ? 0 : Math.min(1, f); if (Math.abs(c - eq[e.tag]) > 1e-9) { eq[e.tag] = c; ch = true; } }
-    for (const k in S) { let c = Infinity; for (const g of S[k].groups) { let sum = 0; const m = fixed && g.fix ? { ...g.m, ...g.fix } : g.m; for (const t in m) sum += m[t] * (eq[t] ?? 1); if (g.bypass) sum = Math.max(sum, 1); c = Math.min(c, sum); } if (S[k].upstream) c = Math.min(c, svc[S[k].upstream]); if (S[k].follows) c = svc[S[k].follows]; c = Math.min(1, c); if (Math.abs(c - svc[k]) > 1e-9) { svc[k] = c; ch = true; } }
+    for (const k in S) { let c = Infinity; for (const g of S[k].groups) { let sum = 0; const m = fixed && g.fix ? { ...g.m, ...g.fix } : g.m; for (const t in m) sum += m[t] * (eq[t] ?? 1); if (g.bypass) sum = Math.max(sum, 1); c = Math.min(c, sum); } for (const u of [S[k].upstream || []].flat()) c = Math.min(c, svc[u]); const blocked = c >= 0.05 && !!S[k].into?.every((t) => svc[t] < 0.05); if (blocked) c = 0; if (S[k].follows) c = svc[S[k].follows]; c = Math.min(1, c); if (Math.abs(c - svc[k]) > 1e-9) { svc[k] = c; ch = true; if (c < 0.05) died[k] ??= { order: order++, blocked }; } }
     if (!ch) break; }
-  return { svc, eq, out: svc[pl.product] };
+  return { svc, eq, died, out: svc[pl.product] };
 }
 export const mtbfOf = (pl, tag) => pl.by[tag]?.cat.mtbf || 8;
 export const pFail = (mtbf, years = 1) => 1 - Math.exp(-years / mtbf);

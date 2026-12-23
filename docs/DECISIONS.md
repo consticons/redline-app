@@ -30,3 +30,14 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Red bars only for the machine that is down,** not for the top of the ranking as on the website, because the specification keeps red for failures.
 - **No automatic fix** for valves, and none where a second machine does not fit on the sheet (the distillation column). The app says so.
 - **Three spacings are tried side by side** in separate workers on devices with four or more processor cores, one after the other on smaller ones. To change: `GAPS` in `app/build.js`.
+
+## Task 3, dependencies (23 December 2026)
+
+- **Tanks and drums count.** `expected.json` says that T-101, T-301, T-303, T-401, T-402, T-403, V-401, V-502, T-501, T-701 and T-702 lose nothing, because the prepared model leaves them out. The specification asks for zero output when no path is left, so now they stop the plant (T-101 costs 82 %, a thin line leads around it). `expected.json` is unchanged, the differences are listed in `app/test-dependencies.mjs`. The order of all other parts is the same. To change: leave out vessels in `build()` in `app/dependencies.js`. What a full tank could still supply for a while is not modelled.
+- **The examples are derived too.** From the prepared result only the things stay that are not on a drawing: how much a machine carries, whether a valve has a way around it, names and flows. Valves that the prepared result leaves out (FV-501, LV-501, PV-502) count as having a way around them, as in `expected.json`.
+- **Defaults without such information.** One machine carries 1.1 times the need. Twins with the letters A and B back each other up, all others share the work (1.2 together), also electrolyser stacks. A valve has no way around it. A thinner line beside a machine carries less, by its cross section. To change: `share()` and `ALONE`, `SHARED` in `app/dependencies.js`, or `capacity` and `bypass` on the machine or valve.
+- **Different streams that meet are all needed,** twins that meet can replace each other. A small vessel on a line of half the size or less (dosing, expansion) is not needed.
+- **A blocked way out stops a machine,** for example the column when its bottoms pump fails. A tank with several outlets runs on while one of them is open.
+- **What the plant is for** is guessed if nobody says it: server racks first, then a tank with "product", "storage" or "output" in its name, then the largest line. To change: `goal` in the graph.
+- **Changed in the engine** (`src/engine/sim.js`): a service can have several `upstream` services, and `into` stops it when nothing takes its flow. Old plants give the same results.
+- **A phone shows five labels at most** for a failure, one for each reason first. To change: `PHONE_LABELS` in `app/plant-view.js`.
