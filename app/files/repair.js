@@ -6,6 +6,7 @@ import { SHEET } from '../../src/plants/index.js';
 import { MAX_PARTS } from '../adapter.js';
 import { endAt, nearest, pickPort, portsOf, settle, sizeOf } from '../edit.js';
 import { FileError } from './error.js';
+import { typeOfWord } from './kinds.js';
 
 const DN = 80; // assumed where no pipe size is known
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -39,7 +40,7 @@ export function repair(input, doubts = []) {
   };
   const by = new Map(), lineBy = new Map(), key = (s) => clean(s, 40);
   const equipment = machines.map((m, i) => {
-    const { name: tag, note } = nameOf(m.tag, `M-${i + 1}`), type = Object.hasOwn(TYPES, m.type) && portsOf(m.type).length ? m.type : 'generic', T = TYPES[type];
+    const { name: tag, note } = nameOf(m.tag, `M-${i + 1}`), kind = clean(m.type, 40).toLowerCase(), type = Object.hasOwn(TYPES, kind) && portsOf(kind).length ? kind : typeOfWord(kind), T = TYPES[type];
     if (number(m.x) === null || number(m.y) === null) throw new FileError(`${tag} has no position on the drawing (x and y).`);
     const e = { tag, type, name: clean(m.name, 80) || T.label, x: 0, y: 0 }, options = {};
     for (const [k, v] of Object.entries(isObject(m.options) ? m.options : {})) { if (OPTIONS[k] && number(v) !== null) options[k] = within(k === 'n' ? Math.round(v) : v, ...OPTIONS[k]); else if (['flip', 'rail'].includes(k) && typeof v === 'boolean') options[k] = v; }
@@ -50,7 +51,7 @@ export function repair(input, doubts = []) {
     if (T.vessel) e.reliefValve = m.reliefValve === true;
     if (number(m.capacity) > 0) e.capacity = within(m.capacity, 0.001, 100);
     if (number(m.mtbf) > 0) e.mtbf = within(m.mtbf, 0.01, 1000);
-    doubt(tag, note); if (type !== m.type) doubt(tag, clean(m.type, 40) ? `The machine type "${clean(m.type, 40)}" is not known here.` : 'This symbol was not recognised.');
+    doubt(tag, note); if (type !== kind) doubt(tag, clean(m.type, 40) ? `The machine type "${clean(m.type, 40)}" is not known here.${type === 'generic' ? '' : ` It is treated as: ${T.label}.`}` : 'This symbol was not recognised.');
     if (!by.has(key(m.tag))) by.set(key(m.tag), e); renamed.set(m, tag);
     return e;
   });
@@ -89,14 +90,18 @@ export function repair(input, doubts = []) {
       if (clean(E.port, 20)) doubt(l.id, `${e.tag} has no connection called "${clean(E.port, 20)}".`);
     }
   }
+  // Without a named connection, twins behind one tank share its outlet. Two outlets would mean that both are needed.
+  const next = (l) => { const on = lines.filter((x) => x.from.tag === l.to.tag); return on.length === 1 ? on[0].to.tag ?? on[0].to.line ?? null : null; }, typeOfTag = (t) => equipment.find((e) => e.tag === t);
+  const joined = (a, b) => { const [p, q] = [next(a), next(b)], own = (x) => lines.find((y) => y.from.tag === x.to.tag)?.id; return p && (p === q || p === own(b) || q === own(a)); };
+  lines.forEach((l, i) => { const e = typeOfTag(l.from.tag); if (!e || !TYPES[e.type].vessel || l.fromPort?.port) return; const twin = lines.slice(0, i).find((o) => o.from.tag === l.from.tag && o.to.tag && o.to.tag !== l.to.tag && typeOfTag(o.to.tag).type === typeOfTag(l.to.tag)?.type && joined(o, l)); if (twin) l.from = { ...twin.from }; });
   for (const l of lines) { delete l.fromPort; delete l.toPort; }
 
   // --- paths: only level and upright pieces, from port to port ---
   const spot = (E, seen = 0) => { const e = equipment.find((x) => x.tag === E.tag), on = lines.find((x) => x.id === E.line); return e ? [e.x, e.y] : on && seen < 9 ? on.path[0] ?? spot(on.from, seen + 1) ?? spot(on.to, seen + 1) : null; };
   const bare = lines.filter((l) => l.path.length < 2);
   for (const l of bare) { const a = spot(l.from) ?? spot(l.to) ?? [800, 450], b = spot(l.to); l.path = b && b !== a ? [a, b] : [a, [within(a[0] + 140, 0, SHEET.w), a[1]]]; if (l.from.label !== undefined && spot(l.to)) l.path = [[within(a[0] - 140, 0, SHEET.w), a[1]], a]; }
+  const drawn = new Map(input.drawn === true ? lines.map((l) => [l, l.path.map((p) => p.slice())]) : []); // app/drawn.js, with its slanted pieces
   for (const l of lines) l.path = square(l.path);
-  const drawn = new Map(input.drawn === true ? lines.map((l) => [l, l.path.map((p) => p.slice())]) : []); // app/drawn.js
   for (const l of lines) settle(g, l, { fresh: bare.includes(l) });
   for (const l of lines) for (const [side, i] of [['from', 0], ['to', -1]]) if (l[side].line) { const on = lines.find((x) => x.id === l[side].line); if (nearest(on.path, l.path.at(i)).d > TIDY) settle(g, l, { fresh: true }); }
 
@@ -109,7 +114,9 @@ export function repair(input, doubts = []) {
     const [x, y] = nearest(line.path, at ?? middle(line.path)).p, tag = clean(r.tag, 40) ? nameOf(r.tag, 'V') : null, where = tag?.name ?? line.id;
     if (!known) doubt(where, tag ? 'It is not clear which line it sits in.' : 'It is not clear if a valve sits in this line.');
     if (tag) { doubt(where, tag.note); renamed.set(r, tag.name); }
-    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: r.kind === 'control' ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
+    const kind = r.kind ?? r.type, control = /^(control|regel)/i.test(kind);
+    if (tag && !control && !/^(hand|manual)/i.test(kind) && /^(?:\d{1,3}-)?[FLTPQX]C?V-?\d/.test(tag.name)) doubt(tag.name, 'Its tag says control valve, but the file does not. Is it a hand valve?');
+    return [{ line: line.id, x, y, ...(input.drawn === true && at && Math.hypot(at[0] - x, at[1] - y) > 1 ? { drawn: { at, now: `${x},${y}` } } : {}), kind: control ? 'control' : 'hand', ...(tag ? { tag: tag.name, name: clean(r.name, 80) || tag.name } : {}), ...(number(r.capacity) > 0 ? { capacity: r.capacity } : {}), ...(typeof r.bypass === 'boolean' ? { bypass: r.bypass } : {}) }];
   });
   g.instruments = (Array.isArray(input.instruments) ? input.instruments : []).filter(isObject).slice(0, 200).flatMap((n) => { const a = point([n.x, n.y]), b = point([n.tx, n.ty]); return a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 1 ? [{ letters: clean(n.letters, 6), number: clean(n.number, 10), x: a[0], y: a[1], tx: b[0], ty: b[1] }] : []; });
 

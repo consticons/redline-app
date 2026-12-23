@@ -24,6 +24,21 @@ test('an SVG file becomes a plant that can fail', async ({ page }, info) => {
   await page.goto('/#/drawings'); await expect(page.getByRole('region', { name: 'Your plants' })).toContainText('Brauwasseraufbereitung');
 });
 
+test('an unusual PDF is corrected, built, stopped, fixed and saved', async ({ page }, info) => {
+  await page.goto('/#/drawings'); await choose(page, 'tests/plans/resin-turned.pdf'); await expect(page.locator('.read')).toContainText('not certain'); await press(page, 'Skip'); await checking(page); await shot(page, info, '1-check');
+  await page.locator('.ed-problem button', { hasText: 'P-3 was found twice' }).click(); await page.locator('.ed-panel [data-k="tag"]').fill('P-7'); await page.locator('.ed-panel [data-k="tag"]').press('Enter'); await shot(page, info, '2-renamed'); await page.locator('.ed-back').click();
+  await page.locator('.ed-problem', { hasText: 'belong to a jacket' }).getByRole('button', { name: 'It is right' }).click(); await expect(page.locator('.ed-problem', { hasText: 'belong to a jacket' })).toHaveCount(0);
+  await press(page, 'Build the plant'); await ready(page); await page.waitForTimeout(1500); await shot(page, info, '3-plant');
+  await press(page, 'Stop the weakest point'); await expect(page.locator('.meter b')).toHaveText('0%'); await shot(page, info, '4-stopped');
+  await page.getByRole('button', { name: /^Add a standby/ }).click(); await expect(page.locator('.meter b')).toHaveText('100%'); await page.waitForTimeout(1500); await shot(page, info, '5-fixed');
+  await press(page, 'Save'); await page.goto('/#/drawings'); await expect(page.getByRole('region', { name: 'Your plants' })).toBeVisible(); await shot(page, info, '6-saved');
+});
+
+test('what the reader did not understand is listed beside the drawing', async ({ page }, info) => {
+  await page.goto('/#/drawings'); await choose(page, 'tests/plans/brine-odd.svg'); await press(page, 'Skip'); await checking(page);
+  for (const text of ['E-53', 'very pale', 'tag of a machine', 'Unknown symbol']) await expect(page.locator('.ed-problems')).toContainText(text); await shot(page, info, '1-check');
+});
+
 test('a PDF file can be dropped anywhere', async ({ page }, info) => {
   await page.goto('/#/drawings');
   const data = await page.evaluateHandle((b) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], 'plan.pdf')); return d; }, fs.readFileSync('tests/plans/osmosis.pdf').toString('base64'));
@@ -47,6 +62,14 @@ test('files that cannot be read get a clear message', async ({ page }, info) => 
   }
   await choose(page, 'fixtures/skid/drawing-scan.jpg'); await expect(alert).toContainText('not available yet'); await alert.scrollIntoViewIfNeeded(); await shot(page, info, '1-scan');
   await press(page, 'Build it in the editor'); await checking(page); await shot(page, info, '2-by-hand');
+});
+
+test('a very detailed drawing does not hold the page still', async ({ page }) => {
+  let n = 0; const bits = Array.from({ length: 5500 }, () => { const x = (n * 37) % 1580, y = (n++ * 91) % 880; return `<path d="M${x} ${y}h${20 + (n % 60)}v${10 + (n % 30)}"/>`; }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><g fill="none" stroke="#000">${bits}</g><circle cx="400" cy="400" r="20" fill="#fff" stroke="#000"/><text x="390" y="440">P-1</text></svg>`;
+  await page.goto('/#/drawings'); await page.evaluate(() => { let last = performance.now(); window.longest = 0; setInterval(() => { const now = performance.now(); window.longest = Math.max(window.longest, now - last); last = now; }, 20); });
+  const start = Date.now(); await choose(page, { name: 'big.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) }); await expect(page.locator('.upl').getByRole('alert')).toContainText('too many details');
+  const gap = await page.evaluate(() => window.longest); console.log(`message after ${Date.now() - start} ms, longest standstill ${Math.round(gap)} ms`); expect(gap).toBeLessThan(1500);
 });
 
 test('a scan is sent to the AI service only after somebody agreed', async ({ page }, info) => {
