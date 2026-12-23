@@ -93,18 +93,29 @@ function recyclesOf(g) {
       if (found.has(l)) continue;
       joins.push(l); todo.push(...next(l)); if (key(l.to)) reached.add(key(l.to)); else if (!l.to.line && !l.to.tag) reached.add('open');
     }
-    return { joins, reached };
+    return { seen, joins, reached };
   };
   const next = (l) => { const on = lineOf.get(l.to.line); return on && on !== l ? [[on, along(on.path, l.path.at(-1))]] : []; };
-  for (const [me, { tag, side, net }] of loops) {
-    const [outs, ins] = [true, false].map((out) => ports.filter((p) => p.out === out && p.tag === tag && sideOf(tag, p.port) === side).map((p) => p.l)), start = outs.map((l) => [l, 0]);
-    const back = (l) => {
-      if (l.from.tag && key(l.from) !== me) return false; // brings something from another machine
-      const to = key(l.to) ? new Set([key(l.to)]) : walk(next(l)).reached; if (!to.has(me) || (key(l.to) === me && ins.every((x) => x === l || found.has(x)))) return false;
-      if ([...to].some((k) => loops.get(k)?.net !== net)) return false; // it also leads on, so it is the way out
-      found.add(l); const out = [...walk(start).reached].some((k) => k !== me); found.delete(l); return out; // unless it is the only way out of the machine
+  const outOf = (k) => ports.filter((p) => p.out && `${p.tag} ${sideOf(p.tag, p.port)}` === k).map((p) => p.l), into = (k) => ports.filter((p) => !p.out && `${p.tag} ${sideOf(p.tag, p.port)}` === k).map((p) => p.l);
+  // Lines that get something without the machines in own, and from which point on.
+  const supplied = (own, net) => {
+    const near = (k) => loops.get(k)?.net === net, passed = new Set();
+    let from = g.lines.filter((l) => (key(l.from) ? !near(key(l.from)) : !l.from.tag && !l.from.line)), all;
+    for (;;) { all = walk(from.map((l) => [l, 0])); const more = [...all.reached].filter((k) => near(k) && !own.includes(k) && !passed.has(k)); if (!more.length) return all.seen; for (const k of more) { passed.add(k); from = [...from, ...outOf(k)]; } }
+  };
+  // Machines on their own, spare ones together, and all that hang together.
+  const nearby = [...new Set([...loops.values()].map((x) => x.net))].map((net) => [...loops].filter(([, x]) => x.net === net).map(([k]) => k));
+  const alike = twins(g, ports).map((c) => [...loops].filter(([, x]) => c.some((e) => e.tag === x.tag)).map(([k]) => k)).filter((c) => c.length > 1);
+  for (const own of [...[...loops.keys()].map((k) => [k]), ...alike, ...nearby.filter((c) => c.length > 1)]) {
+    const { net } = loops.get(own[0]), start = own.flatMap(outOf).map((l) => [l, 0]);
+    const back = (l, got) => {
+      if (got.has(l)) return false; // it also brings something else
+      const [on] = next(l), k = key(l.to); // what it runs into must have a supply of its own
+      if (on ? !(got.get(on[0]) <= on[1] + 0.5) : !own.includes(k) || !into(k).some((x) => x !== l && got.has(x))) return false;
+      const to = on ? walk([on]).reached : new Set([k]); if (!own.some((x) => to.has(x)) || [...to].some((x) => loops.get(x)?.net !== net)) return false; // if it also leads on, it is the way out
+      found.add(l); const out = [...walk(start).reached].some((x) => !own.includes(x)); found.delete(l); return out; // unless it is the only way out
     };
-    for (let l; (l = walk(start).joins.find(back));) found.add(l); // one after the other: what lies behind a return line belongs to other machines
+    for (let l; (l = walk(start).joins.find(((got) => (x) => back(x, got))(supplied(own, net))));) found.add(l);
   }
   return found;
 }
