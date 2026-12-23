@@ -1,5 +1,5 @@
 // Who is signed in, and what has to happen when that changes.
-import { here, forgetOpen } from '../storage/index.js';
+import { here, forgetOpen, finish, endVisit } from '../storage/index.js';
 import { AccountError, readArrival } from './account.js';
 export { AccountError } from './account.js';
 
@@ -13,6 +13,7 @@ export let account;
 export let closed = false;
 
 const OWNER = 'owner'; // whose open plants this browser keeps
+const LAST_WAIT = 8000; // how long signing out waits for what is still being saved
 const PATIENCE = 3000; // a browser that does not answer must not keep the first screen empty
 const atMost = (work) => Promise.race([work, new Promise((done) => setTimeout(done, PATIENCE))]);
 
@@ -69,10 +70,14 @@ let busy = false; // somebody signs in or out in this tab
 async function inThisTab(work) { busy = true; try { return await work(); } finally { busy = false; } }
 
 // Signs out and removes the open plants from this browser. Plants that were saved in this browser stay.
-export async function signOut() {
-  await inThisTab(() => account.signOut());
+// What is still being saved or deleted is finished first. If that does not work, nobody is signed out:
+// it answers what would be lost, in words, and the next call with anyway does it all the same.
+export async function signOut(anyway = false) {
+  if (!anyway) { const left = await finish(LAST_WAIT); if (left.length) return left; }
+  endVisit(); await inThisTab(() => account.signOut());
   holder = undefined;
   await leaveNothing().catch(() => {});
+  return [];
 }
 // Nobody is signed in any more. Visitors without an account own nothing here, so their plants stay.
 async function leaveNothing() { if (await here.get(OWNER)) { await forgetOpen(); await here.remove(OWNER); } }

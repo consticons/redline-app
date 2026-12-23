@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: 23. Dezember 2026, 12:10 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md`. Bis 15 Uhr geht es weiter mit den offenen Punkten aus `docs/STATUS.md`, um 14:45 Uhr wird diese Datei noch einmal erneuert.
+Stand: 23. Dezember 2026, 12:45 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md`. Bis 15 Uhr geht es weiter mit den offenen Punkten aus `docs/STATUS.md`, um 14:45 Uhr wird diese Datei noch einmal erneuert.
 
 ## Was geht
 
@@ -34,13 +34,12 @@ Es ist nichts veröffentlicht. Der Workflow „Publish test version“ passt zum
 ## Was noch nicht geht
 
 - Eigene Zeichnungen lesen klappt nur bei einfachen Plänen mit echten Linien und Texten, bis etwa 15 Maschinen. Bei größeren oder ungewöhnlichen Plänen kommt eine klare Meldung, oder du musst mehr korrigieren.
-- Das Hochladen ist nicht endgültig abgenommen. Fünf Prüfrunden mit neuen erfundenen Plänen fanden jedes Mal noch etwas, das falsch gelesen und nicht als unsicher gezeigt wurde. In der letzten Runde stimmten alle 47 Maschinenarten und 84 von 85 Verbindungen auf den Plänen, falsch waren nur noch seltene Maschinennamen. Alle gefundenen Lesefehler sind behoben. Rechne bei echten Plänen trotzdem mit Fehlern und schau den Prüfschritt durch.
-- Gut gelesen werden: Rechtecke, Kreise und Behälter mit Kennzeichen wie P-101, Leitungen mit Pfeilen, auch farbig, schräg oder gestrichelt, Regelventile, gekreuzte Leitungen, gedrehte PDF-Seiten. Bei einer PDF mit mehreren Seiten wählst du die Seite aus. Nicht gelesen werden: Symbole aus losen Strichen, Schrift als Linien, eine Anlage über mehrere Seiten, Fotos und Scans.
-- Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase.
+- Das Hochladen wurde in vierzehn Prüfrunden mit neuen erfundenen Plänen geprüft. Die ersten dreizehn fanden jeweils noch etwas, das falsch gelesen und nicht als unsicher gezeigt wurde, oder einen Rückschritt. Die letzte fand nichts mehr, das still falsch war. Bei den ganzen Plänen der letzten Runden gab es zu fast jedem Fehler eine Rückfrage. Schwach sind Wärmetauscher mit vier Leitungen: Von 276 absichtlich schwierigen Einzelzeichnungen sind noch 9 still falsch (vorher 107), dafür fragt Redline öfter nach, auch wenn es richtig gelesen hat. Lies diese Rückfrage genau, die erste Vermutung stimmt dort oft nicht. Eine echte Kundenzeichnung wurde nie getestet.
+- Gut gelesen werden: Rechtecke, Kreise und Behälter mit Kennzeichen wie P-101, Leitungen mit Pfeilen, auch farbig, schräg oder gestrichelt, Regelventile, gekreuzte Leitungen, gedrehte PDF-Seiten, Kennzeichen in Rahmen neben der Maschine, Größen in Leitungsnummern wie 65-PP-108, Flansche, Rückschlagventile und Pfeile zu anderen Blättern. Bei einer PDF mit mehreren Seiten wählst du die Seite aus. Nicht gelesen werden: Symbole aus losen Strichen, Schrift als Linien, eine Anlage über mehrere Seiten, Fotos und Scans.
+- Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase. Abmelden wartet jetzt, bis alles gespeichert oder gelöscht ist, und sagt vorher, was sonst verloren ginge.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Das ist vorbereitet, aber noch ausgeschaltet. Mit `docs/SETUP_KI.md` schaltest du es unter Windows ein, geplant sind etwa 15 Minuten. Der letzte Schritt ist ein Befehl, der alle fünf Beispiele liest und Qualität, Dauer und Kosten zeigt. Er rechnet vorsichtig und hört ab etwa 0,70 Dollar auf, vielleicht also vor dem fünften Beispiel. Dann zeigt er den Befehl für den Rest, der wieder eine eigene Grenze von 2 Dollar hat. Im kostenlosen Supabase-Tarif endet eine Lesung nach 130 Sekunden. Eine lange Antwort kann daran scheitern und kostet trotzdem Geld. Ohne andere Einstellung sind 10 Lesungen pro Tag erlaubt.
-
-- In vollen Anlagen haben nicht alle Maschinen ein Schild, sonst sieht man die Anlage nicht mehr. Am Laptop erscheint es, wenn du auf die Maschine zeigst. Am Handy gibt es dafür noch keinen Weg.
+- In vollen Anlagen haben nicht alle Maschinen ein Schild, sonst sieht man die Anlage nicht mehr. Am Laptop erscheint es, wenn du auf die Maschine zeigst. Am Handy steht nach einem Ausfall „… more machines stand still“ in der Leiste, „Why“ öffnet die Liste mit allen Gründen.
 
 ## Nicht geprüft
 
