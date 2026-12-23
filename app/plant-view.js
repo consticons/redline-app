@@ -338,21 +338,40 @@ export class PlantView {
   // On narrow screens the sheet (33 x 18.5 m) must fit the width, and the free half of the height.
   sheetDistance(fit) { const as = this.stage.w / this.stage.h, half = Math.tan((12 * Math.PI) / 180); return Math.max(17.3 / as, 22) / half / Math.max(1, (fit / as) ** 0.92); }
 
+  // From where the whole plant just fits between left, right, top and bottom (pixels), and what it looks at.
+  frame(az, pol, box) {
+    const st = this.stage, key = [st.w, st.h, az, pol, ...box].join(); if (this.framed?.key === key && this.framed.b === st.b) return this.framed;
+    const at = []; for (const e of st.b.els) if (e?.kind === 'pipe') at.push(...e.q.p3); else if (e && !e.hidden && e.kind === 'eq') { const { min: a, max: z } = e.box; for (let i = 0; i < 8; i++) at.push([i & 1 ? z.x : a.x, i & 2 ? z.y : a.y, i & 4 ? z.z : a.z]); }
+    const A = (az * Math.PI) / 180, P = (pol * Math.PI) / 180, sa = Math.sin(A), ca = Math.cos(A), sp = Math.sin(P), cp = Math.cos(P), lens = st.h / 2 / Math.tan((12 * Math.PI) / 180);
+    const right = [ca, 0, -sa], up = [-cp * sa, sp, -cp * ca], back = [sp * sa, cp, sp * ca], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], P3 = at.map((p) => [dot(p, right), dot(p, up), dot(p, back)]);
+    const [l, r, t, b] = box, eye = [0, 0, 60]; // seen from there: right, up and away
+    for (let n = 0; n < 12; n++) {
+      const see = P3.map(([x, y, z]) => { const k = lens / Math.max(4, eye[2] - z); return [(x - eye[0]) * k, (y - eye[1]) * k]; }), ext = (i) => [Math.min(...see.map((q) => q[i])), Math.max(...see.map((q) => q[i]))], [x0, x1] = ext(0), [y0, y1] = ext(1), grow = Math.max((x1 - x0) / (r - l), (y1 - y0) / (b - t));
+      const k = lens / eye[2]; eye[0] += (x0 + x1) / 2 / k; eye[1] += (y0 + y1) / 2 / k; eye[2] = Math.max(18, eye[2] * grow);
+    }
+    const y = Math.min(2, st.b.els.reduce((m, e) => (e?.kind === 'eq' && !e.hidden ? Math.max(m, e.box.max.y) : m), 0) * 0.3), away = (y - eye[1] * up[1]) / back[1], target = [0, 1, 2].map((i) => right[i] * eye[0] + up[i] * eye[1] + back[i] * away); // the visitor turns around a point near the floor
+    return (this.framed = { key, b: st.b, t: target, dist: eye[2] - away, sx: (l + r) / 2 / st.w - 0.5, sy: (t + b) / 2 / st.h - 0.5 });
+  }
+
   // Between the plant (flat 0) and its drawing seen from above (flat 1).
   camera(dt) {
     const v = this.viewer, st = this.stage, u = v.user, w = this.plant.view, compact = COMPACT.matches, wide = !compact && !v.full;
     // On a phone the panel covers the lower part. The plant sits in the middle of what is left between the text and the panel.
-    const under = compact && !v.full, flat = under && LOW.matches, top = flat ? 134 : TOP, low = flat ? st.h - 62 : under ? Math.max(TOP + 160, st.h - this.panelH) : 0, goal = under ? (top + low) / 2 / st.h - 0.5 : -0.07, near = under ? clamp(Math.sqrt((0.345 * st.h) / (low - top)), 1, 1.3) : 1, shift = flat ? -LOW_PANEL / 2 / st.w : 0;
-    if (this.age < 0.1 || calm) { this.midY = goal; this.near = near; } else { const k = 1 - Math.exp(-dt * 6); this.midY += (goal - this.midY) * k; this.near += (near - this.near) * k; }
+    const under = compact && !v.full, flat = under && LOW.matches, top = flat ? 134 : TOP, low = flat ? st.h - 62 : under ? Math.max(TOP + 160, st.h - this.panelH) : 0, goal = under ? (top + low) / 2 / st.h - 0.5 : -0.07, shift = flat ? -LOW_PANEL / 2 / st.w : 0;
+    if (this.age < 0.1 || calm) { this.midY = goal; } else this.midY += (goal - this.midY) * (1 - Math.exp(-dt * 6));
     const room = Math.max(0.3, (st.w - 400) / st.w); // what the panel on the right leaves free
-    let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: w.dist * (compact ? 1.4 * this.near : v.full ? 1 : 0.92 / room), t: [...w.t], sx: wide ? -145 / st.w : shift, sy: compact ? this.midY : 0.015, fit: compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6 };
+    // The plant fills what the texts, the panel and the tools leave free. Labels need some room above it.
+    const f = this.frame(w.az, w.pol, v.full ? [40, st.w - 40, 96, st.h - 110] : wide ? [44, st.w - 404, 124, st.h - 178] : under ? [14, st.w - (flat ? LOW_PANEL : 0) - 14, top + 14, low - 14] : [14, st.w - 14, 110, st.h - 110]);
+    if (this.age < 0.1 || calm || !this.seat) this.seat = { ...f, t: [...f.t] }; else { const k = 1 - Math.exp(-dt * 6), s = this.seat; for (const n of ['dist', 'sx', 'sy']) s[n] += (f[n] - s[n]) * k; s.t = s.t.map((x, i) => x + (f.t[i] - x) * k); } // a standby or a longer text changes the frame, the camera follows gently
+    const paper = compact ? clamp(1 + (st.w / st.h - 0.6) * 0.9, 1, 1.4) : 1.6, wider = Math.max(1, (paper / (st.w / st.h)) ** 0.92); // the drawing keeps its own distance
+    let c = { az: w.az + (calm ? 0 : 1 - ss(0, 1.1, this.age)) * 20, pol: w.pol, dist: this.seat.dist, t: [...this.seat.t], sx: this.seat.sx, sy: this.seat.sy, fit: 0 };
     v.aim(c, 1, calm ? 0 : Math.sin(this.age / 5.2) * 2.2);
     this.flat = calm ? this.flatTo : clamp(this.flat + clamp(this.flatTo - this.flat, -dt * (this.sliding ? 5 : 0.9), dt * (this.sliding ? 5 : 0.9)));
     if (!this.sliding) this.slider.value = Math.round((1 - this.flat) * 100);
     let split = 0, morph = 1;
     if (this.flat > 0) {
       const q = ss(0.15, 1, this.flat), m = (a, b) => mix(a, b, q);
-      c = { ...c, az: m(c.az, u.az * 0.4), pol: m(c.pol, clamp(-u.pol, 0, 50)), dist: m(c.dist, (compact ? this.sheetDistance(c.fit) : wide ? 60 / room : 60) / u.zoom), t: [m(c.t[0], u.x), m(c.t[1], 0), m(c.t[2], u.z)], sx: m(c.sx, wide ? -186 / st.w : shift), sy: m(c.sy, compact ? this.midY : 0.005) };
+      c = { ...c, az: m(c.az, u.az * 0.4), pol: m(c.pol, clamp(-u.pol, 0, 50)), dist: m(c.dist, ((compact ? this.sheetDistance(paper) : wide ? 60 / room : 60) * wider) / u.zoom), t: [m(c.t[0], u.x), m(c.t[1], 0), m(c.t[2], u.z)], sx: m(c.sx, wide ? -186 / st.w : shift), sy: m(c.sy, compact ? this.midY : 0.005) };
       split = ss(0, 0.45, this.flat); morph = 1 - ss(0.25, 1, this.flat);
     }
     Object.assign(st.s, { cam: c, split, morph, scan: 2, trace: this.flat > 0 ? 1 : 0 });
