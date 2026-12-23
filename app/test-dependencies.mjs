@@ -137,6 +137,10 @@ for (const [name, raw, want] of cases) {
   check(near(lost(derive(answerAlone(raw, q.tags, false)).graph, 'P1'), 0.4), 'the answer no');
   const wells = plant(['"Well 1" > P1', '"Well 2" > P2', 'P1 > T2', 'P2 > @3']), w = derive(wells).questions.find((x) => x.kind === 'alone');
   check(w?.tags.join() === 'P1,P2' && near(lost(derive(answerAlone(wells, w.tags, true)).graph, 'P1'), 0) && near(lost(derive(answerAlone(wells, w.tags, false)).graph, 'P1'), 0.4), 'answers for two pumps in two wells');
+  for (const [text, g] of [['two pumps', raw], ['two wells', wells], ['two trains', plant(['T1 > P1', '@1 > P2', 'P1 > F1', 'P2 > F2', 'F1 > T2', 'F2 > @5'])], ['ways of different length', plant(['T1 > P1', '@1 > P2', 'P1 > F1', 'F1 > T2', 'P2 > @4', '@4:80 > F7', 'F7 > T8'], [], { goal: 'T2' })]]) for (const yes of [null, true, false]) {
+    const ask = (x) => derive(x).questions.find((y) => y.kind === 'alone'), x = yes === null ? g : answerAlone(g, ask(g).tags, yes), a = ask(x);
+    check(a.yes === !!yes && near(lost(derive(x).graph, a.tags[0]), yes ? 0 : 0.4), `${text}, answer ${yes}: the editor shows ${a.yes}, ${a.tags[0]} loses ${lost(derive(x).graph, a.tags[0])}`);
+  }
   const two = plant(['T1 > R1', '@1 > R2', 'R1 > T2', 'R2 > @3', 'K1 > R1.air', 'K2 > R2.air'], [], { goal: 'T2' }), said = (yes) => derive(answerAlone(two, ['R1', 'R2'], yes)).graph;
   check(near(lost(said(true), 'R1'), 0) && near(lost(said(false), 'R1'), 0.4) && near(lost(said(false)), 0), `answers for reactors: ${lost(said(true), 'R1')}, ${lost(said(false), 'R1')}, ${lost(said(false))}`);
   const { graph: row } = derive(plant(['T1 > P1', 'P1 > E1', 'E1 > T2']));

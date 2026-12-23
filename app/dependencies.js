@@ -295,7 +295,8 @@ function work(input, must) {
   const service = (s) => { let k; do k = `s${++count}`; while (by[k] || valve[k]); S[k] = s; return k; };
   const tagsOf = (items) => items.flatMap((i) => i.tags || i.branches.flatMap((b) => tagsOf(b.items)));
   const typesOf = (items) => items.flatMap((i) => (i.branches ? i.branches.flatMap((b) => typesOf(b.items)) : i.type || []));
-  const ask = (tags, list) => questions.push({ kind: 'alone', tags, text: `Can ${tags[0]} run the plant alone?`, assumed: list.some((x) => x.capacity === undefined) });
+  // loads: what each of them carries in the calculation, 1 is the whole plant
+  const ask = (tags, list, loads) => questions.push({ kind: 'alone', tags, text: `Can ${tags[0]} run the plant alone?`, yes: loads.every((x) => x >= 0.995), assumed: list.some((x) => x.capacity === undefined) });
 
   const group = (item, inside) => {
     if (item.valve) {
@@ -312,13 +313,13 @@ function work(input, must) {
         const x = by[reps[i]] || valve[reps[i]], dn = dnOf(b), usual = kind ? share(reps, kind) : ALONE * (dn < wide ? (dn / wide) ** 2 : 1); // a thin pipe carries less
         m[sole[i] ? reps[i] : build({ ...b, in: [], out: [] }, reps[i])] = x.capacity ?? usual;
       });
-      ask(reps, reps.map((t) => by[t] || valve[t]));
+      ask(reps, reps.map((t) => by[t] || valve[t]), Object.values(m));
       return { name: reps.map((t) => (by[t] || valve[t]).name || t).join(' or '), m };
     }
     const all = item.tags.map((t) => by[t]), real = all.filter((e) => !e.standby).map((e) => e.tag), usual = share(real, item.type), m = {}, fix = {}, load = (e) => (real.length === 1 || real.includes(inside) ? null : e.capacity) ?? (inside ? null : e.capacity) ?? usual; // inside a branch 1 is the share of the branch
     for (const e of all) if (!e.standby) m[e.tag] = load(e);
     for (const e of all) if (e.standby) fix[e.tag] = load(e);
-    if (real.length > 1 && !real.includes(inside)) ask(real, all);
+    if (real.length > 1 && !real.includes(inside)) ask(real, all, Object.values(m));
     const spare = real.filter((t) => by[t].reserve), only = spare.length === real.length; // a standby whose partner was deleted is a normal machine
     return { name: sort(all[0]), m, ...(spare.length && !only ? { spare } : {}), ...(Object.keys(fix).length ? { fix } : {}), ...(item.bypass ? { bypass: true } : {}) };
   };
@@ -368,7 +369,7 @@ function work(input, must) {
           const x = kind && by[reps[i]]; m[at(e, n)] = loop ? ALONE : x?.capacity ?? (kind ? share(reps, kind) : ALONE);
           if (x?.capacity < 1) for (const k of home(reps[i])) for (const q of S[k].groups) if (Object.keys(q.m).length === 1 && reps[i] in q.m) q.m[reps[i]] = ALONE; // the share counts once, where the ways meet
         });
-        if (kind && !loop) ask(reps, reps.map((t) => by[t]));
+        if (kind && !loop) ask(reps, reps.map((t) => by[t]), Object.values(m));
         return service({ ...describe(lineAt(n), tagsOf(s[0].items)), groups: [{ name: 'Ways that meet', m }] });
       }));
     }
