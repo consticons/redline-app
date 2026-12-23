@@ -604,7 +604,7 @@ function work(input, must, lone) {
 export function answer(graph, q, value) {
   const g = structuredClone(graph), n = q.tags.length, parts = q.tags.map((t) => g.equipment.find((x) => x.tag === t) || (g.valves || []).find((x) => x.tag === t)).filter(Boolean);
   const tell = (what) => { g.answers = [...(g.answers || []).filter((a) => a.kind !== q.kind || a.tags.slice().sort().join() !== q.tags.slice().sort().join()), { kind: q.kind, tags: [...q.tags], ...what }]; };
-  if (q.kind === 'goal') g.goal = value;
+  if (q.kind === 'goal') { g.goal = value; g.goalBy = 'you'; }
   else if (q.kind === 'bypass') parts[0].bypass = value;
   else if (q.kind === 'side') for (const x of parts) x.needed = value;
   else if (q.kind === 'around') { // a pipe has no valve to write to, there the machine says how much gets past it
@@ -616,9 +616,9 @@ export function answer(graph, q, value) {
     for (const x of parts) if (!q.ways) x.capacity = loads[q.tags.indexOf(x.tag)]; else if (x.capacity < 1) delete x.capacity;
     if (q.ways) tell({ loads });
   }
-  else if (q.kind === 'outlet' && q.ways) { g.goal = q.tags[0]; tell({ value }); }
+  else if (q.kind === 'outlet' && q.ways) { g.goal = q.tags[0]; g.goalBy = 'you'; tell({ value }); }
   else if (q.kind === 'outlet') {
-    g.goal = q.tags[0];
+    g.goal = q.tags[0]; g.goalBy = 'you';
     for (const x of parts) { if (value === 'only' && x.tag !== g.goal) x.output = false; else delete x.output; if (value === 'only') delete x.capacity; else x.capacity = value === 'one' ? ALONE : value === q.value ? q.loads[q.tags.indexOf(x.tag)] : q.parts[q.tags.indexOf(x.tag)]; }
   } else if (q.kind === 'streams') tell({ roles: q.tags.map((t) => (value.startsWith('only ') ? (value === `only ${t}` ? 'must' : 'extra') : value)) });
   return g;
