@@ -21,8 +21,12 @@ test('two machines in a row: one standby is not enough, two are', async ({ page 
   await act(page, 'Add a standby feed pump');
   await expect(says(page)).toContainText('stays at 0%, because E-701 is still down');
   await expect(page.locator('.tag.bad', { hasText: 'P-701B' })).toHaveCount(1); // it has nothing to pump
-  await act(page, 'Add a standby heater');
+  await act(page, 'Take the standby out'); // nothing gets better by that, not even for a moment
+  await expect(says(page)).toContainText('The output stays at 0%.');
+  for (let i = 0; i < 8; i++) { expect(await out(page).textContent()).toBe('0%'); await page.waitForTimeout(150); }
+  await act(page, 'Add a standby feed pump'); await act(page, 'Add a standby heater');
   await expect(page.locator('.tag.ok', { hasText: 'E-701B' })).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator('.tag.ok', { hasText: 'P-701B' })).toBeVisible(); // both stand in
   await expect(out(page)).toHaveText('100%');
   await act(page, 'Start all again');
   await expect(page.locator('.tag.bad')).toHaveCount(0);
@@ -41,12 +45,13 @@ test('two chillers: one standby replaces one of them, and each can start again',
   await act(page, 'Add a standby chiller');
   await expect(says(page)).toContainText('rises to 60%', { timeout: 90_000 });
   await expect(out(page)).toHaveText('60%');
+  for (const t of ['CH-101', 'CH-102']) await expect(page.locator('#rank button', { hasText: t })).toBeVisible(); // also on a phone
 });
 
 test('without asking for several, the next click still replaces the failure', async ({ page }) => {
   await open(page, 'skid');
   await act(page, 'Stop the weakest point'); await failed(page, 'P-701');
-  await act(page, /^Stop another/); await act(page, /^Stop another/); // changed my mind
+  await act(page, /^Stop another/); await page.keyboard.press('Enter'); // changed my mind
   await expect(says(page)).toContainText('Feed pump stopped.');
   await inList(page, 'E-701');
   await failed(page, 'E-701'); await expect(says(page)).toContainText('Heater stopped.');

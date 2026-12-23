@@ -55,9 +55,9 @@ export class PlantView {
     this.viewer.last = performance.now(); this.loop(this.viewer.last);
     return true;
   }
-  async use(plant, visit) {
+  async use(plant, visit, signal) {
     const st = this.stage, built = await st.load(plant);
-    if (visit !== this.visit) { st.drop(built); return false; }
+    if (visit !== this.visit || signal?.aborted) { st.drop(built); return false; }
     const old = st.b; st.use(built); if (old !== built) st.drop(old);
     this.plant = plant; this.hover = null;
     return true;
@@ -79,6 +79,7 @@ export class PlantView {
     const all = sim.rank(this.plant, this.fixed), list = all.filter((r) => r.lost > 0.001).slice(0, 5), most = list[0]?.score || 1;
     const down = all.filter((r) => this.down.has(r.tag)); // all of them are listed, so that they can be started again from here
     for (const r of down) if (!list.includes(r)) { const i = list.findLastIndex((x) => !this.down.has(x.tag)); if (i >= 0 && list.length > 4) list.splice(i, 1); list.push(r); }
+    this.rank.classList.toggle('several', down.length > 1);
     this.rank.replaceChildren(...list.map((r) => el('li', {}, el('button', {
       class: this.down.has(r.tag) ? 'down' : null, 'aria-pressed': String(this.down.has(r.tag)), title: `Takes away ${pct(r.lost)} of the output.`,
       onclick: () => this.toggle(r.tag), onmouseenter: () => (this.hover = r.tag), onmouseleave: () => (this.hover = null),
@@ -136,6 +137,7 @@ export class PlantView {
   startAll() { this.building?.abort(); this.building = null; this.down = new Set(); this.helped.clear(); this.adding = false; this.direction = -1; this.refresh(); this.idle(); }
   addMore(on) {
     this.adding = on; this.refresh(); const [t] = this.down;
+    this.actions.querySelector('[aria-pressed]')?.focus({ preventScroll: true }); // the same key press takes it back
     this.answer.textContent = on ? `Now ${matchMedia('(pointer:coarse)').matches ? 'tap' : 'click'} the next machine. ${t} stays stopped.` : this.told;
   }
   tell(text) { this.told = this.answer.textContent = text; }
@@ -182,12 +184,12 @@ export class PlantView {
     return text + (same ? '' : this.noFix());
   }
   noFix() { const s = this.stuck(); return s.length ? ` Redline has no automatic fix for ${this.down.size > 1 ? and(s) : this.plant.by[s[0]] ? 'it' : 'valves'} yet.` : ''; }
-  severalFailed(tag, was = this.whole()) {
+  severalFailed(more, was = this.whole()) {
     const P = this.plant, all = [...this.down], out = this.solution.out, whole = this.whole(), intro = `${and(all)} are down.`;
     if (out > whole - 0.005) return `${intro} The output stays at ${pct(out)}, because the plant has a way around them.`;
     const harmless = all.every((t) => sim.solve(P, new Set([t]), this.fixed).out > whole - 0.005);
     const text = harmless ? `${all.length > 2 ? 'Each of them' : 'Either one'} alone would change nothing. Together they ${out < 0.05 ? 'stop the plant' : `leave ${pct(out)} of the output`}.`
-      : tag && Math.abs(out - was) < 0.005 ? `The output stays at ${pct(out)}.`
+      : more && Math.abs(out - was) < 0.005 ? `The output stays at ${pct(out)}.`
         : out < 0.05 ? 'There is no way around them, so the output drops to zero.' : `${pct(out)} of the output remains.`;
     return `${intro} ${text}${this.noFix()}`;
   }
@@ -213,8 +215,23 @@ export class PlantView {
     this.fixed = on; this.adding = false;
     if (!this.down.size) { if (this.failure) this.direction = -1; this.idle(); }
     else if (on) this.recover();
-    else this.fail();
+    else this.withoutStandby();
     this.refresh();
+  }
+  withoutStandby() { // what stood still already stays red
+    const P = this.plant, old = this.standing(), was = this.solution.out;
+    for (const q of P.pipes) if (q.fix) delete old.pipes[q.id];
+    for (const e of P.eq) if (e.fix) delete old.eq[e.tag];
+    this.solution = this.lost = sim.solve(P, this.down, false); this.before = was;
+    this.failure = sim.join(old, sim.cascade(P, this.down, this.solution)); Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
+    this.first = this.firstLabels(); this.tell(this.down.size > 1 ? this.severalFailed(true, was) : this.oneFailed());
+  }
+  // Standby machines that stand in for a partner at the moment, the newest first.
+  standingIn() {
+    return Object.values(this.plant.services).flatMap((s) => s.groups || []).flatMap((g) => {
+      const idle = [...(this.fixed ? Object.keys(g.fix || {}) : []), ...(g.spare || [])], gone = Object.keys(g.m).filter((t) => this.down.has(t) && !idle.includes(t)).length;
+      return idle.filter((t) => this.solution.eq[t] >= 0.05).slice(0, gone);
+    });
   }
   recover() {
     const spare = this.plant.eq.find((e) => e.fix), was = this.solution.out, all = [...this.down]; this.bringBack(spare.tag);
@@ -227,7 +244,7 @@ export class PlantView {
     this.refresh();
     try {
       const { plant } = await buildPlant(next, { signal, onProgress: (p) => (this.fill.style.transform = `scaleX(${p})`) });
-      if (signal.aborted || !(await this.use(plant, visit))) return;
+      if (signal.aborted || !(await this.use(plant, visit, signal))) return;
       this.graph = next; if (this.building === quit) this.building = null;
       if (!this.down.has(tag)) { this.fixed = false; this.refresh(); return; } // started again in the last moment
       this.fixed = false; this.fail(); this.setFixed(true, tag);
@@ -256,7 +273,7 @@ export class PlantView {
 
     const tags = [], shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
     if (c) for (const t in c.eq) if (shown(t) && (!COMPACT.matches || this.first.has(t))) tags.push({ tag: t, text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
-    if (this.fixed && this.direction > 0) { const e = P.eq.find((x) => x.fix); if (this.solution.eq[e.tag] >= 0.05 && [...this.down].some((t) => this.covered(t))) tags.push({ tag: e.tag, text: 'Standby takes over', cls: 'ok', a: 1 }); }
+    if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', a: 1 });
     if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', a: 1 });
     for (let i = 1; i < X.length; i++) X[i].hi += ((st.b.els[i].tag === this.hover ? 1 : 0) - X[i].hi) * 0.2;
     if (this.flat > 0) st.showFix(this.fixed);
