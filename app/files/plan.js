@@ -311,11 +311,13 @@ export function readPlan(input) {
     const back = barAt(a.base); open = open.filter((q) => q !== bar && q !== back); if (a.f) small.rest = small.rest.filter((f) => f !== a.f); valves.push({ p: centre(b), b });
   }
   // An arrowhead that is only outlined: slim, small, and the pipe comes in at its base.
+  const drawnArrows = arrows.length; // where arrowheads are filled or open, an outlined triangle is rather a reducer
   for (const a of open3) {
     if (!small.rest.includes(a.f) || a.size > 1.8 * T || dist(...a.f.c.filter((q) => q !== a.tip)) > 1.1 * dist(a.f.c.find((q) => q !== a.tip), a.tip)) continue;
     const shaft = open.some((q) => segs(q.pts).some(([p, e]) => { const w = unit(p, e); return Math.abs(w[0] * a.dir[0] + w[1] * a.dir[1]) > 0.99 && onSeg([p, e], a.base).d < 0.25 * T && dist(p, e) > 0.5 * a.size; })); if (!shaft) continue;
-    small.rest = small.rest.filter((f) => f !== a.f); arrows.push({ tip: a.tip, base: a.base, dir: a.dir, size: a.size, sure: true });
+    small.rest = small.rest.filter((f) => f !== a.f); arrows.push({ tip: a.tip, base: a.base, dir: a.dir, size: a.size, sure: true, hollow: true });
   }
+  const reducers = drawnArrows > arrows.length - drawnArrows;
   // A tank without a lid is a U with both ends free.
   const lonely = (p, me) => !open.some((q) => q !== me && onPath(q.pts, p).d < 0.5 * T) && !closed.some((q) => onPath(ring(q), p).d < 0.5 * T) && !arrows.some((a) => dist(a.tip, p) < 0.5 * T);
   for (const q of open.slice()) {
@@ -452,7 +454,8 @@ export function readPlan(input) {
   for (const o of [...found, ...free, ...valves]) if (o.words && (!o.name || (valves.includes(o) && !o.tagAt?.name))) o.name = o.words.sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.s).join(' ').slice(0, 60);
 
   // --- types ---
-  const flow = pipes.map((q) => arrowOn(q, pipes, arrows, T)); // 1: as drawn, -1: against it, 0: nothing found
+  const flow = pipes.map((q) => arrowOn(q, pipes, reducers ? arrows.filter((a) => !a.hollow) : arrows, T)); // 1: as drawn, -1: against it, 0: nothing found
+  const doubtful = pipes.filter((q, i) => { const mine = flow[i] ? arrows.filter((a) => onPath(q.pts, a.tip).d < 0.5 * T) : []; return mine.length && mine.every((a) => a.hollow && Math.min(dist(a.tip, q.pts[0]), dist(a.tip, q.pts.at(-1))) > T); });
   const wide = Math.max(...pipes.map((q) => q.w)), thin = Math.min(...pipes.map((q) => q.w)), twoWidths = wide > 1.35 * thin && pipes.some((q) => q.w > 1.35 * thin);
   const usedTags = new Set(found.map((m) => m.tag).filter(Boolean));
   found.forEach((m, i) => {
@@ -509,7 +512,7 @@ export function readPlan(input) {
   const bare = pipes.filter((q, i) => !q.dn && !vents.has(i)).length, many = sized && bare > 3; if (many) doubt('Plant', `${bare} lines have no pipe size. DN 80 is assumed for them.`);
   const lines = pipes.flatMap((q, i) => {
     if (vents.has(i)) return []; const [a, b] = flow[i] > 0 ? [0, 1] : [1, 0], path = flow[i] > 0 ? q.pts : q.pts.slice().reverse();
-    if (guessed[i]) doubt(ids[i], 'No arrow was found. The flow direction is a guess.'); if (sized && !q.dn && !many) doubt(ids[i], 'No pipe size was found. DN 80 is assumed.');
+    if (guessed[i]) doubt(ids[i], 'No arrow was found. The flow direction is a guess.'); else if (doubtful.includes(q)) doubt(ids[i], 'Only a small triangle shows the flow direction here. Is it an arrow?'); if (sized && !q.dn && !many) doubt(ids[i], 'No pipe size was found. DN 80 is assumed.');
     for (const j of [0, 1]) if (!ends[i][j].m && !ends[i][j].on && !ends[i][j].name && !ends[i][j].flag) doubt(ids[i], `Its ${j === a ? 'start' : 'end'} is open.`);
     return [{ id: ids[i], ...(q.dn || !sized ? { dn: q.dn } : { dn: 80 }), ...(twoWidths ? { main: q.w > 1.35 * thin } : {}), from: endOf(i, a), to: endOf(i, b), path }];
   });
@@ -628,7 +631,7 @@ function portsFor(m, at, say) {
     const A = fit(ins[0], outs[0]) + fit(ins[1], outs[1]), B = fit(ins[0], outs[1]) + fit(ins[1], outs[0]); pair = A >= B ? [[ins[0], outs[0]], [ins[1], outs[1]]] : [[ins[0], outs[1]], [ins[1], outs[0]]];
     const cross = (P) => [[P[0][0], P[1][1]], [P[1][0], P[0][1]]], other = cross(pair), hits = (P) => P.reduce((n, [i, o]) => n + sameStream(at[i], at[o]), 0), names = hits(pair) - hits(other);
     // Each side has one way in and one way out: the streams may go straight through or turn back. Only the names can tell.
-    const turns = pair.every(([i, o]) => S[i] === opp[S[o]]) && other.every(([i, o]) => S[i] === S[o]), clear = !turns && Math.abs(A - B) >= 0.35;
+    const turns = pair.every(([i, o]) => S[i] === opp[S[o]]) && other.every(([i, o]) => S[i] === S[o]), clear = !turns && Math.abs(A - B) >= 0.35 && Math.max(A, B) > 2.5;
     if (names < 0 && (!clear || hits(other) >= 2)) pair = other;
     const strong = pair.some(([i, o]) => sameStream(at[i], at[o]) === 2), loop = [...pair, ...other].some(([i, o]) => at[i].of && at[i].of === at[o].of); // to a machine and back: one stream through a heater or tank, or feed and product of a reactor
     if (names < 0 || ((!clear || loop) && !strong) || hits(other) > 0) say(`Please check which two lines belong together here. Read as one stream: ${pair.map(([i, o]) => [i, o].map((x) => (at[x].of?.tag ?? at[x].said.slice(0, 32)) || 'a line without a name').join(' to ')).join(', and ')}.`);
