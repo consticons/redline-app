@@ -42,6 +42,23 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **What the plant is for** is guessed if nobody says it: server racks first, then a tank with "product", "storage" or "output" in its name, then the largest line. To change: `goal` in the graph.
 - **Changed in the engine** (`src/engine/sim.js`): a service can have several `upstream` services, `into` stops it when nothing takes its flow, and a group can contain a service, for a branch with several machines. Old plants give the same results.
 - **A phone shows five labels at most** for a failure, one for each reason first. To change: `PHONE_LABELS` in `app/plant-view.js`.
+
+## Task 4, check and correct (23 December 2026)
+
+- **The examples still run without a stop at the check step,** because the specification wants them to go from start to fix without manual work. The editor opens with "Check the drawing" at the top of the plant screen. A drawing from task 5 or 7 should open `#/check/...` first.
+- **A corrected example gets its own address** (`#/plant/my-skid`), the example itself stays as it is. The corrections live in the browser tab (`sessionStorage`) and survive a reload, not a closed tab. Task 6 replaces `app/work.js` with the storage module.
+- **Every correction derives the dependencies again** with `derive()`. Prepared explanations (`why`) are dropped as soon as a connection, type or machine changes, because they may no longer be true.
+- **The path of a line is worked out by itself** (`route()` in `app/edit.js`): few corners, around machines. Corners cannot be drawn by hand. Moving a machine pulls its lines along.
+- **A deleted machine leaves its lines with an open end,** marked "to look at". A deleted line takes its valves with it. Everything can be undone.
+- **The connection (port) is chosen by itself** from the type of machine and the flow direction, and can be changed in the list.
+- **Only errors stop the building of the plant.** Open ends and unknown symbols are only marked. The type "Not known" (`generic`) is drawn as a box with a question mark, with an assumed typical life of 8 years.
+- **Typical life can be changed per machine** (new field `mtbf` in the graph). It is not yet possible for valves, and the assumed flow of a service has no field, because nothing in the app shows it.
+- **The marks in the editor are blue and ink, never red,** also for errors, because the specification keeps red for failures.
+- **With a finger the drawing scrolls,** so machines are moved with a mouse or the arrow keys. Everything else works on a phone.
+- **If a machine beside another one is added or deleted, the assumed share of the others is reset,** because it was meant for the group as it was. Otherwise the last of two filters would only carry 70 %. To change: `resetShares()` in `app/edit.js`. If the machines are still too weak, the editor says so and the plant screen shows the lower output.
+- **After a wrong type the old connections come back** if the type is chosen again. If they have to be guessed on a machine with two circuits, the editor asks to check them.
+- **In a list the keyboard choice counts after Tab or Enter,** a choice with the mouse at once.
+
 ## Task 7, prepared AI reading (23 December 2026)
 
 - **Model:** `claude-opus-5-6`, medium effort. To change: the secret `AI_MODEL`, or `request()` in `supabase/functions/read-drawing/model.js`.

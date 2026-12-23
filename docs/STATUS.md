@@ -9,14 +9,16 @@
 - **Task 3, dependencies** (23 December 2026): `app/dependencies.js` derives services, groups, `needs`, `stops` and the output from machines, lines and valves alone. The app uses it for all five examples. All losses in `expected.json` are met, except for eleven tanks and drums that count now (see DECISIONS.md). A second, separate walk through the drawing checks that every part without which nothing reaches the output also brings the calculation to zero, `lint()` reports a difference. New tests: `app/test-dependencies.mjs` (examples, 41 small plants, 500 random nets against a path search, 600 damaged drawings). Every machine that stops now says why.
 
 - **Task 2, independent check** (23 December 2026): all five examples clicked through again at 1440 × 900 and 390 × 844, every machine and valve stopped once, by someone who did not write the code. Fixed after it: the label of a standby machine no longer hides the failed machine on the flat drawing, label lines no longer run through the text of other labels, long names in the ranking are shown in full, the tag of P-402B is no longer cut off at the sheet edge.
+- **Task 4, check and correct** (23 December 2026): "Check the drawing" opens an editor beside the drawing. Machines, lines and valves can be added, changed, moved and deleted, with undo. It lists what is wrong or uncertain, asks what is not on the drawing ("Can P-101A run the plant alone?"), derives the dependencies again after every change and builds the corrected plant. A deliberately wrong graph is repaired only through the interface in `tests/editor.spec.js`. `app/test-edit.mjs` makes 750 random changes and checks the lines after each. Checked by a subagent that did not write it, at 1440 × 900 and 390 × 844, its findings are fixed.
 
 - **Task 7, prepared AI reading** (23 December 2026): edge function `read-drawing` with limits per visitor and day, size limit, file type check on content, and an answer checked against the drawing schema. Switched off without a key. `read({ file })` in `app/read.js` uses it. Tested with a stand-in for the AI: in Node, in Chromium, once in the real Supabase edge runtime on this machine, and the limits against a real Postgres.
 
 ## Open
 
-Tasks 4 to 6 and 8 to 10, see TASKS.md.
+Tasks 5, 6 and 8 to 10, see TASKS.md.
 
-- `derive()` also returns the questions for the check step ("Can P-101A run the plant alone?", "Is there a way around FV-101?", "What is the output of the plant?"). Nothing shows them yet, that belongs to task 4.
+- Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed. Corrections are lost when the tab is closed (task 6).
+- Editor on a phone: machines cannot be dragged with a finger, and the switch between original and corrected drawing is missing.
 - Where two different streams meet, both count as needed. There is no question about it yet.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
 - In "Distillation column" the vapour pipe looks like a triangle above the column. The route is correct (up, back, across, down behind the column), it only looks odd from this side.
@@ -31,3 +33,4 @@ Tasks 4 to 6 and 8 to 10, see TASKS.md.
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.
+- The editor with a screen reader, and with more than 48 parts.

@@ -11,7 +11,7 @@ Technischer Hintergrund zum Lesen, Ableiten, Bauen und Rechnen. Bei Widerspruch 
 ```
 Bild/PDF → [1] vorbereiten → [2] lesen → [3] prüfen → [4] Abhängigkeiten → [5] 3D → [6] Ausfall → [7] Lösung
               fehlt            fehlt       lint() da     fehlt              adapter.js   sim.js       standby.js
-                                           Editor fehlt
+                                           Editor: edit.js 
 ```
 
 Zwischen allen Schritten liegt **ein** Datenformat, der **Zeichnungsgraph**. Schema: `app/drawing.schema.json`, Beispiele: `fixtures/*/graph.json`. Halte dich daran, dann bleiben die Teile austauschbar und einzeln testbar.
@@ -58,7 +58,7 @@ Bei großen Blättern mit überlappenden Ausschnitten arbeiten und über die Tag
 - **Sicherheitsventile sind auf den Testzeichnungen nicht eingezeichnet**, obwohl `graph.json` sie bei den meisten Behältern mit `reliefValve: true` führt. Die Prüfung „Which vessel has no relief valve?“ lässt sich mit diesen Bildern also nicht testen. Aus dem Bild gelesen muss dort überall `false` stehen. Wer die Prüfung braucht, ergänzt zuerst das Symbol in `sheet.js` und erzeugt die Bilder neu.
 - **Einzelne Leitungen ohne Nummer** auf den Testbildern, weil kein Platz war: L-202, L-103 (cooling), C-301 (pharma), E-1, O-502, Y-505, Y-506, G-503, O-511, W-501 (hydrogen). Dort eine Nummer vergeben. `score.mjs` vergleicht deshalb Verbindungen und keine Leitungsnummern.
 - Maschinen mit `standby: true` stehen nicht auf den Bildern und zählen in der Bewertung nicht.
-- **Unbekannte Symbole** nicht raten: als unsicher markieren und den Nutzer wählen lassen. Ein neutraler Typ `generic` (Kasten mit Anschlüssen links, rechts, oben) fehlt in `types.js` und sollte dazukommen.
+- **Unbekannte Symbole** nicht raten: als unsicher markieren und den Nutzer wählen lassen. Dafür gibt es den neutralen Typ `generic` (Kasten mit Anschlüssen links, rechts, oben).
 
 **Messen statt schätzen:** `node app/score.mjs cooling ergebnis.json` zeigt, welche Maschinen und Verbindungen fehlen oder erfunden sind. Zu jeder Zeichnung gibt es eine saubere Fassung (`drawing.png`) und eine schiefe, verrauschte (`drawing-scan.jpg`). Die fünf Bilder haben denselben Zeichenstil, ein gutes Ergebnis sagt also noch wenig über fremde Pläne. Besorg früh zwei bis drei frei verwendbare P&IDs aus anderer Quelle.
 
@@ -121,3 +121,10 @@ const fix = suggestStandby(graph, 'P-701');          // { graph, tag } oder null
 - `app/build.js` baut jede Anlage der App in `app/build.worker.js` und vergibt jedes Mal eine neue `id`. `src/scene/worker.js` gehört nur noch zur alten Website.
 - Weiche Schatten (`public/ao`) gibt es nur für die vier Beispielanlagen. Importe laufen ohne, das sieht trotzdem gut aus.
 - Alle WebGL-Tests liefen bisher ohne echte Grafikkarte. Auf echter Hardware prüfen.
+
+## Der Editor (Aufgabe 4)
+
+- `app/edit.js` enthält jede Änderung am Graphen als eigene Funktion ohne Oberfläche: Maschinen, Leitungen, Ventile, Typen, Namen. `check(graph, uncertain)` ergänzt `lint()` um Fälle, die `lint()` nicht sieht (siehe unten).
+- `app/screens/check.js` ist der Bildschirm, `app/sheet-view.js` die Zeichnung darin, `app/sheet.js` zeichnet einen Graphen als P&ID ohne 3D. `app/work.js` merkt sich korrigierte Fassungen.
+- `uncertain` ist eine Liste `{ where, text }`, `where` ist ein Tag oder eine Leitungsnummer. `read()` gibt sie schon zurück, bei den Beispielen ist sie leer.
+- **Was `lint()` nicht meldet, `check()` aber schon:** Leitungsnummer oder Ventil-Tag doppelt, gleicher Name für Maschine und Leitung, Punkt oder nichts im Tag, Leitungen, die nur aneinander hängen, beide Enden offen, Start und Ziel am selben Anschluss, Pumpe ohne Zu- oder Ablauf, zu schwache Maschinen, leere Anlage. `buildPlant()` prüft nur mit `lint()`, ein Import sollte vorher durch `check()`.

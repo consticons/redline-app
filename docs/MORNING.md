@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: Nacht auf den 23. Dezember 2026, nach Aufgabe 3. Diese Datei wird in der Nacht weiter ergänzt.
+Stand: Nacht auf den 23. Dezember 2026, nach Aufgabe 4. Diese Datei wird in der Nacht weiter ergänzt.
 
 ## Was geht
 
@@ -15,13 +15,15 @@ Das geht auch für andere Maschinen und nacheinander für mehrere.
 
 Was wovon abhängt, leitet die App jetzt selbst aus der Zeichnung ab, auch für Tanks. Jede Maschine, die stehen bleibt, sagt warum. Die Ergebnisse stimmen mit den vorbereiteten Werten überein, nur Tanks und Behälter zählen jetzt mit.
 
+Oben rechts öffnet „Check the drawing“ den Editor. Dort kannst du Maschinen, Leitungen und Ventile ändern, hinzufügen, verschieben und löschen, alles mit „Undo“. Rechts steht, was falsch oder unsicher ist, und was Redline nur annimmt. „Build the plant“ baut die korrigierte Anlage. Probier es so: „Heating skid“ öffnen, „Check the drawing“, F-701B anklicken und löschen, dann die zwei offenen Leitungen löschen und bauen.
+
 ## So probierst du es aus
 
 `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen. Am schnellsten geht „Heating skid“.
 
 ## Was noch nicht geht
 
-- Eigene Zeichnungen hochladen, Ergebnisse korrigieren, anmelden und speichern.
+- Eigene Zeichnungen hochladen, anmelden und speichern. Korrekturen im Editor sind weg, sobald du den Tab schließt.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
 - Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.
 
