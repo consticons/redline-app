@@ -89,3 +89,23 @@ test('the buttons of a failure keep their words whole in every window', async ({
     await expect.poll(() => page.locator('.actions .btn').evaluateAll((all) => Math.max(...all.map((b) => b.offsetHeight))), { message: `${width} x ${height}` }).toBeLessThanOrEqual(56);
   }
 });
+
+test('in an own drawing a stopped machine names the part it waits for, also when pointed at', async ({ page, hasTouch }) => {
+  await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles('tests/plans/osmosis.pdf');
+  await page.getByRole('button', { name: 'Build the plant' }).click({ timeout: 60_000 }); await ready(page);
+  await page.getByRole('button', { name: 'Stop the weakest point' }).click();
+  await expect(page.locator('.tag.bad', { hasText: 'TK-101' })).toContainText('Waits for feed pump'); // not "No flow from" itself
+  for (const text of await page.locator('.tag.bad').allTextContents()) expect(text).toMatch(/Failed$|Waits for feed pump$/);
+  if (hasTouch) return;
+  await page.locator('#rank button', { hasText: 'P-104' }).hover();
+  await expect(page.locator('.tag.bad', { hasText: 'P-104' })).toContainText('Waits for feed pump');
+});
+
+test('the tools of the editor stay beside the list in a low window', async ({ page, hasTouch }) => {
+  test.skip(hasTouch);
+  await page.goto('/#/check/cooling');
+  for (const [width, height] of [[1440, 500], [1280, 560], [1000, 620], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => { const a = await page.locator('.ed-look').boundingBox(), b = await page.locator('.ed-r').boundingBox(), s = await page.locator('.ed-look').evaluate((n) => n.scrollWidth - n.clientWidth); return a.x + a.width <= b.x && s <= 1; }, { message: `${width} x ${height}` }).toBe(true);
+  }
+});

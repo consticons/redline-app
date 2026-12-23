@@ -100,18 +100,19 @@ export class PlantView {
     else if (this.down.size) {
       const one = this.down.size === 1, [first] = this.down, next = this.next();
       if (next) out.push(btn(`Add a ${low(next.name)}`, () => (next.ready ? this.setFixed(true, next.tag) : this.addStandby(next))));
-      if (this.fixed && [...this.down].some((t) => this.covered(t))) out.push(btn('Take the standby out', () => this.setFixed(false), true));
+      if (this.fixed && [...this.down].some((t) => this.covered(t))) out.push(btn(this.takeOut(), () => this.setFixed(false), true));
       out.push(one ? btn(['Start ', el('span', {}, first, ' '), 'again'], () => this.toggle(first), true) : btn('Start all again', () => this.startAll(), true));
       if (one) { const b = btn(['Stop another', el('span', {}, ' too')], () => this.addMore(!this.adding), true); b.setAttribute('aria-pressed', String(this.adding)); out.push(b); }
     } else {
       const weak = sim.rank(this.plant, this.fixed).find((r) => r.lost > 0.001);
       if (weak) out.push(btn('Stop the weakest point', () => this.toggle(weak.tag)));
-      if (this.fixed) out.push(btn('Take the standby out', () => this.setFixed(false), true));
+      if (this.fixed) out.push(btn(this.takeOut(), () => this.setFixed(false), true));
     }
     const ghosts = out.filter((b) => b.classList.contains('ghost')); if (ghosts.length % 2) ghosts[0].classList.add('row'); // two side by side
     this.actions.replaceChildren(...out);
     if (had) this.actions.querySelector('button, .wait')?.focus();
   }
+  takeOut() { return Object.values(this.plant.services).some((s) => s.groups?.some((g) => g.spare?.length)) ? 'Take the last standby out' : 'Take the standby out'; }
   // What the plant delivers while nothing has failed. A corrected plant can be too weak for its task.
   whole() { if (this.sum?.plant !== this.plant || this.sum.fixed !== this.fixed) this.sum = { plant: this.plant, fixed: this.fixed, out: sim.solve(this.plant, new Set(), this.fixed).out }; return this.sum.out; }
   groups(tag) { return Object.values(this.plant.services).flatMap((s) => s.groups || []).filter((g) => tag in g.m || (this.fixed && tag in (g.fix || {}))); }
@@ -287,7 +288,7 @@ export class PlantView {
     this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < this.whole() - 0.015);
 
     const tags = [], few = c && this.few(), shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
-    if (c) for (const [rank, t] of [...few].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
+    if (c) for (const [rank, t] of [...new Set(this.hover in c.eq ? [...few, this.hover] : few)].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
     if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', must: true, a: 1 });
     for (const q of tags) if (q.tag === this.hover) q.must = true; // whoever points at a machine wants its label
     if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', must: true, a: 1 });
