@@ -233,6 +233,13 @@ function work(input, must) {
     const other = els.find((x) => x !== e && x.items[0].tags === e.items[0].tags), links = (x) => [...x.in, ...x.out].filter((n) => alive(n, x)).length;
     if (other.on || other.goal || links(other) > links(e) || (links(other) === links(e) && els.indexOf(other) < els.indexOf(e))) e.items[0].aux = true; // only cools or heats
   }
+  // Several ways that meet in the pipe that is the goal: the end of this pipe takes what they bring.
+  const last = goalLine && !goalLine.to.tag && !goalLine.to.line ? nets.end(goalLine) : null;
+  if (last && els.filter((e) => e.out.includes(last)).length > 1) els.push({ items: [{ end: true, tags: [] }], in: [last], out: [], sides: 1, goal: true });
+  // A machine that takes its flow straight from outside: remember from where. Two wells are one kind of source.
+  const sourceOf = (n) => g.lines.filter((l) => !l.from.tag && !l.from.line && nets.start(l) === n).map((l) => (l.from.label || '').replace(/[\s\d]+$/, '').toLowerCase()).sort().join('+');
+  const isOpen = (n) => g.lines.some((l) => !l.from.tag && !l.from.line && nets.start(l) === n) && !els.some((x) => x.out.includes(n));
+  for (const e of els) if (e.in.length && e.in.every(isOpen)) e.source = uniq(e.in.map(sourceOf)).sort().join('|');
   // Nets that end in the open need nobody and stop nobody.
   for (const e of els) { e.in = e.in.filter((n) => els.some((x) => x.out.includes(n))); e.out = e.out.filter((n) => els.some((x) => x.in.includes(n))); }
   els = els.filter((e) => !(e.items[0].aux && !e.in.length && !e.out.length));
@@ -265,7 +272,7 @@ function work(input, must) {
     for (const n of uniq(els.flatMap((e) => e.out))) {
       const [a, ...a2] = makers(n), [b, ...b2] = takers(n);
       if (!a || !b || a === b || a2.length || b2.length || !single(a) || !single(b) || opens(n)) continue;
-      els.splice(els.indexOf(a), 1, { items: [...a.items, ...b.items], in: a.in, out: b.out, inner: [...(a.inner || []), n, ...(b.inner || [])], goal: a.goal || b.goal }); els.splice(els.indexOf(b), 1); more = true;
+      els.splice(els.indexOf(a), 1, { items: [...a.items, ...b.items], source: a.source, in: a.in, out: b.out, inner: [...(a.inner || []), n, ...(b.inner || [])], goal: a.goal || b.goal }); els.splice(els.indexOf(b), 1); more = true;
     }
     for (const a of els) {
       const same = els.filter((b) => a.in.length === 1 && a.out.length === 1 && b.in.length === 1 && b.out.length === 1 && b.in[0] === a.in[0] && b.out[0] === a.out[0] && a.in[0] !== a.out[0]);
@@ -316,8 +323,9 @@ function work(input, must) {
   };
   function build(e, inside) {
     const mine = lines(e.inner || []), tags = tagsOf(e.items), k = service({}), touching = mine.length ? mine : lines([...e.out, ...e.in]);
-    const groups = e.items.filter((i) => !i.aux).map((i) => group(i, inside));
+    const groups = e.items.filter((i) => !i.aux && !i.end).map((i) => group(i, inside));
     S[k] = { ...describe(touching.length ? touching : ports.filter((p) => tags.includes(p.tag)).map((p) => p.l), tags), groups, ...(e.side ? { side: true } : {}) };
+    if (!tags.length) S[k].name = 'Flow to the outlet';
     for (const n of e.inner || []) lineService[n] = k;
     for (const i of e.items) if (!i.aux && !i.valve && !i.bypass) for (const t of tagsOf([i])) if (by[t]) add((stops[t] ??= []), k); // no flow, nothing to do
     e.key = k; keyOf.set(e.items, k); return k;
@@ -339,6 +347,7 @@ function work(input, must) {
     walk(e); return { seen, exits };
   };
   const alike = (a, b, n) => {
+    if (a.source !== undefined && a.source === b.source && typesOf(a.items).some((t) => typesOf(b.items).includes(t))) return true; // the same machines, each with its own inlet from outside
     const [x, y] = [back(a, n), back(b, n)], split = [...x.exits.keys()].filter((m) => y.exits.has(m) && ![...x.exits.get(m)].some((k) => y.exits.get(m).has(k)));
     const [p, q] = split.length ? [back(a, n, split), back(b, n, split)] : [x, y];
     return [...p.seen].some((k) => q.seen.has(k));
