@@ -112,6 +112,9 @@ for (const file of ['dairy.svg', 'reactor-feed.svg', 'boiler-cad.svg']) { // eac
   same([palm.equipment.length, palm.lines[0].from.label], [11, 'Crude oil from D-201'], 'a machine on another sheet');
 }
 same(understand(readSvg(read('tests/plans/small-pump.svg'))).graph.equipment.map((e) => e.tag).sort(), ['P-1', 'T-1', 'T-2'], 'a small pump drawn as a triangle with a bar is no check valve');
+{ // the check valves stand right below the tags of the pumps
+  const { graph } = understand(readSvg(read('tests/plans/ship.svg'))); same([graph.equipment.filter((e) => /^P-1[AB]$/.test(e.tag)).map((e) => e.type), graph.equipment.length, graph.lines.length], [['pump', 'pump'], 12, 22], 'ship');
+}
 { // an exchanger with four lines: straight through, unless supply and return of the same medium say something else
   const four = (top, right, bottom, [bx, by], tank) => understand(readSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420"><g fill="none" stroke="#000"><path d="M20 160h80v80h-80zM400 160h100v80h-100zM400 240l100-80M100 200h300M450 60v100M500 200h200M${bx} ${by}V340${tank ? '' : 'H640'}"/>${tank ? `<rect x="410" y="340" width="80" height="60"/>` : ''}</g><path d="M400 200l-9-3v6zM450 160l-3-9h6zM700 200l-9-3v6z${tank ? 'M450 340l-3-9h6z' : 'M640 340l-9-3v6z'}"/><g font-size="11" text-anchor="middle"><text x="60" y="205">T-1</text><text x="450" y="205">E-1</text><text x="450" y="50">${top}</text><text x="745" y="204">${right}</text><text x="${tank ? 450 : 690}" y="${tank ? 372 : 344}">${bottom}</text></g></svg>`)).graph.lines;
   const half = (l, side) => ({ hi: 'h', ho: 'h', ci: 'c', co: 'c' })[l[side].port], of = (lines) => { const e = (side) => lines.find((l) => l[side].tag === 'E-1' && (side === 'to' ? l.from.tag === 'T-1' : true)), into = e('to'), outs = lines.filter((l) => l.from.tag === 'E-1'); return outs.find((l) => half(l, 'from') === half(into, 'to')); };
