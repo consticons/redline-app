@@ -23,7 +23,7 @@ Write-Host ''
 Write-Host "  Redline is running: $address"
 Write-Host '  Keep this window open. Close it to stop.'
 Write-Host ''
-if (-not $NoBrowser) { Start-Process $address }
+if (-not $NoBrowser) { try { Start-Process $address } catch { Write-Host '  Open this address in your browser.' } }
 
 while ($server.IsListening) {
   $call = $server.GetContext()

@@ -13,18 +13,18 @@ In this example one pump fails. It is the only one in its loop, so the chillers 
 | 1. Read the drawing | 2. Check what was found |
 |---|---|
 | ![Marks on a plant drawing](docs/images/reading.jpg) | ![The check step with open questions](docs/images/check.jpg) |
-| Machines, lines and valves are marked on the drawing (a P&ID, the standard plan of pipes and machines). | Whatever is uncertain becomes a question. Everything can be corrected, with undo. |
+| Machines, lines and valves are marked on the drawing (a P&ID, the standard plan of pipes and machines). In the examples this result is prepared, your own SVG or PDF is really read. | What Redline is unsure about becomes a question. Machines, lines and valves can be corrected, with undo. |
 | **3. Stop a machine** | **4. Add a standby** |
 | ![The failure spreads](docs/images/failure.jpg) | ![The standby pump takes over](docs/images/standby.jpg) |
 | The failure spreads through the pipes, and every machine that stops says why. | A second machine takes over and the output returns to 100 %. |
 
-What depends on what is worked out by code from the machines, lines and valves on the drawing. A ranking shows which part costs the most output when it fails.
+What depends on what is worked out by code from the machines, lines and valves on the drawing. A ranking shows the weakest points: how much output is lost, weighted by how often such a part typically fails.
 
 ## What works and what does not
 
 | | |
 |---|---|
-| **Works** | Five example plants, from the drawing to the fix. Their drawings were prepared by hand, and the app says so. |
+| **Works** | Five example plants, from the drawing to the fix. Reading them is a replay: the result was prepared by hand, and the app says so. The failure is really calculated. |
 | **Works** | Several failures at the same time |
 | **Works** | An editor for machines, lines and valves |
 | **Works, for simple plans** | Your own drawing as SVG or as a PDF with real lines and text, up to about 15 machines. This is done by geometry in the browser, without AI. Expect to answer questions and correct some things. |
@@ -38,7 +38,7 @@ The full list, including known faults and what was never verified, is in [docs/S
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.13 or newer.
 
 ```bash
 npm ci
@@ -47,7 +47,7 @@ npm run dev      # then open the address it shows
 
 To try your own upload, use a file from [`tests/plans/`](tests/plans), for example `steam.pdf`.
 
-**For a Windows PC without Node:** `npm run demo` makes a folder `Redline-Demo`. Copy it to the PC and double-click `Start Redline.cmd`. It needs no installation and no internet.
+**For a Windows PC without Node:** `npm ci` and `npm run demo` on a computer with Node make a folder `Redline-Demo`. Copy it to the other PC and double-click `Start Redline.cmd` there. It needs no installation and no internet.
 
 ## Tests
 
