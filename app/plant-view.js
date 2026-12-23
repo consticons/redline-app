@@ -16,7 +16,7 @@ import { low } from '../src/names.js';
 const svg = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
-const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 3, SMALL_LABELS = 7, LABELS = 8, FLAT_LABELS = 6, LABEL_FAR = 88, FLAT_FAR = 44, TOP = 220; // pixels that the header and the text take on a phone
+const FAILURE_SPEED = 1.8, RETURN_SPEED = 3.2, UNDO_SPEED = 9, PHONE_LABELS = 5, PHONE_FLAT = 4, SMALL_LABELS = 7, LABELS = 8, FLAT_LABELS = 6, LABEL_FAR = 88, FLAT_FAR = 44, TOP = 220; // pixels that the header and the text take on a phone
 
 const LOW = matchMedia('(max-width:960px) and (max-height:500px) and (min-aspect-ratio:9/10)'), LOW_PANEL = 300; // a phone held sideways: the panel stands on the right, as in app.css
 
@@ -27,17 +27,17 @@ export class PlantView {
     const fold = el('div', { class: 'fold' }, el('button', { onclick: () => this.setFlat(true) }, 'Drawing'), this.slider, el('button', { onclick: () => this.setFlat(false) }, 'Plant'));
     this.name = el('h1'); this.outName = el('span'); this.outValue = el('b'); this.outBar = el('u');
     this.meter = el('div', { class: 'meter big' }, this.outName, this.outValue, el('i', {}, this.outBar));
-    this.rank = el('ol', { id: 'rank' }); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.actions = el('div', { class: 'actions' });
+    this.rank = el('ol', { id: 'rank' }); this.why = el('button', { class: 'why', onclick: () => this.showReasons() }); this.reasons = el('dialog', { class: 'reasons', 'aria-label': 'Why the machines stand still' }); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.actions = el('div', { class: 'actions' });
     this.ui = el('div', { class: 'labui' },
       el('div', { class: 'lab-l' }, this.name, this.label = el('p', { class: 'read-l' })),
-      this.panel = el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), el('p', { class: 'rank-n' }, 'The number is the output lost. The bar also counts how often such a part fails.'), this.rank, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
+      this.panel = el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), el('p', { class: 'rank-n' }, 'The number is the output lost. The bar also counts how often such a part fails.'), this.rank, this.why, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
       el('div', { class: 'lab-b' }, this.answer));
     this.node = el('div', { class: 'lab' },
       el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a machine to stop it, or use the list.' }),
       this.marks = svg('svg', { class: 'stops', 'aria-hidden': 'true' }),
       el('div', { class: 'tags' }),
       el('div', { class: 'tools' }, el('p', { class: 'hint' }, 'Drag to turn'), tool('zo', 'Zoom out', 'M4 10H16'), tool('zi', 'Zoom in', 'M4 10H16M10 4V16'), tool('zr', 'Reset the view', 'M4.5 8A6 6 0 1 1 4 11.5M4 4V8.4H8.4'), fold, el('button', { class: 'fs wide', 'aria-pressed': 'false' }, 'Full view')),
-      this.ui);
+      this.ui, this.reasons);
     const pick = (x, y) => (this.flat < 0.05 ? this.stage.pick(x, y) : this.flat > 0.95 ? this.pickOnSheet(x, y) : null);
     this.flat = this.flatTo = 0;
     this.viewer = new Viewer(this.node, {
@@ -72,13 +72,14 @@ export class PlantView {
   reset() { Object.assign(this, { down: new Set(), helped: new Set(), adding: false, failure: null, solution: null, comeback: null, fixed: false }); }
   unfold({ focus } = {}) { this.age = 0; this.setFlat(false); if (focus) this.actions.querySelector('button')?.focus({ preventScroll: true }); }
   close() {
+    if (this.reasons.open) this.reasons.close();
     this.visit++; this.building?.abort(); this.building = null; cancelAnimationFrame(this.raf); if (this.viewer.full) this.viewer.setFull(false);
     this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.marks.replaceChildren(); this.plant = null; this.changed = null; this.keep.replaceChildren(); this.node.remove();
   }
 
   idle() { this.answer.textContent = this.flatTo > 0.05 && this.flatTo < 0.95 ? 'Slide to either end to pick a machine.' : `${matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click'} any machine to stop it.`; }
   setFlat(on) { this.flatTo = on ? 1 : 0; this.sliding = false; this.viewer.home(); if (this.plant && !this.down.size) this.idle(); }
-  refresh() { this.drawRank(); this.drawActions(); this.changed?.(); } // changed: set by the save panel
+  refresh() { this.drawRank(); this.drawWhy(); this.drawActions(); this.changed?.(); } // changed: set by the save panel
 
   drawRank() {
     const at = [...this.rank.querySelectorAll('button')].indexOf(document.activeElement);
@@ -91,6 +92,18 @@ export class PlantView {
       onclick: () => this.toggle(r.tag), onmouseenter: () => (this.hover = r.tag), onmouseleave: () => (this.hover = null),
     }, el('b', {}, r.tag), el('span', {}, r.name), el('em', {}, r.lost > 0.001 ? `−${pct(r.lost)}` : '0%'), el('i', {}, el('u', { style: `transform:scaleX(${r.score / most})` }))))));
     if (at >= 0) this.rank.querySelectorAll('button')[Math.min(at, list.length - 1)]?.focus(); // the list was rebuilt under the keyboard
+  }
+
+  // A phone has no room for a label at every machine and nothing to point with: there a row opens the list of all reasons.
+  halted() { const P = this.plant; return this.down.size ? P.eq.filter((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05).map((e) => e.tag) : []; }
+  drawWhy() {
+    const n = this.halted().length; this.why.hidden = !n; this.panel.classList.toggle('halted', n > 0); if (this.reasons.open) this.reasons.close();
+    this.why.replaceChildren(el('span', {}, `${n} more ${n === 1 ? 'machine stands' : 'machines stand'} still`), el('b', {}, 'Why'));
+  }
+  showReasons() {
+    const P = this.plant, row = (t) => el('li', { class: this.down.has(t) ? 'failed' : null }, el('b', {}, t), el('span', {}, sim.nameOf(P, t)), el('em', {}, reasons(P, this.solution, this.down, t)));
+    this.reasons.replaceChildren(el('div', { class: 'reasons-h' }, el('h2', {}, 'What stands still'), el('button', { onclick: () => this.reasons.close() }, 'Close')), el('ol', {}, [...this.down, ...this.halted()].map(row)));
+    this.reasons.showModal();
   }
 
   // The next step of the story, always in the same place.

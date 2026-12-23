@@ -2,7 +2,7 @@
 import { el } from './ui.js';
 import { save, place, drawingStored } from './work.js';
 import { account } from './account/index.js';
-import { FullError, LargeError } from './storage/index.js';
+import { FullError, LargeError, desk, keeping } from './storage/index.js';
 import { plantLink } from './router.js';
 import { toJson } from './files/json.js';
 import { download } from './files/download.js';
@@ -38,11 +38,11 @@ export class SavePanel {
   async save() {
     if (this.busy || this.fresh) return;
     this.busy = true; this.button.textContent = 'Saving'; this.button.setAttribute('aria-disabled', true); this.say.replaceChildren();
-    const graph = this.view.base(), state = JSON.stringify(graph), was = this.src.id, cloud = !!account?.user, at = place(); let text;
+    const graph = this.view.base(), state = JSON.stringify(graph), was = this.src.id, at = desk(), { cloud } = at; let text;
     try {
-      await this.looking;
-      const { id, drawing } = await save(this.src, graph, { corrected: this.src.corrected || state !== this.first, withDrawing: this.ask.hidden || !this.chosen ? undefined : this.tick.checked });
-      this.stored = state; this.place = at; this.inAccount = !!this.src.kept.drawing; if (drawing) this.chosen = false;
+      const choice = { corrected: this.src.corrected || state !== this.first, withDrawing: this.ask.hidden || !this.chosen ? undefined : this.tick.checked };
+      const { id, drawing } = await keeping(was, `“${graph.name || this.src.name}” is not saved yet. If you sign out now, you may lose it.`, async () => { await this.looking; return save(this.src, graph, choice, at); });
+      this.stored = state; this.place = at.place; this.inAccount = !!this.src.kept.drawing; if (drawing) this.chosen = false;
       text = [!drawing ? 'The plant is saved, but not your choice about the drawing. Try again.' : cloud ? 'Saved in your account.' : 'Saved in this browser.', ...(account && !cloud ? [' ', el('a', { href: '#/sign-in' }, 'Sign in'), ' to have it on every device.'] : [])];
       if (id !== was && !this.signal.aborted) { history.replaceState(null, '', plantLink(id)); this.renamed(); }
     } catch (e) { console.warn(e); text = [whySaveFailed(e)]; }
