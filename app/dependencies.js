@@ -343,7 +343,7 @@ function work(input, must) {
 
   const sizeAt = (t) => Math.min(...ports.filter((p) => p.tag === t).map((p) => p.l.dn));
   // What a machine that stands for a whole way carries. More than all of it says nothing about the ways beside it.
-  const carries = (t, told) => { const own = (by[t] || valve[t])?.capacity, i = told ? told.tags.indexOf(t) : -1; return own < 1 || i < 0 ? own : told.loads[i]; };
+  const carries = (t, told) => { const twin = classes.find((c) => c.some((e) => e.tag === t))?.filter((e) => !e.standby && !e.reserve).length > 1, own = twin ? undefined : (by[t] || valve[t])?.capacity, i = told ? told.tags.indexOf(t) : -1; return own < 1 || i < 0 ? own : told.loads[i]; }; // what a machine carries among its twins is another matter
   // Several tanks of one kind at the outlet. rest: the others, off: they do not count as output.
   const askOutlet = (tags, loads, off) => {
     const rest = tags.filter((t) => t !== goal), one = rest.length === 1;
@@ -516,14 +516,14 @@ function work(input, must) {
   function auxPort(l) { const own = [...els, ...apart].flatMap((x) => x.items).filter((i) => !i.aux && i.lines && i.tags.includes(l.from.tag)); return own.length > 0 && !own.some((i) => i.lines.includes(l)); } // the side that only cools or heats
 
   const target = goalLine ? els.find((e) => e.items.some((i) => i.end))?.key ?? goalLine.service : home(goal)[0];
-  let product = target ?? ''; delete g.outlets;
+  let product = target ?? '', both = null;
   const keys = more.length && product ? [product, ...more.map((x) => (x.tag ? home(x.tag)[0] : x.service))] : [];
   if (keys.length && keys.every(Boolean) && uniq(keys).length === keys.length) {
     const n = keys.length, called = outlets.map((t) => by[t]?.tag ?? g.lines.find((l) => l.id === t).to.label);
     questions.push({ kind: 'outlet', tags: outlets, ways: true, text: `What is lost without ${called[0]}?`, note: `${words(called.slice(1))} can be an output too.`, options: [{ value: 'one', label: `Nothing, ${n === 2 ? `${called[1]} takes it` : 'the others take it'}` }, { value: 'share', label: 'A part' }, { value: 'only', label: 'Everything' }], value: counts, assumed: !outletSaid });
-    if (counts !== 'only') { product = service({ ...describe([], [goal]), groups: [{ name: called.join(' or '), m: Object.fromEntries(keys.map((k) => [k, counts === 'one' ? ALONE : 1 / n])) }] }); S[product].name = 'Flow to the outlets'; g.outlets = outlets; }
+    if (counts !== 'only') { product = service({ ...describe([], [goal]), groups: [{ name: called.join(' or '), m: Object.fromEntries(keys.map((k) => [k, counts === 'one' ? ALONE : 1 / n])) }] }); S[product].name = 'Flow to the outlets'; both = outlets; }
   }
-  delete g.recycles;
+  delete g.recycles; if (both) g.outlets = both; else delete g.outlets;
   // A prepared result has settled which streams count.
   if (prepared) for (const q of questions) if (q.kind === 'streams') { (g.answers ??= []).push({ kind: q.kind, tags: q.tags, roles: q.tags.map(() => 'must') }); q.assumed = false; } else if (q.kind === 'side') { for (const t of q.tags) by[t].needed = false; q.assumed = false; }
   Object.assign(g, { services: S, needs: { ...needs }, stops: { ...stops }, product, derived: true, ...(goal ? { goal } : {}) });
