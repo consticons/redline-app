@@ -124,3 +124,12 @@ Open points that were decided without asking: what was open, what was chosen, ho
 ## Independent check (23 December 2026)
 
 - **An open line end counts as leading outside the drawing,** also without a text at it. So a plant can show 100 % although a machine was deleted, for example the condenser pump in "Data center cooling". The editor lists every such end with this assumption. To change: `opens()` and `reaches()` in `app/dependencies.js`.
+
+## Task 10, polish (23 December 2026)
+
+- **A label far from its machine is worse than no label.** In 3D it may stand up to 88 pixels above its machine, on the drawing 44. The failed machine and the standby always have one. To change: `LABELS`, `FLAT_LABELS`, `LABEL_FAR` and `FLAT_FAR` in `app/plant-view.js`, the search for a place is `near()` in `src/tags.js`. The website does not use this.
+- **Which labels fit is decided once,** and again only when the view or the failure changes, so that the slow movement of the camera does not make them blink.
+- **On the flat drawing red shades mark what stands still,** the dashed frame marks what failed, as on the website. To change: `drawMarks()` in `app/plant-view.js`.
+- **The flat drawing is only drawn again when something changes,** and once a second to be safe. The same holds in 3D with reduced motion. To change: `still()` in `src/scene/stage.js`.
+- **Drawings, editor and plant are loaded after the first screen,** in the background. To change: `LATER` in `app/main.js`.
+- **"Stop another one too" is now "Stop another too",** so that it fits beside "Start again".

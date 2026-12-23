@@ -22,18 +22,19 @@
 
 - **Independent check of tasks 2, 3, 4, 6, 7 and 9** (23 December 2026) by a thread that wrote none of the code: whole story and two failures at once with all five examples, the second machine picked on the flat drawing, editor, accounts with a made-up service, all at 1440 × 900 and 390 × 844. `npm run test:db` and `tests/accounts.spec.js` (laptop) also ran against a local Supabase. A separate path search over all 68 parts of the examples found no part that is needed but does not count. Fixed: an open line end now always counts as leading outside the drawing (before, only with a text at it, so deleting a machine could give wrong results), the editor says so, and doubts about deleted parts disappear with them.
 
+- **Task 10, polish** (23 December 2026): every screen compared with SPEC.md and the pictures in `docs/reference/`, all five examples at 1440 × 900 and 390 × 844. Labels in 3D stay within 88 pixels of their machine, at most eight at a time, the ones without a near place are left out and appear when the machine is pointed at. On the flat drawing the failed machine has a dashed red frame and every machine that stands still a red shade, so fewer labels are needed. The ranking says what its number and its bar mean. On a scrolled page the header has a background. The first screen loads 7 kB of JavaScript instead of 297 kB (compressed), the 3D engine follows afterwards. The flat drawing at rest is drawn once a second instead of all the time. **The published form was tried:** the build runs in a subfolder `/redline-app/` on a plain file server, with reload, without a missing file. The workflow "Publish test version" fits it (`npm run build`, folder `dist`, branch `claude/night`), it was only read and never started. New tests: `tests/polish.spec.js`. Checked by a subagent that did not write it, its six findings are fixed.
+
 ## Open
 
-Task 10, see TASKS.md.
+- 3D: labels leave out some machines in a crowded plant, on purpose. On a phone, where nothing can be pointed at, their reason is not shown.
+- 3D: the vapour pipe of the distillation still looks like a triangle, because it runs up, back and down again.
+- Phone held sideways: only the first rows of the panel are visible, the rest scrolls.
 
 - Several failures: the ranking does not show dangerous pairs, for example two pumps that back each other up. On a phone the list shows only two parts, the others are tapped in the plant or on the drawing.
 
 - Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed.
 - Where two different streams meet, both count as needed. There is no question about it yet.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
-- In a crowded view a label can stand away from its machine without a line to it.
-- On the flat drawing a label can still cover a machine, instrument or line where there is no free spot, above all on a phone.
-- On the flat drawing a failed machine is marked by its label and red pipes, its symbol stays grey.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
 - Files: tables, legends in unusual places, several pages, layers, rotated symbols other than 90° and drawings with more than 40 symbols are not understood. Texts that a program saved as outlines cannot be read, the app says so.
 - Files: where the drawing uses the same spot twice, for example a return line that leaves a filter at the bottom, the line in 3D can run on top of another one, because machines have fixed nozzles.
@@ -41,7 +42,6 @@ Task 10, see TASKS.md.
 - Files: symbols made only of loose strokes (for example a plate cooler of parallel lines) are not recognised as machines. Their tag is then listed in the check step. A title that stands free on the sheet is not taken as the name of the plant. Check valves count as hand valves.
 - Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces. If two devices save the same plant at the very same moment, or many uploads start at once, the box about the drawing can show the wrong state and the limit of 100 drawings can be passed by a few.
 
-- On a phone, after a failure, the lower edge of the flat drawing and some labels lie under the panel. On the flat drawing of "Data center cooling" the label CT-101 covers the title (1440 × 900). Reported to the work on task 8.
 
 ## Not verified
 
