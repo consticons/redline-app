@@ -1,6 +1,6 @@
 # Guten Morgen
 
-Stand: 23. Dezember 2026, 8:30 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md`. Bis 15 Uhr geht es weiter mit den offenen Punkten aus `docs/STATUS.md`, um 14:45 Uhr wird diese Datei noch einmal erneuert.
+Stand: 23. Dezember 2026, 11:35 Uhr, nach allen zehn Aufgaben aus `docs/TASKS.md`. Bis 15 Uhr geht es weiter mit den offenen Punkten aus `docs/STATUS.md`, um 14:45 Uhr wird diese Datei noch einmal erneuert.
 
 ## Was geht
 
@@ -38,7 +38,7 @@ Es ist nichts veröffentlicht. Der Workflow „Publish test version“ passt zum
 - Gut gelesen werden: Rechtecke, Kreise und Behälter mit Kennzeichen wie P-101, Leitungen mit Pfeilen, auch farbig, schräg oder gestrichelt, Regelventile, gekreuzte Leitungen, gedrehte PDF-Seiten. Nicht gelesen werden: Symbole aus losen Strichen, Schrift als Linien, mehrere Seiten, Fotos und Scans.
 - Anmelden: fertig gebaut, aber ausgeblendet, weil noch kein Supabase-Projekt verbunden ist. Einschalten mit `docs/SETUP_SUPABASE.md`. Geprüft ist es nur mit einem lokalen Supabase.
 - Für Ventile, für die Destillationskolonne und für ihren Sumpftank (T-403) gibt es keine automatische Lösung. Die App sagt das.
-- Fotos und Scans automatisch lesen: Die Funktion dafür ist fertig, aber ausgeschaltet, weil ein KI-Schlüssel fehlt. Einschalten mit `docs/SETUP_KI.md`.
+- Fotos und Scans automatisch lesen: Das ist vorbereitet, aber noch ausgeschaltet. Mit `docs/SETUP_KI.md` schaltest du es unter Windows ein, geplant sind etwa 15 Minuten. Der letzte Schritt ist ein Befehl, der alle fünf Beispiele liest und Qualität, Dauer und Kosten zeigt. Er hört auf, bevor 2 Dollar überschritten werden können. Ohne andere Einstellung sind 10 Lesungen pro Tag erlaubt.
 
 - In vollen Anlagen haben nicht alle Maschinen ein Schild, sonst sieht man die Anlage nicht mehr. Am Laptop erscheint es, wenn du auf die Maschine zeigst. Am Handy gibt es dafür noch keinen Weg.
 

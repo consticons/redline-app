@@ -140,3 +140,4 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The flat drawing is only drawn again when something changes,** and once a second to be safe. The same holds in 3D with reduced motion. To change: `still()` in `src/scene/stage.js`.
 - **Drawings, editor and plant are loaded after the first screen,** in the background. To change: `LATER` in `app/main.js`.
 - **"Stop another one too" is now "Stop another too",** so that it fits beside "Start again".
+- **In a drawing of your own a stopped machine says what it waits for,** "Waits for feed pump", because the flows there have no names. The examples keep their prepared names, such as "No condenser water". To change: `reasons()` in `src/failure.js`.
