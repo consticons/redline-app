@@ -10,9 +10,11 @@
 
 - **Task 2, independent check** (23 December 2026): all five examples clicked through again at 1440 × 900 and 390 × 844, every machine and valve stopped once, by someone who did not write the code. Fixed after it: the label of a standby machine no longer hides the failed machine on the flat drawing, label lines no longer run through the text of other labels, long names in the ranking are shown in full, the tag of P-402B is no longer cut off at the sheet edge.
 
+- **Task 7, prepared AI reading** (23 December 2026): edge function `read-drawing` with limits per visitor and day, size limit, file type check on content, and an answer checked against the drawing schema. Switched off without a key. `read({ file })` in `app/read.js` uses it. Tested with a stand-in for the AI: in Node, in Chromium, once in the real Supabase edge runtime on this machine, and the limits against a real Postgres.
+
 ## Open
 
-Tasks 4 to 10, see TASKS.md.
+Tasks 4 to 6 and 8 to 10, see TASKS.md.
 
 - `derive()` also returns the questions for the check step ("Can P-101A run the plant alone?", "Is there a way around FV-101?", "What is the output of the plant?"). Nothing shows them yet, that belongs to task 4.
 - Where two different streams meet, both count as needed. There is no question about it yet.
@@ -21,9 +23,11 @@ Tasks 4 to 10, see TASKS.md.
 - On the flat drawing a label can still cover machines next to it, for example the electrolyser stacks at 1024 × 768. Labels only make room for other labelled machines, and only where there is a free spot.
 - On the flat drawing a failed machine is marked by its label and red pipes, its symbol stays grey.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
-- `app/read.js` is the one way in for drawings, but only knows examples so far.
+- `app/read.js` is the one way in for drawings. It knows examples and, once a key is set, pictures. JSON, SVG and PDF are missing.
+- Reading pictures has no button yet. The upload of task 5 has to call `read({ file })`, show the message of a `ReadError`, tell people before sending that the picture goes to an AI service, and open the result in the editor.
 
 ## Not verified
 
+- **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones.

@@ -1,0 +1,7 @@
+project_id = "redline"
+
+[functions.read-drawing]
+# Visitors without an account may use it. The function itself checks every picture and counts it.
+verify_jwt = false
+entrypoint = "./functions/read-drawing/index.js"
+import_map = "./functions/read-drawing/deno.json"
