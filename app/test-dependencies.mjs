@@ -54,11 +54,43 @@ const cases = [
   ['two pumps that are both needed', plant(['T1 > P1', '@1 > P2', 'P1 > T2', 'P2 > @3']), { P1: 0.4, P2: 0.4 }],
   ['two trains, each with its own filter', plant(['T1 > P1A', '@1 > P1B', 'P1A > F1A', 'P1B > F1B', 'F1A > T2', 'F1B > @5']), { P1A: 0, F1B: 0, 'P1A F1B': 1, 'P1A F1A': 0 }],
   ['a pipe around a heater', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > @3']), { E1: 0, P1: 1 }],
+  ['a pump with a pipe back to its inlet', plant(['T1 > P1', 'P1 > T2', '@2 > @1 > 50']), { P1: 1, T1: 1 }],
+  ['the same, straight to the inlet', plant(['T1 > P1', 'P1 > T2', '@2 > P1 > 50']), { P1: 1, T1: 1 }],
+  ['the same, with valves', plant(['T1 > P1', 'P1 > T2', '@2:60 > @1 > 50'], ['V1 L3', 'V2 L2 30']), { P1: 1, T1: 1, V1: 0, V2: 1 }],
+  ['a pump with a pipe back and one around it', plant(['T1 > P1', 'P1 > T2', '@2 > @1 > 50', '@1:20 > @2:80']), { P1: 0, T1: 1 }],
+  ['spare pumps with a pipe back', plant(['T1 > P1A', '@1 > P1B', 'P1A > T2', 'P1B > @3', '@3:70 > @1:30 > 50']), { P1A: 0, P1B: 0, 'P1A P1B': 1 }],
+  ['a pump and a compressor side by side with a pipe back', plant(['T1 > P1', '@1 > K1', 'P1 > T2', 'K1 > @3', '@3:70 > @1:30 > 50']), { 'P1 K1': 1, T1: 1 }],
+  ['two pumps in a row, each with a pipe back', plant(['T1 > P1', 'P1 > P2', 'P2 > T2', '@2:20 > @1 > 50', '@3 > @2:70 > 50']), { P1: 1, P2: 1 }],
+  ['two pumps in a row, the pipes back overlap', plant(['T1 > P1', 'P1 > P2', 'P2 > T2', '@2:70 > @1 > 50', '@3 > @2:20 > 50']), { P1: 1, P2: 1 }],
+  ['two pipes back, one to the inlet and one into the feed', plant(['T1 > P1', 'P1 > T2', '@2:30 > P1 > 50', '@2:60 > @1:50 > 50']), { P1: 1, T1: 1 }],
+  ['the same behind another pump', plant(['T1 > P1', 'P1 > P2', 'P2 > T2', '@3:30 > P2 > 50', '@3:60 > @2 > 50']), { P1: 1, P2: 1, T1: 1 }],
+  ['a pipe back around two pumps, one of them with a real bypass', plant(['T1 > P1', 'P1 > P2', 'P2 > T2', '@1:70 > @2:50', '@3:50 > @1:20 > 50']), { P1: 0, P2: 1, T1: 1 }],
+  ['three in a row, a bypass around the middle one and two pipes back', plant(['T1 > P1', 'P1 > F2', 'F2 > P3', 'P3 > T2', '@2:50 > @3:30', '@3:80 > @1:50 > 50', '@4:50 > @1:30 > 50']), { P1: 1, F2: 0, P3: 1, T1: 1 }],
+  ['a pipe back into the feed of the pump beside it', plant(['T1 > P2', '@1:65 > F1', 'F1 > T2', '@3:56 > @2:62 > 50', '@4:70 > F1 > 50', '@2:15 > @3:60'], ['V1 L5 52']), { F1: 0, T1: 1 }],
+  ['a pump with a pipe back in a closed loop', plant(['C1 > P1', 'P1 > H1', 'H1 > C1', 'C1.cwo > P2', 'P2 > C1.cwi', '@2 > @1 > 50']), { P1: 1, P2: 1, C1: 1 }],
+  ['a heater at the end, the product leaves on its second side', plant(['T1 > P1', 'P1 > E1.ci', 'E1.co > "Hot water"', '"Steam" > E1.hi', 'E1.ho > "Condensate"'], [], { goal: 'L3' }), { T1: 1, P1: 1, E1: 1 }],
+  ['a heater at the end, the product leaves on its first side', plant(['T1 > P1', 'P1 > E1', 'E1 > "Hot water"', '"Steam" > E1.ci', 'E1.co > "Condensate"'], [], { goal: 'L3' }), { T1: 1, P1: 1, E1: 1 }],
   ['a pipe around a valve', plant(['T1 > P1', 'P1 > T2', '@2:20 > @2:80'], ['V1 L2 50']), { V1: 0, P1: 1 }],
   ['a heater with a thin line beside it', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '@2 > F1 > 50', 'F1 > @3 > 50']), { E1: 0.725, F1: 0 }],
   ['two streams into a reactor', plant(['T1 > P1', 'P1 > R1', 'K1 > R1.air', 'R1 > P2', 'P2 > T2']), { P1: 1, K1: 1, P2: 1 }],
   ['a small dosing tank', plant(['T1 > P1', 'P1 > R1', 'T3 > R1.dose > 40', 'R1 > P2', 'P2 > T2']), { T3: 0, T1: 1 }],
   ['cooling with its own loop', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', 'P3 > E1.ci', 'E1.co > E2', 'E2 > P3']), { P3: 1, E2: 1, P1: 1 }],
+  ['two compressors, each with its own air inlet', plant(['"Air" > K1', '"Air" > K2', 'K1 > T2', 'K2 > @3']), { K1: 0.4, K2: 0.4, 'K1 K2': 1, T2: 1 }],
+  ['a spare compressor with its own air inlet', plant(['"Air" > K1A', '"Air" > K1B', 'K1A > T2', 'K1B > @3']), { K1A: 0, K1B: 0, 'K1A K1B': 1 }],
+  ['three pumps in three wells, no names on the pipes', plant(['"" > P1', '"" > P2', '"" > P3', 'P1 > T2', 'P2 > @4', 'P3 > @4']), { P1: 0.2, 'P1 P2': 0.6, 'P1 P2 P3': 1 }],
+  ['two wells with a filter and a valve each', plant(['"Well 1" > F1', '"Well 2" > F2', 'F1 > P1', 'F2 > P2', 'P1 > T2', 'P2 > @5'], ['V1 L1', 'V2 L4']), { F1: 0.4, P2: 0.4, V1: 0.4, 'V1 P2': 1 }],
+  ['two pumps for two different things', plant(['"Acid" > P1', '"Water" > P2', 'P1 > T2', 'P2 > @3']), { P1: 1, P2: 1 }],
+  ['two reactors with their own air, but different tanks', plant(['T1 > R1', 'T3 > R2', '"Air" > R1.air', '"Air" > R2.air', 'R1 > T2', 'R2 > @5']), { R1: 1, R2: 1, T1: 1 }],
+  ['two compressors that meet in the outlet of the plant', plant(['"Air" > K1', '"Air" > K2', 'K1 > "Product"', 'K2 > @3'], [], { goal: 'L3' }), { K1: 0.4, K2: 0.4, 'K1 K2': 1 }],
+  ['two ways of different length that meet in the outlet', plant(['T1 > P1', '@1 > P2', 'P1 > F1', 'F1 > "Product"', 'P2 > @4'], [], { goal: 'L4' }), { T1: 1, P1: 0.4, P2: 0.4, F1: 0.4, 'P1 P2': 1 }],
+  ['the same with a drain at the outlet', plant(['"Air" > K1A', '"Air" > K1B', 'K1A > "Product"', 'K1B > @3:30', '@3:70 > "Vent" > 40'], ['V9 L5'], { goal: 'L3' }), { K1A: 0, K1B: 0, 'K1A K1B': 1, V9: 0 }],
+  ['one pump with a drain at the outlet', plant(['T1 > P1', 'P1 > "Product"', '@2:70 > "Drain" > 40'], ['V9 L3'], { goal: 'L2' }), { P1: 1, V9: 0 }],
+  ['two different streams with a flare at the outlet', plant(['T1 > P1', 'T3 > P2', 'P1 > "Product"', 'P2 > @3:30', '@3:70 > "Flare"'], ['V1 L5'], { goal: 'L3' }), { P1: 1, P2: 1, T3: 1 }],
+  ['a pump, a pump with a filter and a filter', plant(['"Water" > P1', '"Water" > P2', 'P2 > F2', '"Water" > F3', 'P1 > T2', 'F2 > @5', 'F3 > @5']), { F3: 1, P1: 0.4, P2: 0.4 }],
+  ['a pump line and a compressor line', plant(['"" > P1', 'P1 > E1', '"" > K2', 'K2 > E2', 'E1 > T2', 'E2 > @5']), { P1: 1, K2: 1 }],
+  ['two tanks, each filled from a truck', plant(['"Truck" > T1', '"Truck" > T3', 'T1 > P1', 'T3 > P2', 'P1 > T2', 'P2 > @5']), { P1: 1, T3: 1 }],
+  ['pipes from two other drawings', plant(['"From sheet 10" > P1', '"From sheet 20" > P2', 'P1 > T2', 'P2 > @3']), { P1: 1, P2: 1 }],
+  ['two gases whose names end in a number', plant(['"CO" > K1', '"CO2" > K2', 'K1 > T2', 'K2 > @3']), { K1: 1, K2: 1 }],
   ['cooling water from outside through a valve', plant(['T1 > P1', 'P1 > E1', 'E1 > T2', '"Water" > E1.ci', 'E1.co > "Return"'], ['V1 L4']), { V1: 1, E1: 1 }],
   ['an exchanger that warms the feed with the product', plant(['T1 > E1', 'E1 > R1', 'R1 > P1', 'P1 > E1.ci', 'E1.co > T2']), { E1: 1, P1: 1, T1: 1 }],
   ['an outlet that must stay open', plant(['T1 > R1', 'R1 > T2', 'R1.vent > P1', 'P1 > T3'], [], { goal: 'T2' }), { P1: 1, T3: 1 }],
@@ -103,6 +135,8 @@ for (const [name, raw, want] of cases) {
   const raw = plant(['T1 > P1', '@1 > P2', 'P1 > T2', 'P2 > @3']), q = derive(raw).questions.find((x) => x.kind === 'alone');
   check(near(lost(derive(answerAlone(raw, q.tags, true)).graph, 'P1'), 0) && !derive(answerAlone(raw, q.tags, true)).questions.some((x) => x.kind === 'alone' && x.assumed), 'the answer yes');
   check(near(lost(derive(answerAlone(raw, q.tags, false)).graph, 'P1'), 0.4), 'the answer no');
+  const wells = plant(['"Well 1" > P1', '"Well 2" > P2', 'P1 > T2', 'P2 > @3']), w = derive(wells).questions.find((x) => x.kind === 'alone');
+  check(w?.tags.join() === 'P1,P2' && near(lost(derive(answerAlone(wells, w.tags, true)).graph, 'P1'), 0) && near(lost(derive(answerAlone(wells, w.tags, false)).graph, 'P1'), 0.4), 'answers for two pumps in two wells');
   const two = plant(['T1 > R1', '@1 > R2', 'R1 > T2', 'R2 > @3', 'K1 > R1.air', 'K2 > R2.air'], [], { goal: 'T2' }), said = (yes) => derive(answerAlone(two, ['R1', 'R2'], yes)).graph;
   check(near(lost(said(true), 'R1'), 0) && near(lost(said(false), 'R1'), 0.4) && near(lost(said(false)), 0), `answers for reactors: ${lost(said(true), 'R1')}, ${lost(said(false), 'R1')}, ${lost(said(false))}`);
   const { graph: row } = derive(plant(['T1 > P1', 'P1 > E1', 'E1 > T2']));
