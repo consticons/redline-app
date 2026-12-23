@@ -25,7 +25,10 @@ const mostOf = (name) => { // for a dear model the stand-in can be dear, too
   return cost({ model: name, ...LONGEST }) + cost({ model: standIn, input: LONGEST.input + LONGEST.output, output: LONGEST.output });
 };
 
-const EXAMPLES = ['skid', 'cooling', 'pharma', 'distillation', 'hydrogen'], REPORT = 'ki-pruefung.json';
+const EXAMPLES = ['skid', 'cooling', 'pharma', 'distillation', 'hydrogen'];
+// Refused by the function itself before it asks the AI, so this costs nothing.
+const FREE = ['off', 'visitor', 'day', 'large', 'type', 'bad', 'failed'];
+const number = (n) => Number.isFinite(n) && n >= 0;
 const WHY = {
   off: 'Die Funktion hat keinen Schlüssel. In Supabase fehlt das Secret ANTHROPIC_API_KEY, oder sein Name ist falsch geschrieben.',
   visitor: 'Dein Tageslimit ist erreicht (sonst 5 Lesungen pro Besucher). Morgen geht es weiter, oder du erhöhst das Secret AI_READINGS_PER_VISITOR.',
@@ -45,6 +48,7 @@ const wrong = only.find((id) => !EXAMPLES.includes(id));
 if (wrong) stop(`Das Beispiel „${wrong}“ gibt es nicht. Es gibt: ${EXAMPLES.join(', ')}.`);
 let address; try { address = new URL('/functions/v1/read-drawing', where); } catch { stop(`„${where}“ ist keine Adresse. Sie sieht so aus: https://DEIN-PROJEKT.supabase.co`); }
 const examples = only.length ? EXAMPLES.filter((id) => only.includes(id)) : EXAMPLES;
+const REPORT = `ki-pruefung${only.length ? `-${examples.join('-')}` : ''}.json`; // a second run for the rest keeps the first report
 
 // 1. Is it there? This costs nothing.
 let state;
@@ -65,8 +69,8 @@ if (!yes) {
   if (!process.stdin.isTTY) stop('Zum Starten ohne Nachfrage --ja anhängen. Es wurde nichts gelesen.');
   const ask = createInterface({ input: process.stdin, output: process.stdout });
   ask.on('SIGINT', () => stop('\nAbgebrochen. Es wurde nichts gelesen.'));
-  try { await ask.question('\nEnter startet, Strg+C bricht ab. '); } catch { stop('\nAbgebrochen. Es wurde nichts gelesen.'); }
-  ask.close();
+  let said; try { said = await ask.question('\nEnter startet, Strg+C bricht ab. '); } catch { stop('\nAbgebrochen. Es wurde nichts gelesen.'); }
+  ask.close(); if (!/^\s*(j|ja|y|yes)?\s*$/i.test(said)) stop('Abgebrochen. Es wurde nichts gelesen.');
 }
 
 // 3. Read one after the other.
@@ -74,15 +78,17 @@ let spent = 0, ended = ''; const results = [];
 let saved = false;
 const save = () => { try { fs.writeFileSync(REPORT, JSON.stringify({ date: new Date().toISOString(), model: state.model, dollars: spent, results }, null, 1)); saved = true; } catch { saved = false; } };
 process.on('SIGINT', () => stop(`\nAbgebrochen. Bis dahin sind es ${dollars(spent)}. Die Lesung, die gerade lief, kann noch dazukommen, höchstens ${dollars(most)}.`));
+const restFrom = (id) => `Den Rest prüfst du so, mit einer neuen Grenze von ${BUDGET} Dollar:\nnode scripts/ai-check.mjs ${address.origin} ${examples.slice(examples.indexOf(id)).join(' ')}`;
 for (const id of examples) {
-  if (spent + most > BUDGET) { ended = `Abgebrochen vor ${id}: Bisher sind es ${dollars(spent)}, und eine weitere Lesung könnte über ${BUDGET} Dollar führen.`; break; }
+  if (spent + most > BUDGET) { ended = `Abgebrochen vor ${id}: Bisher sind es ${dollars(spent)}, und eine weitere Lesung könnte über ${BUDGET} Dollar führen.\n${restFrom(id)}`; break; }
   console.log(`\n${id}: wird gelesen, das dauert ein bis zwei Minuten …`);
   const start = performance.now(); let answer, refused = false;
   try {
     const r = await fetch(address, { method: 'POST', body: fs.readFileSync(new URL(`../fixtures/${id}/drawing-scan.jpg`, import.meta.url)), headers: { 'content-type': 'image/jpeg' }, signal: AbortSignal.timeout(420_000) });
-    refused = !r.ok; // from the first sign of the AI on, everything comes with status 200
-    answer = await r.json();
-    if (!answer.graph && !answer.error) answer = { error: 'failed' };
+    const got = await r.json();
+    refused = !r.ok && FREE.includes(got?.error); // from the first sign of the AI on, everything comes with status 200. Other errors come from the servers in between, and by then the AI can have started.
+    answer = got?.graph || got?.error ? got : { error: refused ? 'failed' : 'net' };
+    if (!(Array.isArray(answer.usage) && answer.usage.length && answer.usage.every((u) => number(u?.input) && u.input > 0 && number(u.output)) && answer.usage.some((u) => u.output > 0))) answer.usage = undefined;
   } catch { answer = { error: 'net' }; }
   const time = (performance.now() - start) / 1000, { graph, uncertain, usage, error } = answer;
   // Without a number it could have been the most possible, unless the AI was never asked.
@@ -90,19 +96,20 @@ for (const id of examples) {
   spent += price;
   const result = { id, seconds: time, dollars: price, costKnown: known, usage, error }; results.push(result);
   const paid = known ? dollars(price) : `Kosten unbekannt, gerechnet wird mit ${dollars(price)}`;
-  if (graph) {
+  if (graph) try {
     const { machines, kinds, connections, valves, score } = compare(json(`fixtures/${id}/graph.json`), graph), should = json(`fixtures/${id}/expected.json`).rank[0].tag;
     let weakest; try { weakest = rank(model(derive(graph).graph))[0]?.tag; } catch { /* counts as wrong */ }
     Object.assign(result, { score, weakest, weakestExpected: should, machines, kinds, connections, valves, uncertain, graph });
     console.log(`  ${score} von 100 Punkten, ${seconds(time)}, ${paid}`);
     for (const [name, p] of [['Maschinen', machines], ['Maschinentypen', kinds], ['Verbindungen', connections]]) console.log(`  ${name}: ${p.found} von ${p.of} richtig${p.missing.length ? `. Fehlt: ${p.missing.join(', ')}` : ''}${p.invented.length ? `. Erfunden: ${p.invented.join(', ')}` : ''}`);
-    console.log(`  Regelventile: ${valves.read} gelesen, ${valves.of} auf der Zeichnung. Unsicher: ${uncertain.length}`);
+    console.log(`  Regelventile: ${valves.read} gelesen, ${valves.of} auf der Zeichnung. Unsicher: ${uncertain?.length ?? 0}`);
     console.log(`  Schwächste Stelle: ${weakest === should ? `${should}, richtig` : `${weakest ?? 'keine'}, richtig wäre ${should}`}`);
-  } else console.log(`  Nicht gelesen, ${seconds(time)}, ${paid}\n  ${WHY[error] ?? WHY.failed}`);
+  } catch { delete result.score; result.error = 'damaged'; console.log(`  Die Antwort ist beschädigt und lässt sich nicht vergleichen, ${seconds(time)}, ${paid}`); }
+  else console.log(`  Nicht gelesen, ${seconds(time)}, ${paid}\n  ${WHY[error] ?? WHY.failed}`);
   save();
   if (usage?.some((u) => priceOf(u.model) === UNKNOWN)) console.log('  Den Preis des Modells, das geantwortet hat, kennt das Skript nicht. Gerechnet ist vorsichtig hoch.');
   // Without a number the next one would only fail the same way, or nobody knows what it cost.
-  if (!usage) { if (id !== examples.at(-1)) ended = `Abgebrochen nach ${id}, weil die nächste Lesung wohl genauso enden würde.`; break; }
+  if (!usage) { if (id !== examples.at(-1)) ended = `Abgebrochen nach ${id}, weil die nächste Lesung wohl genauso enden würde.\nIst das behoben: ${restFrom(id)}`; break; }
 }
 
 // 4. All together.

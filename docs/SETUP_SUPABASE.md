@@ -4,6 +4,8 @@ Ohne diese Schritte läuft Redline weiter, nur ohne Anmeldung. Anlagen werden da
 
 Geprüft ist alles mit einem lokalen Supabase, samt E-Mails und Links. **Mit einem echten Projekt bei supabase.com ist noch nichts gelaufen.** Die Menüs dort können inzwischen etwas anders heißen.
 
+Du brauchst Node.js ab Version 22 von <https://nodejs.org> und den Ordner von Redline auf deinem Rechner. Wie du ihn unter Windows holst, steht in `docs/SETUP_KI.md`, Schritt 3. Alle Befehle hier gehören in dieselbe **Eingabeaufforderung**, in diesen Ordner.
+
 ## 1. Projekt anlegen
 
 1. Auf <https://supabase.com/dashboard> anmelden und **New project** wählen.
@@ -24,13 +26,14 @@ Am einfachsten im Browser:
 
 Die dritte Datei, `20261223030000_ai_readings.sql`, gehört zum automatischen Lesen von Bildern, siehe `docs/SETUP_KI.md`.
 
-Oder im Terminal, im Ordner des Repositorys. Das spielt alle Dateien aus `supabase/migrations/` ein:
+Oder mit zwei Befehlen. Das spielt alle drei Dateien ein, auch die für das Lesen von Bildern. `DEIN-PROJEKT` ist der Teil vor `.supabase.co` in der Projekt-URL:
 
 ```
 npx supabase login
-npx supabase link
-npx supabase db push
+npx supabase db push --remote=DEIN-PROJEKT
 ```
+
+Ohne `--remote` sucht der Befehl eine Datenbank auf deinem Rechner, nicht dein Projekt. Fragen mit `y` und Enter bestätigen. Fragt er nach einem Passwort, ist das Datenbank-Passwort aus Schritt 1 gemeint.
 
 Nimm nur einen der beiden Wege. Nach dem Weg über den Browser weiß `db push` nichts von den Tabellen und meldet, dass es sie schon gibt.
 
@@ -41,10 +44,10 @@ Links **Authentication** öffnen.
 1. Unter **Sign In / Providers**: **Email** ist eingeschaltet und **Confirm email** auch.
 2. Beim Anbieter **Email**: Mindestlänge des Passworts auf **8** stellen. Die App verlangt 8 Zeichen.
 3. Unter **URL Configuration**:
-   - **Site URL**: die Adresse, unter der die App liegt, mit `/` am Ende, zum Beispiel `https://example.com/redline/`.
-   - **Redirect URLs**: dieselbe Adresse noch einmal. Zum Ausprobieren am eigenen Rechner zusätzlich `http://localhost:5173/`.
+   - **Site URL**: `http://localhost:5173/`, solange Redline nur auf deinem Rechner läuft.
+   - **Redirect URLs**: dieselbe Adresse noch einmal.
 
-Stimmt die Adresse nicht genau, führen die Links in den E-Mails an die falsche Stelle.
+Liegt die App später im Netz, trägst du an beiden Stellen ihre Adresse ein, mit `/` am Ende, zum Beispiel `https://example.com/redline/`. Stimmt die Adresse nicht genau, führen die Links in den E-Mails an die falsche Stelle.
 
 ## 4. E-Mails verschicken
 
@@ -56,7 +59,7 @@ Bevor andere sich anmelden, brauchst du einen eigenen Versanddienst. Dessen Zuga
 
 1. Im Projekt oben **Connect** öffnen, oder **Project Settings** und dort **API Keys**.
 2. Zwei Werte kopieren: die Projekt-URL (`https://….supabase.co`) und den **Publishable key** (`sb_publishable_…`).
-3. Im Repository `.env.example` nach `.env` kopieren und eintragen:
+3. Im Ordner von Redline `copy .env.example .env` und dann `notepad .env` eingeben, die zwei Werte eintragen und speichern:
 
 ```
 VITE_SUPABASE_URL=https://DEIN-PROJEKT.supabase.co
@@ -69,7 +72,8 @@ Diese zwei Werte sind im Browser sichtbar, das ist so vorgesehen. Was jemand seh
 
 ## 6. Ausprobieren
 
-1. `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen.
+1. `npm ci`, dann `npm run dev`, dann die angezeigte Adresse öffnen. Es muss `http://localhost:5173/` sein, sonst passen die Links in den E-Mails nicht. Steht dort eine andere Zahl, läuft schon eine andere App, zum Beispiel Postflight. Beende sie mit Strg+C und starte neu.
+   Den Link aus der E-Mail auf demselben Rechner öffnen, solange `npm run dev` läuft.
 2. Auf der Startseite stehen jetzt **Create account**, **Sign in** und **Try it without an account**.
 3. **Create account** klicken und deine Adresse eingeben. Es muss die Adresse sein, mit der du bei Supabase angemeldet bist.
 4. Den Link in der E-Mail öffnen. Du landest angemeldet bei „Pick a drawing“.
