@@ -124,6 +124,8 @@ const cases = [
   ['a pump that only stirs the tank', plant(['T1 > P1', 'P1 > T2', 'T2 > P2', 'P2 > T2.front'], [], { goal: 'T2' }), { P2: 0, P1: 1 }],
   ['machines after the goal', plant(['T1 > P1', 'P1 > T2', 'T2 > P2', 'P2 > T3'], [], { goal: 'T2' }), { P2: 0, T3: 0, P1: 1, T2: 1 }],
   ['machines called like words of the language', plant(['Tconstructor > P1', 'P1 > T2']), { P1: 1 }],
+  ['a day tank that runs over into the supply tank', plant(['T1 > P1', 'P1 > F1', 'F1 > T2', 'T2.front > K1', 'T2.top > T1.top > 50', '"Tanker" > T1.left'], [], { goal: 'K1' }), { T1: 1, P1: 1, F1: 1, T2: 1 }],
+  ['the same without a tanker', plant(['T1 > P1', 'P1 > F1', 'F1 > T2', 'T2.front > K1', 'T2.top > T1.top > 50'], [], { goal: 'K1' }), { T1: 1, P1: 1, F1: 1, T2: 1 }],
   ['an output that leaves the sheet', plant(['T1 > P1', 'P1 > "Product"']), { P1: 1, T1: 1 }],
 ];
 for (const [name, raw, want] of cases) {

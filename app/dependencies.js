@@ -269,6 +269,7 @@ function work(input, must, lone) {
   const sourceOf = (n) => g.lines.filter((l) => !l.from.tag && !l.from.line && nets.start(l) === n).map((l) => (SHEET.test(l.from.label) ? l.from.label : (l.from.label || '').replace(/\s+\d{1,2}$/, '')).trim().toLowerCase()).sort().join('+');
   const isOpen = (n) => g.lines.some((l) => !l.from.tag && !l.from.line && nets.start(l) === n) && !els.some((x) => x.out.includes(n));
   for (const e of els) if (e.in.length && e.in.every(isOpen) && !(e.items[0].type && vessel(e.items[0]))) e.source = uniq(e.in.map(sourceOf)).sort().join('|');
+  for (const e of els) e.open = e.in.some(isOpen);
   // Nets that end in the open need nobody and stop nobody.
   for (const e of els) { e.in = e.in.filter((n) => els.some((x) => x.out.includes(n))); e.out = e.out.filter((n) => els.some((x) => x.in.includes(n))); }
   els = els.filter((e) => !(e.items[0].aux && !e.in.length && !e.out.length));
@@ -314,10 +315,10 @@ function work(input, must, lone) {
   // that does not lead to the goal. Returns the machines on that way.
   const comesBack = (e, n) => {
     const all = makers(n), seen = new Set(); if (e.items[0].type !== 'tank' || e.goal || !e.on || all.length !== 1) return null;
-    for (const todo = [...all]; todo.length;) { const m = todo.pop(); if (m === e || seen.has(m)) continue; seen.add(m); if (m.goal || !m.in.length || m.source !== undefined) return null; todo.push(...m.in.flatMap(makers)); }
+    for (const todo = [...all]; todo.length;) { const m = todo.pop(); if (m === e || seen.has(m)) continue; seen.add(m); if (m.goal || !m.in.length || m.open) return null; todo.push(...m.in.flatMap(makers)); }
     const used = new Set(), way = els.filter((x) => x.goal).flatMap((x) => x.in); // what the goal lives off, without going back through the tank
     for (let k; (k = way.pop()) !== undefined;) for (const m of makers(k)) if (!used.has(m)) { used.add(m); if (m !== e) way.push(...m.in); }
-    const only = [...seen].filter((m) => !used.has(m)); return used.has(e) && only.includes(all[0]) ? only.flatMap((m) => m.items[0].tags).filter((t) => by[t] && !by[t].standby) : null;
+    const only = [...seen].filter((m) => !used.has(m)); return used.has(e) && only.includes(all[0]) && !only.some((m) => m.items[0].type && vessel(m.items[0])) ? only.flatMap((m) => m.items[0].tags).filter((t) => by[t] && !by[t].standby) : null; // a tank on that way may be the source itself
   };
   const starts = [];
   for (const e of [...els]) for (const n of [...e.in]) {
