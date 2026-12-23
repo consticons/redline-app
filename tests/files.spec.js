@@ -24,6 +24,21 @@ test('an SVG file becomes a plant that can fail', async ({ page }, info) => {
   await page.goto('/#/drawings'); await expect(page.getByRole('region', { name: 'Your plants' })).toContainText('Brauwasseraufbereitung');
 });
 
+test('an unusual PDF is corrected, built, stopped, fixed and saved', async ({ page }, info) => {
+  await page.goto('/#/drawings'); await choose(page, 'tests/plans/resin-turned.pdf'); await expect(page.locator('.read')).toContainText('not certain'); await press(page, 'Skip'); await checking(page); await shot(page, info, '1-check');
+  await page.locator('.ed-problem button', { hasText: 'P-3 was found twice' }).click(); await page.locator('.ed-panel [data-k="tag"]').fill('P-7'); await page.locator('.ed-panel [data-k="tag"]').press('Enter'); await shot(page, info, '2-renamed'); await page.locator('.ed-back').click();
+  await page.locator('.ed-problem', { hasText: 'belong to a jacket' }).getByRole('button', { name: 'It is right' }).click(); await expect(page.locator('.ed-problem', { hasText: 'belong to a jacket' })).toHaveCount(0);
+  await press(page, 'Build the plant'); await ready(page); await page.waitForTimeout(1500); await shot(page, info, '3-plant');
+  await press(page, 'Stop the weakest point'); await expect(page.locator('.meter b')).toHaveText('0%'); await shot(page, info, '4-stopped');
+  await page.getByRole('button', { name: /^Add a standby/ }).click(); await expect(page.locator('.meter b')).toHaveText('100%'); await page.waitForTimeout(1500); await shot(page, info, '5-fixed');
+  await press(page, 'Save'); await page.goto('/#/drawings'); await expect(page.getByRole('region', { name: 'Your plants' })).toBeVisible(); await shot(page, info, '6-saved');
+});
+
+test('what the reader did not understand is listed beside the drawing', async ({ page }, info) => {
+  await page.goto('/#/drawings'); await choose(page, 'tests/plans/brine-odd.svg'); await press(page, 'Skip'); await checking(page);
+  for (const text of ['E-53', 'very pale', 'tag of a machine', 'Unknown symbol']) await expect(page.locator('.ed-problems')).toContainText(text); await shot(page, info, '1-check');
+});
+
 test('a PDF file can be dropped anywhere', async ({ page }, info) => {
   await page.goto('/#/drawings');
   const data = await page.evaluateHandle((b) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], 'plan.pdf')); return d; }, fs.readFileSync('tests/plans/osmosis.pdf').toString('base64'));
