@@ -12,12 +12,13 @@
 - **Task 4, check and correct** (23 December 2026): "Check the drawing" opens an editor beside the drawing. Machines, lines and valves can be added, changed, moved and deleted, with undo. It lists what is wrong or uncertain, asks what is not on the drawing ("Can P-101A run the plant alone?"), derives the dependencies again after every change and builds the corrected plant. A deliberately wrong graph is repaired only through the interface in `tests/editor.spec.js`. `app/test-edit.mjs` makes 750 random changes and checks the lines after each. Checked by a subagent that did not write it, at 1440 × 900 and 390 × 844, its findings are fixed.
 
 - **Task 7, prepared AI reading** (23 December 2026): edge function `read-drawing` with limits per visitor and day, size limit, file type check on content, and an answer checked against the drawing schema. Switched off without a key. `read({ file })` in `app/read.js` uses it. Tested with a stand-in for the AI: in Node, in Chromium, once in the real Supabase edge runtime on this machine, and the limits against a real Postgres.
+- **Task 6, accounts and saving** (23 December 2026): corrections and saved plants outlast a closed tab. "Save" on the plant screen, the list "Your plants" beside the examples. With Supabase connected: sign-up, confirmation, sign-in, password reset, sign-out, plants in the account, the drawing only with a tick. One storage module (`app/storage/`) with two implementations that pass the same tests. Tables, bucket and policies in `supabase/migrations/`, tested with several accounts against a local Supabase that really runs (`supabase start`, no stand-in): `npm run test:db`. `tests/accounts.spec.js` runs against a made-up service, and with `TEST_SUPABASE_URL` against the local Supabase, with real emails and links.
 
 ## Open
 
-Tasks 5, 6 and 8 to 10, see TASKS.md.
+Tasks 5 and 8 to 10, see TASKS.md.
 
-- Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed. Corrections are lost when the tab is closed (task 6).
+- Editor: the corners of a line cannot be drawn by hand, instruments cannot be edited, the typical life of valves and the assumed flow cannot be changed.
 - Editor on a phone: machines cannot be dragged with a finger, and the switch between original and corrected drawing is missing.
 - Where two different streams meet, both count as needed. There is no question about it yet.
 - No automatic fix for the bottoms tank T-403 and the column C-401: a second one does not fit on the sheet.
@@ -27,8 +28,11 @@ Tasks 5, 6 and 8 to 10, see TASKS.md.
 - In "Distillation column" the pipe to the standby pump P-402B runs through the tag of P-402 on the drawing. That comes from the prepared graph.
 - `app/read.js` is the one way in for drawings. It knows examples and, once a key is set, pictures. JSON, SVG and PDF are missing.
 - Reading pictures has no button yet. The upload of task 5 has to call `read({ file })`, show the message of a `ReadError`, tell people before sending that the picture goes to an AI service, and open the result in the editor.
+- Accounts: an account can only be deleted in the Supabase dashboard, its drawings have to be deleted there by hand. A plant with errors cannot be built and so not be saved to the account, it stays open in the browser. No versions: saving replaces.
 
 ## Not verified
+
+- Accounts with a real project on supabase.com: its menus, its email limits, a sign-in that lasts for hours.
 
 - **AI reading has never run against the real API:** how well drawings are read, how long it takes, what it costs. Uploading the function to a real Supabase project was not tried either, nor whether it tells visitors apart there (`addressOf()` in `limits.js`).
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
