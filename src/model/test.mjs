@@ -79,8 +79,8 @@ test('a relief valve branches off and the main line goes on', () => {
 test('a ring main starts where it is fed, and a circle keeps every part in it', () => {
   const { p, x, pipe } = build({ P: 'pump', J0: 'junction', J1: 'junction', J2: 'junction', U1: 'consumer', U2: 'consumer' }), ring = M.addLine(p, { number: 'R' });
   for (const [a, b] of [['J0', 'J1'], ['J1', 'J2'], ['J2', 'J0']]) pipe(a, b, { line: ring }); pipe('P', 'J0'); pipe('J1', 'U1'); pipe('J2', 'U2');
-  const runs = M.runsOf(p), main = runs.find((r) => r.from.item === x.P.id); assert.equal(main.pipes.length, 4); assert.equal(main.to.item, x.J0.id); assert.equal(runs.length, 3);
-  assert.deepEqual(main.branches.map((b) => [b.item, b.run === main.id]).sort(), [[x.J0.id, true], [x.J1.id, false], [x.J2.id, false]].sort()); fine(p);
+  const runs = M.runsOf(p), main = runs.find((r) => r.from.item === x.P.id); assert.deepEqual(tags(p, main), ['P', 'U2']); assert.equal(main.pipes.length, 4); assert.equal(runs.length, 3);
+  assert.ok(runs.every((r) => r.branches.every((b) => b.run !== r.id))); assert.deepEqual(main.branches.map((b) => [b.item, b.end]).sort(), [[x.J0.id, 'to'], [x.J1.id, 'from'], [x.J2.id, 'from']].sort()); fine(p);
   const two = build({ V1: 'valve', V2: 'valve' }); two.pipe('V1', 'V2'); two.pipe('V2', 'V1'); const [circle] = M.runsOf(two.p); assert.deepEqual(circle.on.map((o) => o.item).sort(), [two.x.V1.id, two.x.V2.id].sort()); assert.deepEqual(circle.branches, []); fine(two.p);
 });
 test('two ends of one pipe never share a port', () => { const { p, pipe, x } = build({ E: 'pump' }), q = pipe({ item: x.E.id, port: 'out' }, { item: x.E.id, port: 'out' }); assert.notEqual(q.from.port, q.to.port); fine(p); });

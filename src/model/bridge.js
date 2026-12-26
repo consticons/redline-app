@@ -203,6 +203,11 @@ export function toGraph(p) {
   });
   for (const r of runs) for (const [side, i] of [['from', 0], ['to', -1]]) { const h = hangs.get(`${r.id} ${side}`), l = lines[runs.indexOf(r)]; if (l[side].line && !r.path) { const on = lines[runs.indexOf(h.on)]; l.path[l.path.length + i < l.path.length && i ? l.path.length - 1 : 0] = point(on.path, h.t); } }
 
+  // A graph cannot hold lines that only branch off each other in a circle. The end that closes it is left open.
+  const lineAt = new Map(lines.map((l) => [l.id, l])), walking = new Set(), walked = new Set();
+  const walk = (l) => { walking.add(l); for (const side of ['to', 'from']) { const up = lineAt.get(l[side].line); if (!up) continue; if (walking.has(up)) l[side] = { label: OPEN }; else if (!walked.has(up)) walk(up); } walking.delete(l); walked.add(l); };
+  for (const l of lines) if (!walked.has(l)) walk(l);
+
   const runOf = new Map(runs.flatMap((r) => r.on.map((x) => [x.item, [r, x.t]])));
   for (const r of runs) for (const [side, t] of [['from', 0], ['to', 1]]) if (ix.item(r[side].item).kind === 'valve' && !runOf.has(r[side].item)) runOf.set(r[side].item, [r, t]); // a valve at an open end
   const valves = p.items.filter((v) => v.kind === 'valve' && runOf.has(v.id)).map((v) => {

@@ -197,7 +197,18 @@ export function runsOf(plant, ix = index(plant)) {
     for (const [p, side] of circle) {
       const exit = { p, side: other[side] }, back = next.get(key(exit.p, exit.side)), out = [exit, back].find((x) => x.side === 'from'), stays = out === exit ? back : exit;
       const feed = out && endsAt(p[exit.side].item).find((f) => f.side === 'to' && !circle.has(f.p) && !next.has(key(f.p, f.side)));
-      if (feed) { next.delete(key(stays.p, stays.side)); pair(feed, out); break; }
+      if (!feed) continue;
+      next.delete(key(stays.p, stays.side)); pair(feed, out);
+      // It also leaves the circle at the last place where something flows out, so that no run hangs on itself.
+      let leave = null;
+      for (let e = out; e;) {
+        const far = { p: e.p, side: other[e.side] }, at = far.p[far.side].item, on = next.get(key(far.p, far.side));
+        const way = on && at !== p[exit.side].item && endsAt(at).find((f) => f.side === 'from' && !circle.has(f.p) && !next.has(key(f.p, f.side)) && !aside(f));
+        if (way) leave = { far, on, way };
+        e = on;
+      }
+      if (leave) { next.delete(key(leave.on.p, leave.on.side)); pair(leave.far, leave.way); }
+      break;
     }
   }
   const runs = [], runAt = new Map(), seen = new Set(), closed = new Set();

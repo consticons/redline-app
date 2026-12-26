@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import { derive } from '../../app/dependencies.js';
 import { model } from '../../app/model.js';
-import { lint } from '../../app/adapter.js';
+import { lint, toPlant } from '../../app/adapter.js';
 import { repair } from '../../app/files/repair.js';
 import { rank } from '../engine/sim.js';
 import { fromGraph, toGraph } from './bridge.js';
@@ -66,6 +66,16 @@ test('a new plant works in the old app: two sheets, relief valve, group', () => 
   assert.equal(g.equipment.find((e) => e.tag === 'T-101').reliefValve, false); // the valve sits on the pipe in front of E-102, not on a tank
   assert.ok(uncertain.some((u) => /how many of these/.test(u.text)));
 });
+const circles = (lines) => { const by = new Map(lines.map((l) => [l.id, l])), goes = (l, seen) => seen.has(l.id) || [l.from, l.to].some((E) => by.has(E.line) && goes(by.get(E.line), new Set([...seen, l.id]))); return lines.filter((l) => goes(l, new Set())).map((l) => l.id); };
+test('lines never branch off each other in a circle, the 3D stage cannot build that', () => {
+  const build = (fed) => {
+    const p = M.newPlant(), s = M.addSheet(p, { size: [1600, 900] }).id, add = (type, at, tag) => M.addItem(p, { type, tag, sheet: s, at }), pipe = (a, b) => M.addPipe(p, { from: a, to: b, sheet: s, path: [a.at, b.at] });
+    const J = add('junction', [400, 300]), K = add('junction', [800, 300]), L = add('junction', [600, 600]); pipe(J, K); pipe(K, L); pipe(L, J);
+    if (fed) { pipe(add('pump', [100, 300], 'P-1'), J); pipe(K, add('pump', [1300, 300], 'P-2')); } else for (const [x, tag, at] of [[J, 'P-1', [100, 300]], [K, 'P-2', [1300, 300]], [L, 'P-3', [600, 850]]]) pipe(x, add('pump', at, tag));
+    return p;
+  };
+  for (const fed of [true, false]) { const { graph } = toGraph(build(fed)); assert.deepEqual(circles(graph.lines), []); if (graph.equipment.length) toPlant(derive(graph).graph); }
+});
 test('whatever is changed, the old app gets a graph that it can work with', () => {
   let s = 3; const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647), pick = (a) => a[Math.floor(rnd() * a.length)], types = typesOf('equipment');
   for (let n = 0; n < 40; n++) {
@@ -77,6 +87,7 @@ test('whatever is changed, the old app gets a graph that it can work with', () =
       else { const x = pick([...p.items, ...p.pipes]); if (x) M.remove(p, x); }
     }
     const { graph, uncertain } = toGraph(p); if (!graph.equipment.length) continue;
+    assert.deepEqual(circles(graph.lines), [], `round ${n}`);
     const e = lint(derive(repair({ ...graph, drawn: true }, uncertain).graph).graph).filter((x) => x.level === 'error' && x.where !== 'Output'); assert.deepEqual(e, [], `round ${n}`);
     const direct = new Set(graph.lines.map((l) => l.id)); assert.equal(direct.size, graph.lines.length); for (const l of graph.lines) for (const E of [l.from, l.to]) assert.ok(E.label || graph.equipment.some((x) => x.tag === E.tag) || direct.has(E.line));
   }
@@ -89,7 +100,7 @@ test('a ring main and a relief branch lose the same in the old view', () => {
     else { const V = add('valve-relief', 'SV-1', [400, 200]), W = add('connector-waste', undefined, [600, 200]); pipe(P, J); pipe(J, V); pipe(V, W); pipe(J, U); }
     p.purpose = { at: [U.id] }; return p;
   };
-  for (const ring of [false, true]) { const { graph } = toGraph(build(ring)), g = derive(graph).graph, lost = Object.fromEntries(rank(model(g)).map((x) => [x.tag, x.lost])); assert.equal(Math.round(lost['P-1']), 1, `${ring ? 'ring' : 'relief'}: ${JSON.stringify(graph.lines.map((l) => [l.id, l.from, l.to]))}`); }
+  for (const ring of [false, true]) { const { graph } = toGraph(build(ring)), g = derive(graph).graph; toPlant(g); const lost = Object.fromEntries(rank(model(g)).map((x) => [x.tag, x.lost])); assert.equal(Math.round(lost['P-1']), 1, `${ring ? 'ring' : 'relief'}: ${JSON.stringify(graph.lines.map((l) => [l.id, l.from, l.to]))}`); }
 });
 test('a valve at the end of a pipe does not turn into the label of that end', () => {
   const p = M.newPlant(), s = M.addSheet(p, { size: [1600, 900] }).id, add = (type, tag, at) => M.addItem(p, { type, tag, sheet: s, at }), pipe = (a, b) => M.addPipe(p, { from: a, to: b, sheet: s, path: [a.at, b.at] });
