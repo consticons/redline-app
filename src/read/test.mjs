@@ -132,8 +132,13 @@ test('a local control panel is no machine', async () => {
 });
 
 test('two pumps in one pit are two pumps', async () => {
-  const pump = (x) => `<circle cx="${x}" cy="335" r="14"/><path d="M${x - 12} 342L${x} 321L${x + 12} 342Z" fill="#000"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500"><g fill="none" stroke="#000"><rect x="272" y="300" width="112" height="78"/><path d="M328 300V378"/>${pump(300)}${pump(356)}<path d="M300 321V200H600M356 321V200"/><rect x="600" y="160" width="70" height="120"/></g><g font-size="10"><text x="288" y="363">P-101</text><text x="344" y="363">P-102</text><text x="615" y="150">T-200</text></g></svg>`;
-  const { plant } = await read([{ name: 'pit.svg', bytes: new TextEncoder().encode(svg) }]);
-  assert.deepEqual(plant.items.filter((i) => i.kind === 'equipment').map((i) => `${i.tag} ${i.type}`).sort(), ['P-101 pump', 'P-102 pump', 'T-200 tank']);
+  const pump = (x, r) => `<circle cx="${x}" cy="335" r="${r}"/><path d="M${x - 0.866 * r} ${335 + r / 2}L${x} ${335 - r}L${x + 0.866 * r} ${335 + r / 2}Z" fill="#000"/>`;
+  const rect = (x, w) => `<rect x="${x}" y="300" width="${w}" height="78"/>`;
+  // one box with a divider, two boxes side by side, and a small pit that is no bigger than a valve box
+  for (const [r, pit] of [[14, `${rect(272, 112)}<path d="M328 300V378"/>`], [14, rect(272, 56) + rect(328, 56)], [9, `<rect x="282" y="300" width="72" height="56"/><path d="M318 300V356"/>`]]) {
+    const b = 300 + 4 * r;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500"><g fill="none" stroke="#000">${pit}${pump(300, r)}${pump(b, r)}<path d="M300 ${335 - r}V200H600M${b} ${335 - r}V200"/><rect x="600" y="160" width="70" height="120"/></g><g font-size="10"><text x="290" y="${347 + r}">P-101</text><text x="${b - 20}" y="${347 + r}">P-102</text><text x="615" y="150">T-200</text></g></svg>`;
+    const { plant } = await read([{ name: 'pit.svg', bytes: new TextEncoder().encode(svg) }]);
+    assert.deepEqual(plant.items.filter((i) => i.kind === 'equipment').map((i) => `${i.tag} ${i.type}`).sort(), ['P-101 pump', 'P-102 pump', 'T-200 tank']);
+  }
 });
