@@ -6,7 +6,8 @@ import { group } from './index.js';
 
 export function planGraph(raw) {
   const ids = counter(), found = readDrawing(raw, { sheet: 's-1', ids }), [, , w, h] = raw.box ?? [0, 0, 1600, 900], t = found.title ?? {};
-  if (!found.items.some((i) => i.kind === 'equipment') || !found.pipes.length) return null;
+  if (!found.items.some((i) => i.kind === 'equipment')) return { none: true };
+  if (!found.pipes.length) return null;
   const plant = { format: 'redline', version: 2, id: `plant-${Math.random().toString(36).slice(2, 10)}`, name: (t.name || 'My plant').slice(0, 80), sources: [], sheets: [{ id: 's-1', size: [w, h], ...(t.number ? { number: t.number } : {}) }], items: found.items, lines: found.lines, pipes: found.pipes, signals: found.signals, links: [], groups: [], doubts: found.doubts };
   group(plant, ids);
   const { graph, uncertain, ids: from } = toGraph(plant), machines = new Set(graph.equipment.map((e) => e.tag));
@@ -14,7 +15,7 @@ export function planGraph(raw) {
   const guessed = new Set(plant.groups.flatMap((g) => g.items)), own = new Set(plant.items.filter((i) => i.props?.capacity).map((i) => i.id));
   for (const e of graph.equipment) if (guessed.has(from.get(e.tag)) && !own.has(from.get(e.tag))) delete e.capacity;
   headers(graph); loops(graph);
-  const lost = connected(graph); fit(graph, uncertain);
+  const lost = connected(graph); fit(graph, uncertain, MOST - ROOM);
   if (!graph.lines.length) return null;
   const parts = graph.equipment.length + graph.lines.length + graph.valves.length; if (parts > MOST) return { tooMany: parts };
   const { w: W, h: H } = graph.sheet, f = Math.min(W / w, H / h);
@@ -98,11 +99,11 @@ export function connected(graph) {
 }
 // The plant view shows at most 127 parts. Large sheets have far more hand valves
 // than anything else, so these are left out, those without a tag first.
-const MOST = 127;
-export function fit(graph, uncertain) {
-  const over = graph.equipment.length + graph.lines.length + graph.valves.length - MOST; if (over <= 0) return;
+const MOST = 127, ROOM = 10; // room for the standby machines that the failure view adds
+export function fit(graph, uncertain, most = MOST) {
+  const over = graph.equipment.length + graph.lines.length + graph.valves.length - most; if (over <= 0) return;
   const hand = graph.valves.filter((v) => v.kind === 'hand').sort((a, b) => !!a.tag - !!b.tag).slice(0, over), gone = new Set(hand);
   if (!hand.length) return;
   graph.valves = graph.valves.filter((v) => !gone.has(v));
-  uncertain.push({ where: 'Plant', text: `${hand.length} hand valves are left out, the plant view shows at most ${MOST} parts.` });
+  uncertain.push({ where: 'Plant', text: `${hand.length} hand valves are left out, the plant view shows at most ${MOST} parts, standby machines included.` });
 }
