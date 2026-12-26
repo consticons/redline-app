@@ -20,14 +20,33 @@ function inside(L, p, r) {
   return Math.max(0, Math.min(foot.w / 2 + r - x, foot.l / 2 + r - z, foot.h + r - p[1]));
 }
 
+// The parts of a straight piece that lie outside a ball.
+function outside(a, b, c, R) {
+  const d = sub(b, a), f = sub(a, c), A = dot(d, d), B = 2 * dot(f, d), C = dot(f, f) - R * R, D = B * B - 4 * A * C, at = (t) => a.map((v, k) => v + d[k] * t);
+  if (A < 1e-12 || D <= 0) return C < 0 ? [] : [[a, b]];
+  const t0 = (-B - Math.sqrt(D)) / (2 * A), t1 = (-B + Math.sqrt(D)) / (2 * A);
+  if (t1 <= 0 || t0 >= 1) return [[a, b]];
+  return [...(t0 > 0 ? [[a, at(t0)]] : []), ...(t1 < 1 ? [[at(t1), b]] : [])];
+}
+
+// Where two pipes are meant to touch: they end at the same branch or fitting.
+function meet(plant, places, p, q) {
+  const kind = new Map(plant.items.map((i) => [i.id, i.kind]));
+  return [p.from.item, p.to.item].filter((id) => (id === q.from.item || id === q.to.item) && kind.get(id) !== 'equipment').map((id) => places.items[id]?.at).filter(Boolean);
+}
+
 export function clashes(plant, places, slack = 0.015) {
   const found = [], pieces = [], cell = 4, squares = new Map(), ends = new Map(plant.pipes.map((p) => [p.id, p]));
   for (const [id, L] of Object.entries(places.pipes)) for (let i = 1; i < L.path.length; i++) pieces.push({ id, run: L.run, r: L.radius, a: L.path[i - 1], b: L.path[i] });
   const over = (s, fn) => { const x0 = Math.floor((Math.min(s.a[0], s.b[0]) - 0.5) / cell), x1 = Math.floor((Math.max(s.a[0], s.b[0]) + 0.5) / cell), z0 = Math.floor((Math.min(s.a[2], s.b[2]) - 0.5) / cell), z1 = Math.floor((Math.max(s.a[2], s.b[2]) + 0.5) / cell); for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) fn(`${x} ${z}`); };
   const pairs = new Set();
-  pieces.forEach((s, i) => over(s, (k) => { const list = squares.get(k) || squares.set(k, []).get(k); for (const j of list) { const o = pieces[j]; if (o.run === s.run || pairs.has(i * 1e6 + j)) continue; pairs.add(i * 1e6 + j); const g = gap(s.a, s.b, o.a, o.b) - s.r - o.r; if (g < -slack) found.push({ pipe: s.id, other: o.id, deep: -g }); } if (list.at(-1) !== i) list.push(i); }));
+  pieces.forEach((s, i) => over(s, (k) => { const list = squares.get(k) || squares.set(k, []).get(k); for (const j of list) { const o = pieces[j]; if (o.run === s.run || pairs.has(i * 1e6 + j)) continue; pairs.add(i * 1e6 + j); let mine = [[s.a, s.b]], theirs = [[o.a, o.b]]; for (const c of meet(plant, places, ends.get(s.id), ends.get(o.id))) { const R = 2 * (s.r + o.r) + 0.1; mine = mine.flatMap(([u, v]) => outside(u, v, c, R)); theirs = theirs.flatMap(([u, v]) => outside(u, v, c, R)); }
+      let g = Infinity; for (const [u, v] of mine) for (const [w, x] of theirs) g = Math.min(g, gap(u, v, w, x) - s.r - o.r); if (g < -slack) found.push({ pipe: s.id, other: o.id, deep: -g }); } if (list.at(-1) !== i) list.push(i); }));
   const machines = Object.entries(places.items).filter(([, L]) => L.size);
-  for (const s of pieces) { const len = Math.hypot(...sub(s.b, s.a)), n = Math.max(1, Math.ceil(len / 0.1)), p = ends.get(s.id); for (const [id, L] of machines) { if (Math.min(s.a[0], s.b[0]) > L.at[0] + L.foot.w || Math.max(s.a[0], s.b[0]) < L.at[0] - L.foot.w || Math.min(s.a[2], s.b[2]) > L.at[2] + L.foot.l || Math.max(s.a[2], s.b[2]) < L.at[2] - L.foot.l) continue; let deep = 0; for (let i = 0; i <= n; i++) deep = Math.max(deep, inside(L, s.a.map((v, k) => v + ((s.b[k] - v) * i) / n), s.r)); if (deep > slack) found.push({ pipe: s.id, machine: id, own: p.from.item === id || p.to.item === id, deep }); } }
+  for (const s of pieces) { const len = Math.hypot(...sub(s.b, s.a)), n = Math.max(1, Math.ceil(len / 0.1)), p = ends.get(s.id), whole = places.pipes[s.id].path; for (const [id, L] of machines) { if (Math.min(s.a[0], s.b[0]) > L.at[0] + L.foot.w || Math.max(s.a[0], s.b[0]) < L.at[0] - L.foot.w || Math.min(s.a[2], s.b[2]) > L.at[2] + L.foot.l || Math.max(s.a[2], s.b[2]) < L.at[2] - L.foot.l) continue;
+    // A pipe starts a little inside its own machine: that bit at its end does not count.
+    const own = [p.from.item === id && whole[0], p.to.item === id && whole.at(-1)].filter(Boolean); let parts = [[s.a, s.b]]; for (const c of own) parts = parts.flatMap(([u, v]) => outside(u, v, c, s.r + 0.2));
+    let deep = 0; for (const [u, v] of parts) for (let i = 0; i <= n; i++) deep = Math.max(deep, inside(L, u.map((x, k) => x + ((v[k] - x) * i) / n), s.r)); if (deep > slack) found.push({ pipe: s.id, machine: id, own: own.length > 0, deep }); } }
   for (let i = 0; i < machines.length; i++) for (let j = i + 1; j < machines.length; j++) { const [a, A] = machines[i], [b, B] = machines[j]; if (Math.abs(A.at[0] - B.at[0]) < (A.foot.w + B.foot.w) / 2 - slack && Math.abs(A.at[2] - B.at[2]) < (A.foot.l + B.foot.l) / 2 - slack) found.push({ machine: a, other: b, deep: 1 }); }
   return found;
 }
