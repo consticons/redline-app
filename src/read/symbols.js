@@ -9,6 +9,28 @@ const alike = (a, b) => a.ink === b.ink && near(a.w, b.w, 0.15);
 const make = (q, pts, more) => { const b = boxOf(pts); return { ...q, pts, b, size: sizeOf(b), ...more }; };
 export const FUNCTION = /^(?:PD|TD|FF|FQ|[AFLPQTSZHUYWGMXV])[ICRTASVEGHLYOQZ]{1,5}[+-]{0,2}$/;
 
+// --- filled areas -----------------------------------------------------------------------
+// CAD programs fill an area with many small triangles and then draw its rim once more.
+// Both become one filled shape, so that a dot is a dot and an arrowhead a triangle.
+export function solid(shapes) {
+  const key = (p) => `${Math.round(p[0] * 20)},${Math.round(p[1] * 20)}`, tri = shapes.filter((q) => q.closed && !q.curved && q.pts.length <= 4 && q.w < 0.3 && ['dark', 'vivid'].includes(q.fill));
+  const up = tri.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, edges = new Map();
+  tri.forEach((q, i) => { const k = q.pts.map(key); for (let a = 0; a < k.length; a++) for (let b = 0; b < a; b++) { if (k[a] === k[b]) continue; const e = [k[a], k[b]].sort().join(' '); if (edges.has(e)) up[root(i)] = root(edges.get(e)); else edges.set(e, i); } });
+  const groups = new Map(); tri.forEach((q, i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(q); });
+  const gone = new Set(), more = [], rims = new Grid(20); for (const q of shapes) if (!gone.has(q) && q.stroke && q.w >= 0.3 && q.pts.length > 2) rims.add(boxOf(q.pts), q);
+  for (const g of groups.values()) {
+    if (g.length < 2) continue; const pts = hull(g.flatMap((q) => q.pts)), b = boxOf(pts); for (const q of g) gone.add(q);
+    const rim = [...rims.near(b)].find((q) => boxOf(q.pts).every((v, i) => Math.abs(v - b[i]) < 0.6));
+    if (rim) { rim.fill = g[0].fill; rim.closed = true; } else more.push({ ...g[0], pts, curved: pts.length > 8 });
+  }
+  return [...shapes.filter((q) => !gone.has(q)), ...more];
+}
+function hull(points) {
+  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (l) => { const out = []; for (const q of l) { while (out.length > 1 && turn(out.at(-2), out.at(-1), q) <= 1e-9) out.pop(); out.push(q); } out.pop(); return out; };
+  return [...half(p), ...half(p.slice().reverse())];
+}
+
 // --- strokes --------------------------------------------------------------------------
 export function strokes(shapes, T) {
   const out = [], seen = new Set();

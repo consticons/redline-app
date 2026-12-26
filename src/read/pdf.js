@@ -17,8 +17,8 @@ export async function openPdf(bytes, pdfjs, { number = 1, ...options } = {}) {
 
 export async function readPdf(page, { OPS }) {
   const viewport = page.getViewport({ scale: 1 }), base = viewport.transform, shapes = [], texts = [];
-  let list, content;
-  try { [list, content] = await Promise.all([page.getOperatorList({ annotationMode: 0 }), page.getTextContent()]); } catch { throw new FileError('This PDF is damaged or not complete.'); }
+  let list, content, marks;
+  try { [list, content, marks] = await Promise.all([page.getOperatorList({ annotationMode: 0 }), page.getTextContent(), page.getAnnotations?.().catch(() => []) ?? []]); } catch { throw new FileError('This PDF is damaged or not complete.'); }
   if (list.fnArray.length > MOST) throw new FileError('This PDF is too detailed. Redline can read simple plans with up to about 15 machines so far.', { draw: true });
 
   let s = { m: base, w: 1, dash: false, stroke: 'dark', fill: 'dark' }, pictures = 0; const stack = [];
@@ -48,7 +48,9 @@ export async function readPdf(page, { OPS }) {
     }
   });
   for (const t of joined(content.items.filter((t) => t.str?.trim()).map((t) => { const m = mul(base, t.transform), size = Math.hypot(m[2], m[3]), u = Math.hypot(m[0], m[1]) || 1; return { s: t.str, p: [m[4], m[5]], dir: [m[0] / u, m[1] / u], up: [m[2] / (size || 1), m[3] / (size || 1)], size, w: t.width, bold: /bold/i.test(t.fontName) }; }))) texts.push({ s: t.s.replace(/\s+/g, ' ').trim(), x: t.p[0] + t.dir[0] * t.w / 2 + t.up[0] * t.size * 0.35, y: t.p[1] + t.dir[1] * t.w / 2 + t.up[1] * t.size * 0.35, size: t.size, w: t.w, turned: Math.abs(t.dir[1]) > 0.7, bold: t.bold });
-  return { box: [0, 0, viewport.width, viewport.height], shapes, texts, pictures };
+  // AutoCAD draws the letters of its own fonts as lines and keeps what they say as a note.
+  const notes = marks.filter((a) => /SHX/.test(a.titleObj?.str ?? '') && a.contentsObj?.str?.trim()).map((a) => { const [x, y, u, v] = a.rect, [p, q] = [to(base, x, y), to(base, u, v)]; return { s: a.contentsObj.str.replace(/%%[uok]/gi, '').replace(/%%c/gi, 'Ø').replace(/%%d/gi, '°').replace(/%%p/gi, '±').replace(/\s+/g, ' ').trim(), box: [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])] }; });
+  return { box: [0, 0, viewport.width, viewport.height], shapes, texts, notes, pictures };
 }
 
 const colour = (a) => (typeof a[0] === 'string' ? paint(a[0]) : paint(`rgb(${[...a].slice(0, 3)})`));

@@ -40,7 +40,8 @@ export function net(list, things, { dots, bows, T }) {
   }
   lines = lines.filter((q) => !gone.has(q));
 
-  // 3. Where a line ends on another one, both are joined.
+  // 3. Where a line ends on another one, both are joined. A line that stops at the rim of a dot ends in it.
+  for (const d of dots) for (const q of gridOf(lines, T).near(grow([...d, ...d], (d.r ?? 0) + 0.1 * T))) for (const k of [0, 1]) { const i = k ? q.pts.length - 1 : 0; if (!q.ends[k] && dist(q.pts[i], d) < (d.r ?? 0) + 0.08 * T) q.pts = q.pts.map((p, j) => (j === i ? [d[0], d[1]] : p)); }
   const cuts = new Map(lines.map((q) => [q, []])); grid = gridOf(lines, T);
   for (const q of lines) [q.pts[0], q.pts.at(-1)].forEach((p, k) => { if (q.ends[k]) return; for (const o of grid.near(grow([...p, ...p], 0.3 * T))) { if (o === q) continue; const tol = Math.max(e, slack(o)), ends = [o.pts[0], o.pts.at(-1)]; if (ends.some((x) => dist(x, p) < tol)) continue; const n = nearest(o.pts, p); if (n.d < tol) cuts.get(o).push(n); } });
   // An end that reaches a little too far.

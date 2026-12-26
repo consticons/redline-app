@@ -12,7 +12,7 @@ import { net } from './wires.js';
 const at = (t) => [t.x, t.y], round = (p) => p.map((v) => Math.round(v * 100) / 100), other = (c, n) => (c.a === n ? c.b : c.a);
 
 export function assemble(found, words, listed, T, { sheet, ids }) {
-  const { machines, signs, bubbles, motors, flags, arrows, used } = found, all = [...machines, ...signs, ...bubbles, ...motors, ...flags];
+  const { machines, signs, bubbles, motors, flags, notes = [], arrows, used } = found, all = [...machines, ...signs, ...bubbles, ...motors, ...flags, ...notes];
   const graph = net(found.lines, all, { dots: found.dots, bows: found.bows, T });
   for (const m of machines) decide(m, listed.get(m.tag));
 
@@ -47,6 +47,8 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
   drop(chainsOf().filter((c) => [c.a, c.b].some((n) => n.thing?.kind === 'motor') && [c.a, c.b].some((n) => n.thing?.kind === 'machine'))); // the shaft of a motor
   chains = chainsOf(); own = byThing();
 
+  drop(chains.filter((c) => c.a.thing?.kind === 'note' || c.b.thing?.kind === 'note')); chains = chainsOf(); own = byThing(); // the line to a note
+
   // --- signals: dashed, or on the way to an instrument
   const talks = (t) => t && (t.kind === 'instrument' || drives.has(t)), style = (c) => `${c.ink} ${c.w.toFixed(2)}`, votes = {}; for (const c of chains) { const v = (votes[style(c)] ??= { n: 0, yes: 0 }); v.n++; if (talks(c.a.thing) || talks(c.b.thing)) v.yes++; }
   const signal = new Set(chains.filter((c) => c.dash || talks(c.a.thing) || talks(c.b.thing) || (votes[style(c)].yes > 1 && votes[style(c)].yes > 0.55 * votes[style(c)].n)));
@@ -54,7 +56,8 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
   for (let more = true; more;) { more = false; for (const [, l] of ends) { const s = l.filter((c) => signal.has(c)), p = l.filter((c) => !signal.has(c)); if (s.length && p.length === 1 && (s.some((c) => style(c) === style(p[0])) || l.length === 2)) { signal.add(p[0]); more = true; } } }
   // A dashed line that no instrument knows, from one machine to another, is a pipe.
   const nets = []; { const seen = new Set(); for (const c of signal) if (!seen.has(c)) { const set = [c]; seen.add(c); for (const x of set) for (const n of [x.a, x.b]) if (!n.thing) for (const o of ends.get(n)) if (signal.has(o) && !seen.has(o)) { seen.add(o); set.push(o); } nets.push(set); } }
-  const faint = new Set(); for (const set of nets) if (!set.some((c) => [c.a, c.b].some((n) => talks(n.thing)))) { const hit = new Set(set.flatMap((c) => [c.a, c.b]).filter((n) => ['machine', 'flag'].includes(n.thing?.kind)).map((n) => n.thing)); if (hit.size > 1) for (const c of set) { signal.delete(c); faint.add(c); } }
+  const thick = chains.filter((c) => !signal.has(c)).sort((a, b) => a.w - b.w), usual = thick.length ? thick[Math.floor(thick.length / 2)].w : Infinity;
+  const faint = new Set(); for (const set of nets) if (!set.some((c) => [c.a, c.b].some((n) => talks(n.thing)))) { const hit = new Set(set.flatMap((c) => [c.a, c.b]).filter((n) => ['machine', 'flag'].includes(n.thing?.kind)).map((n) => n.thing)); if (hit.size > 1 || set.every((c) => c.w > 0.95 * usual)) for (const c of set) { signal.delete(c); faint.add(c); } }
 
   const taps = []; // signals are kept for later, then taken out of the net
   for (const set of nets) if (set.some((c) => signal.has(c))) taps.push({ points: [...new Set(set.flatMap((c) => [c.a, c.b]))].filter((n) => n.thing || ends.get(n)?.some((c) => !signal.has(c)) || ends.get(n)?.length === 1), path: set.length === 1 ? set[0].pts : null });
@@ -68,7 +71,8 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
   for (let again = true; again;) {
     again = false; chains = chainsOf(); own = byThing(); const out = [], free = new Map(); for (const c of chains) for (const n of [c.a, c.b]) free.set(n, (free.get(n) ?? 0) + 1); const end = (n) => !n.thing && free.get(n) === 1;
     for (const c of chains) {
-      const [x, y] = [end(c.a), end(c.b)];
+      const [x, y] = [end(c.a), end(c.b)], noted = (n) => notes.some((o) => gapOf([...n.p, ...n.p], o.b) < 1.2 * T);
+      if ((x && noted(c.a)) || (y && noted(c.b))) { out.push(c); continue; } // the line to a note
       if ((x && y) || (c.a.thing && c.a.thing === c.b.thing && c.length < 4 * T)) out.push(c); // touches nothing
       else if ((x || y) && c.length < ((x ? c.b : c.a).thing?.kind === 'machine' ? 3.6 : 0.9) * T && (!c.votes || c.length < 0.6 * T)) out.push(c); // a nozzle that is not used
       else for (const [s, n] of [[c.a.thing, c.b], [c.b.thing, c.a]]) if (s?.kind === 'sign' && s.what.kind === 'fitting' && !s.tag && own.get(s).length === 1 && c.length < 5 * T) out.push(c); // a mark beside the pipe

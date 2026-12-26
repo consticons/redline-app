@@ -13,8 +13,16 @@ export function things(shapes, words, T, listed) {
   const outs = outlines(list, T), eaten = new Set(), eat = (c) => { for (const q of c.of) eaten.add(q); }, used = new Set();
   const within = (c) => words.filter((w) => !used.has(w) && has(c.b, at(w)) && inside(c.poly, at(w)));
 
+  // --- a tag written in two lines in an oval, often with a line that points at its machine
+  for (const c of outs) {
+    if (!c.curved || c.round || wide(c.b) < 1.35 * tall(c.b) || c.size > 14 * T || c.of.some((q) => eaten.has(q))) continue; const mine = within(c).sort((a, b) => a.y - b.y); if (mine.length !== 2 || !/^[A-Z]{1,4}$/.test(mine[0].s) || !/^\d{2,6}[A-Z]?$/.test(mine[1].s)) continue;
+    eat(c); for (const w of mine) used.add(w); for (const q of list) if (holds(grow(c.b, 0.04 * T), q.b)) eaten.add(q);
+    const lead = list.filter((q) => !eaten.has(q) && !q.closed && !q.dash).flatMap((q) => [[q.pts[0], q.pts.at(-1), q], [q.pts.at(-1), q.pts[0], q]]).find(([p]) => nearest(c.poly, p, true).d < 0.15 * T); if (lead) eaten.add(lead[2]);
+    words.push({ s: `${mine[0].s}-${mine[1].s}`, x: (c.b[0] + c.b[2]) / 2, y: (c.b[1] + c.b[3]) / 2, size: mine[1].size, w: wide(c.b), kind: 'tag', oval: true, lead: lead?.[1] });
+  }
+
   // --- instruments: a small outline around the letters of a function
-  const bubbles = [], motors = [], flags = [];
+  const bubbles = [], motors = [], flags = [], notes = [];
   const small = outs.filter((c) => c.size > 1.2 * T && c.size < 11 * T).sort((a, b) => a.area - b.area);
   for (const w of words) {
     const whole = /^([A-Z]{2,6}[+-]{0,2})[-\s]?(\d[\w.]*)$/.exec(w.s), letters = FUNCTION.test(w.s) ? w.s : whole && FUNCTION.test(whole[1]) ? whole[1] : null; if (!letters || used.has(w) || listed.has(w.s)) continue;
@@ -35,7 +43,10 @@ export function things(shapes, words, T, listed) {
 
   // --- machines: large outlines, and what lies in them
   // a note in a box of its own
-  for (const c of free()) if (c.corners.length === 4 && !c.curved && tall(c.b) < 2.4 * T && wide(c.b) > 2.5 * tall(c.b)) { const mine = words.filter((w) => has(c.b, at(w))); if (mine.length && !mine.some((w) => listed.has(w.s))) eat(c); }
+  for (const c of free()) if (c.corners.length === 4 && !c.curved && tall(c.b) < 2.4 * T && wide(c.b) > 1.5 * tall(c.b)) { const mine = words.filter((w) => has(c.b, at(w))); if (mine.length && !mine.some((w) => listed.has(w.s)) && (wide(c.b) > 2.5 * tall(c.b) || mine.every((w) => w.kind === 'text'))) { eat(c); if (mine.every((w) => w.kind === 'text')) for (const w of mine) used.add(w); for (const q of list) if (holds(grow(c.b, 0.04 * T), q.b)) eaten.add(q); notes.push({ kind: 'note', b: c.b, polys: [c.poly] }); } }
+  // a box with the sign of a valve in it is a valve with all its parts
+  const boxed = [], triangles = free().filter((t) => t.corners.length === 3);
+  for (const c of free()) if (c.corners.length === 4 && !c.curved && c.size < 8 * T && triangles.filter((t) => holds(grow(c.b, 0.1 * T), t.b)).length > (Math.max(wide(c.b), tall(c.b)) > 2 * Math.min(wide(c.b), tall(c.b)) ? 0 : 1) && !words.some((w) => listed.has(w.s) && has(c.b, at(w)))) { eat(c); const of = [...c.of]; for (const q of list) if (holds(grow(c.b, 0.06 * T), q.b)) { eaten.add(q); of.push(q); } boxed.push({ kind: 'sign', b: c.b, polys: [c.poly], of, outs: [c], size: c.size, what: { kind: 'valve', type: 'valve-control', sure: 0.6 } }); }
   const rhombus = (c) => c.corners.length === 4 && segments(c.corners, true).every((s) => !square(s));
   let shells = free().filter((c) => c.size >= 4.2 * T && !(rhombus(c) && c.size < 8 * T) && Math.min(wide(c.b), tall(c.b)) > 0.8 * T).map((c) => ({ b: c.b, parts: [c] }));
   const named = (s) => new Set(words.filter((w) => !used.has(w) && w.kind === 'tag' && s.parts.some((c) => inside(c.poly, at(w)))).map((w) => w.s));
@@ -65,9 +76,11 @@ export function things(shapes, words, T, listed) {
 
   // --- arrowheads, then small symbols
   const rest = list.filter((q) => !eaten.has(q)), rings = free().filter((c) => c.round && !c.dark && c.size > 1.1 * T), held = new Set(rest.filter((q) => rings.some((c) => !c.of.includes(q) && holds(grow(c.b, 0.05 * T), q.b)))), heads = arrowheads(rest, T, held), left = heads.list, outs2 = free().filter((c) => c.of.every((q) => left.includes(q)));
-  const set = glyphs(left, outs2, T); let lines = set.list; const dots = [], bows = [], signs = [];
+  const set = glyphs(left, outs2, T); let lines = set.list; const dots = [], bows = [], signs = [...boxed];
+  for (const h of hatch.marks) { const b = h.b, k = wide(b) >= tall(b) ? 0 : 1, c = centre(b), ends = lines.filter((q) => !q.closed).flatMap((q) => [[q.pts[0], q.pts[1]], [q.pts.at(-1), q.pts.at(-2)]]), side = (v) => ends.some(([p, n]) => Math.abs(p[k] - v) < 0.3 * T && Math.abs(p[1 - k] - c[1 - k]) < 0.25 * T && Math.abs(n[1 - k] - p[1 - k]) < 0.05 * T);
+    if (sizeOf(b) < 4 * T && side(b[k]) && side(b[k + 2])) signs.push({ kind: 'sign', b, of: h.of, outs: [], size: sizeOf(b), what: { kind: 'fitting', type: 'strainer', sure: 0.5 } }); }
   for (const g of set.glyphs) {
-    if (g.outs.length === 1 && g.of.length === 1 && g.outs[0].round && g.outs[0].dark && g.size < 1.2 * T) { dots.push(centre(g.b)); continue; }
+    if (g.outs.length === 1 && g.of.length === 1 && g.outs[0].round && g.outs[0].dark && g.size < 1.2 * T) { dots.push(Object.assign(centre(g.b), { r: g.size / 2 })); continue; }
     if (!g.outs.length && g.of.every((q) => q.curved) && g.size < 2 * T) { bows.push(centre(g.b)); continue; }
     if (!g.outs.length && g.of.length === 1 && g.size > 0.5 * T && !g.of[0].curved && g.of[0].pts.length === 2) { lines.push(g.of[0]); continue; } // a single slanted stroke: the line from a text to its pipe, or a pipe
     signs.push({ kind: 'sign', b: g.b, of: g.of, outs: g.outs, size: g.size, what: glyphType(g, T) });
@@ -76,12 +89,14 @@ export function things(shapes, words, T, listed) {
   for (const s of [...signs]) { // pumps and small exchangers: a circle with something in it
     const ring = s.outs.filter((c) => c.round && !c.dark && c.size > 0.8 * s.size).sort((a, b) => b.size - a.size)[0], tagged = () => words.some((w) => w.kind === 'tag' && !used.has(w) && (listed.has(w.s) || !isValveTag(w.s)) && gapOf(boxOfText(w), s.b) < 1.6 * T);
     const vessel = s.outs.find((c) => c.curved && !c.round && c.size > 0.8 * s.size && c.size > 2 * T && c.size > 1.5 * V), box = s.outs.find((c) => c.corners.length === 4 && c.size > 0.8 * s.size && c.size > 2.4 * T);
-    if ((ring && s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = ring ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
+    const pointed = words.some((w) => w.oval && !used.has(w) && (w.lead ? gapOf([...w.lead, ...w.lead], s.b) < T : gapOf(boxOfText(w), s.b) < 4 * T && s.size > 1.9 * T && s.outs.some((c) => c.round && c.size > 1.6 * T))), loose = pointed && s.outs.filter((c) => c.round && !c.dark && c.size > 1.6 * T).sort((a, b) => b.size - a.size)[0];
+    const wheel = s.outs.find((c) => c.round && !c.dark && c.size > 1.5 * T && s.outs.some((t) => t.dark && t.corners.length === 3 && t.size > 0.65 * c.size && holds(grow(c.b, 0.1 * T), t.b))); // a ring with its impeller
+    if (wheel || loose || (ring && (pointed || (s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())))) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = wheel ?? ring ?? (loose || null) ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
   }
 
   tag(machines, signs, words.filter((w) => !used.has(w)), used, T, listed);
   for (const m of machines) m.look = looks(m, T);
-  return { machines, signs, bubbles, motors, flags, arrows: heads.arrows, dots, bows, hatches: hatch.marks, lines, zones: zones.map((z) => z.b), used };
+  return { machines, signs, bubbles, motors, flags, notes, arrows: heads.arrows, dots, bows, hatches: hatch.marks, lines, zones: zones.map((z) => z.b), used };
 }
 const touches = (a, b, e) => a.pts.some((p) => nearest(b.pts, p, b.closed).d < e) || b.pts.some((p) => nearest(a.pts, p, a.closed).d < e);
 const mids = (pts) => segments(pts).map(([a, b]) => mid(a, b));
@@ -91,8 +106,9 @@ function tag(machines, signs, words, used, T, listed) {
   const pairs = [], size = median(signs.map((s) => s.size).concat(2 * T));
   for (const w of words) {
     if (w.kind !== 'tag') continue; const b = boxOfText(w), big = w.size > 1.35 * T, valve = isValveTag(w.s) && !listed.has(w.s);
+    if (w.lead) { const o = [...machines, ...signs].map((x) => ({ x, d: gapOf([...w.lead, ...w.lead], x.b) })).sort((p, q) => p.d - q.d)[0]; if (o && o.d < 1.5 * T) { pairs.push({ w, o: o.x, d: -2 * T }); continue; } }
     for (const m of machines) { const d = m.polys.some((p) => inside(p, at(w))) ? 0 : gapOf(b, m.b); if (d < Math.max(4.5 * T, 3 * w.size)) pairs.push({ w, o: m, d: d + (valve && signs.length ? 1.2 * T : 0) - (listed.has(w.s) || big ? T : 0) }); }
-    if (!listed.has(w.s) && !big) for (const s of signs) { const d = gapOf(b, s.b), wideWay = w.turned ? Math.abs(w.y - centre(s.b)[1]) : Math.abs(w.x - centre(s.b)[0]); if (d < 2.4 * T) pairs.push({ w, o: s, d: d + 0.15 * wideWay + (s.what.kind === 'valve' ? 0 : 0.4 * T) + (valve ? 0 : 0.6 * T) }); }
+    if (!listed.has(w.s) && !big) for (const s of w.oval ? [] : signs) { const d = gapOf(b, s.b), wideWay = w.turned ? Math.abs(w.y - centre(s.b)[1]) : Math.abs(w.x - centre(s.b)[0]); if (d < 2.4 * T) pairs.push({ w, o: s, d: d + 0.15 * wideWay + (s.what.kind === 'valve' ? 0 : 0.4 * T) + (valve ? 0 : 0.6 * T) }); }
   }
   for (const { w, o } of pairs.sort((a, b) => a.d - b.d)) { if (used.has(w) || o.tag) continue; o.tag = w.s; o.word = w; if (w.name) o.name = w.name; used.add(w); }
   // names: words in the symbol, or close to its tag

@@ -14,6 +14,19 @@ export function direct(chains) {
   const dead = new Set(), alive = (k) => at.get(k).filter((e) => !dead.has(e.c));
   for (let more = true; more;) { more = false; for (const [k, ends] of at) if ((!k.kind && ends.length > 1) || k.kind === 'sign') { const l = alive(k); if (l.length === 1) { dead.add(l[0].c); set(l[0], 'in', 0.8); more = true; } } }
 
+  // A bypass around a pump stands still. It must not decide where the lines at its ends flow.
+  for (const [k, ends] of at) {
+    if (k.kind !== 'machine' || !k.type?.startsWith('pump') || ends.length !== 2) continue;
+    const key = (n) => n.thing ?? n, far = ({ c, end }) => c[end === 'a' ? 'b' : 'a'], straight = ({ c, end }) => { // the places where this side of the pump branches
+      const found = []; let node = far({ c, end }), from = c; for (let i = 0; i < 12 && found.length < 3; i++) { const here = key(node); if (here === k || here.kind === 'machine' || here.kind === 'flag') break; const others = at.get(here).filter((e) => e.c !== from); if (!here.kind && others.length > 1) found.push(here);
+        const u = unit(node.p, (from.a === node ? from.b : from.a).p), next = others.map((e) => ({ e, v: dot(u, unit(node.p, far(e).p)) })).sort((a, b) => a.v - b.v)[0]; if (!next || (others.length > 1 && next.v > -0.9)) break; from = next.e.c; node = far(next.e); } return found; };
+    const [one, two] = ends.map(straight), goal = new Set(two);
+    for (const start of one) {
+      const back = new Map([[start, null]]); let ring = [start];
+      for (let step = 0; step < 6 && ring.length; step++) { const next = []; for (const x of ring) for (const e of at.get(x)) { const y = key(far(e)); if (back.has(y) || y === k || y.kind === 'machine' || y.kind === 'flag' || one.includes(y)) continue; back.set(y, { x, c: e.c }); next.push(y); } ring = next; }
+      for (const stop of goal) for (let y = stop; back.get(y); y = back.get(y).x) dead.add(back.get(y).c);
+    }
+  }
   const passes = (k) => k.kind === 'sign' || (k.kind === 'machine' && at.get(k).length === 2 && !['vessel', 'tank', 'drum', 'column', 'reactor'].includes(k.type));
   const spread = (start) => {
     const todo = [...start]; const push = (c) => todo.push(c.a.thing ?? c.a, c.b.thing ?? c.b);

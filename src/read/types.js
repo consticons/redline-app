@@ -31,7 +31,7 @@ export function typeOfName(name) {
 // What the letters in front of a tag usually mean. No drawing has to follow it, so other hints come first.
 const LETTERS = {
   P: 'pump', PU: 'pump', PP: 'pump', PA: 'pump', KP: 'pump', K: 'compressor', CO: 'compressor', V: 'vessel', VE: 'vessel', D: 'drum', B: 'vessel', BA: 'vessel', BE: 'vessel', T: 'tank', TK: 'tank', TA: 'tank',
-  E: 'exchanger', HE: 'exchanger', HX: 'exchanger', W: 'exchanger', WT: 'exchanger', WA: 'exchanger', H: 'exchanger', HA: 'exchanger', R: 'reactor', RE: 'reactor', RA: 'reactor', KA: 'column', KO: 'column', F: 'filter', FI: 'filter', FA: 'filter', S: 'separator', SA: 'separator',
+  E: 'exchanger', HE: 'exchanger', HX: 'exchanger', W: 'exchanger', WT: 'exchanger', WA: 'exchanger', H: 'exchanger', HA: 'exchanger', R: 'reactor', RE: 'reactor', RA: 'reactor', KA: 'column', KO: 'column', F: 'filter', FI: 'filter', FA: 'filter', S: 'separator', SA: 'separator', SPR: 'separator', SEP: 'separator', FS: 'filter', HEX: 'exchanger', HT: 'exchanger', GFT: 'tank', ET: 'vessel', VP: 'evaporator', AC: 'compressor', BLR: 'boiler', CP: 'pump', EV: 'evaporator', CT: 'cooling-tower',
   DR: 'dryer', TR: 'transformer', CT: 'cooling-tower', KT: 'cooling-tower', CH: 'chiller', KM: 'chiller', BL: 'blower', GB: 'blower', M: 'mixer', FL: 'flare', EL: 'electrolyser', RO: 'membrane', J: 'ejector', X: 'package', PK: 'package', Z: 'centrifuge',
 };
 export const lettersOf = (tag) => /([A-Z]{1,5})[-–_ .]?\d/.exec((tag ?? '').replace(/^=?[A-Z0-9]+[-.](?=[A-Z]{1,3}\d)/, ''))?.[1] ?? '';
