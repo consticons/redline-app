@@ -105,3 +105,9 @@ test('the grid holds shapes of any size', () => {
   const g = new Grid(1).add([0, 0, 1e300, 1e300], 'far').add([0, 0, Infinity, 1], 'endless').add([5, 5, 6, 6], 'small');
   assert.deepEqual([...g.near([5, 5, 5.5, 5.5])].sort(), ['far', 'small']); assert.equal(g.near([0, 0, 1e9, 1e9]).size, 3);
 });
+
+test('a header whose only branch is open too becomes one line with it', () => {
+  const graph = { lines: [{ id: 'H', from: { label: 'x' }, to: { label: 'y' }, path: [[0, 0], [10, 0]] }, { id: 'B', from: { label: 'z' }, to: { line: 'H' }, path: [[5, 50], [5, 0]] }, { id: 'C', from: { line: 'B' }, to: { tag: 'T-1' }, path: [[5, 30], [40, 30]] }], valves: [] };
+  headers(graph);
+  assert.deepEqual(graph.lines.map((l) => l.id), ['H', 'C']); assert.equal(graph.lines[0].from.tag ?? graph.lines[0].to.tag, 'T-1');
+});

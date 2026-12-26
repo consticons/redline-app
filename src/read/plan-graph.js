@@ -37,8 +37,9 @@ export function headers(graph) {
     changed = false;
     for (const a of graph.lines) {
       if (!open(a.from) || !open(a.to)) continue;
-      // A branch that feeds the header is taken first.
-      const pick = ['to', 'from'].flatMap((end) => graph.lines.map((b) => [b, end])).find(([b, end]) => { const E = b[end === 'to' ? 'from' : 'to']; return b !== a && b[end].line === a.id && !open(E) && !(E.line && hangs(byId.get(E.line), [a.id, b.id])); });
+      // A branch that feeds the header is taken first, then one that leads somewhere.
+      const branches = ['to', 'from'].flatMap((end) => graph.lines.map((b) => [b, end])).filter(([b, end]) => { const E = b[end === 'to' ? 'from' : 'to']; return b !== a && b[end].line === a.id && !(E.line && hangs(byId.get(E.line), [a.id, b.id])); });
+      const useful = branches.find(([b, end]) => !open(b[end === 'to' ? 'from' : 'to'])), pick = useful ?? branches[0];
       if (!pick) continue;
       const [b, end] = pick, feeds = end === 'to', whole = a.path, [head, tail, at] = cut(whole, feeds ? b.path.at(-1) : b.path[0]);
       // What hangs on the branch goes with it, into the line that now holds its path.
@@ -51,7 +52,13 @@ export function headers(graph) {
       for (const k of ['dn', 'medium', 'main', 'service']) if (a[k] === undefined) delete b[k]; else b[k] = a[k];
       if (!feeds && graph.goal === a.id) graph.goal = b.id; // the open outlet moved there
       for (const v of graph.valves) if (v.line === a.id || v.line === b.id) v.line = away(a.path, v) <= away(b.path, v) ? a.id : b.id;
+      if (!useful) { // the branch ends in the open too: the header takes it in, and it is gone as a line of its own
+        for (const c of graph.lines) for (const side of ['from', 'to']) if (c !== b && c[side].line === b.id) c[side] = { line: a.id };
+        for (const v of graph.valves) if (v.line === b.id) v.line = a.id;
+        graph.lines = graph.lines.filter((l) => l !== b);
+      }
       changed = true;
+      if (!useful) break; // the list of lines has changed
     }
   }
 }
