@@ -22,7 +22,9 @@ function lineNumber(s) {
 }
 
 // Texts, sorted. known: tags that a table on the sheet names.
-export function sortWords(texts, known = new Set()) {
+export function sortWords(list, known = new Set()) {
+  const texts = list.slice(), end = (t, k) => (t.turned ? [t.x, t.y - (k * t.w) / 2] : [t.x + (k * t.w) / 2, t.y]); // a number that was written in two pieces
+  for (const t of list) if (/^[.–-]\w/.test(t.s.trim())) { const [x, y] = end(t, -1), i = texts.findIndex((o) => o !== t && !!o.turned === !!t.turned && /\w$/.test(o.s) && Math.abs(end(o, 1)[0] - x) < 0.5 * t.size && Math.abs(end(o, 1)[1] - y) < 0.5 * t.size); if (i < 0) continue; const o = texts[i], [a, b] = [end(o, -1), end(t, 1)]; texts[i] = { ...t, s: o.s.trim() + t.s.trim(), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, w: o.w + t.w }; texts.splice(texts.indexOf(t), 1); }
   return texts.map((t) => {
     const s = t.s.trim(), w = { ...t, s };
     if (known.has(s)) return { ...w, kind: 'tag', listed: true };

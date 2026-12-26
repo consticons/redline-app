@@ -7,6 +7,7 @@ export function reach(thing, p) {
   if (!thing.polys?.length) { const b = thing.b; return Math.hypot(Math.max(0, b[0] - p[0], p[0] - b[2]), Math.max(0, b[1] - p[1], p[1] - b[3])); }
   let d = Infinity; for (const poly of thing.polys) { if (inside(poly, p)) return 0; d = Math.min(d, nearest(poly, p, true).d); } return d;
 }
+const middle = (pts) => { let left = lengthOf(pts) / 2; for (let i = 1; i < pts.length; i++) { const d = dist(pts[i - 1], pts[i]); if (left <= d) { const f = d ? left / d : 0; return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; } left -= d; } return pts.at(-1); };
 const rim = (b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
 
 // list: open strokes, things: symbols with b and maybe polys, dots: places where lines are joined
@@ -23,6 +24,11 @@ export function net(list, things, { dots, bows, T }) {
     lines.push(...pieces);
   }
 
+  // A thin line close beside a thick one is its heating, not a second pipe.
+  { const near = gridOf(lines, T), out = new Set();
+    for (const q of lines) { let on = 0; const all = lengthOf(q.pts); for (const s of segments(q.pts)) { const L = dist(...s), u = unit(...s); for (const o of near.near(grow(boxOf(s), 0.5 * T))) if (o.w > 1.3 * q.w) for (const r of segments(o.pts)) { if (Math.abs(dot(u, unit(...r))) < 0.999) continue; const off = Math.abs((r[0][0] - s[0][0]) * u[1] - (r[0][1] - s[0][1]) * u[0]); if (off < 0.06 * T || off > 0.5 * T) continue; const [a, b] = r.map((p) => dot([p[0] - s[0][0], p[1] - s[0][1]], u)).sort((x, y) => x - y); on += Math.max(0, Math.min(L, b) - Math.max(0, a)); } } if (on > 0.5 * all) out.add(q); }
+    lines = lines.filter((q) => !out.has(q)); }
+
   // 2. Bars across a line are flanges. They end nothing.
   const flanges = [], bar = (q) => q.pts.length === 2 && !q.dash && square(q.pts) && q.b && lengthOf(q.pts) < 2.4 * T && lengthOf(q.pts) > 0.2 * T && !q.ends[0] && !q.ends[1];
   let grid = gridOf(lines, T); const gone = new Set();
@@ -37,6 +43,8 @@ export function net(list, things, { dots, bows, T }) {
   // 3. Where a line ends on another one, both are joined.
   const cuts = new Map(lines.map((q) => [q, []])); grid = gridOf(lines, T);
   for (const q of lines) [q.pts[0], q.pts.at(-1)].forEach((p, k) => { if (q.ends[k]) return; for (const o of grid.near(grow([...p, ...p], 0.3 * T))) { if (o === q) continue; const tol = Math.max(e, slack(o)), ends = [o.pts[0], o.pts.at(-1)]; if (ends.some((x) => dist(x, p) < tol)) continue; const n = nearest(o.pts, p); if (n.d < tol) cuts.get(o).push(n); } });
+  // An end that reaches a little too far.
+  for (const q of lines) for (const k of [0, 1]) { if (q.ends[k]) continue; const [p, n] = k ? [q.pts.at(-1), q.pts.at(-2)] : [q.pts[0], q.pts[1]], L = dist(p, n); if (L < 0.8 * T) continue; for (const o of grid.near(boxOf([p, n]))) { if (o === q || o.dash !== q.dash) continue; for (const [i, r] of segments(o.pts).entries()) { const t = crossing([p, n], r); if (t === null || t * L > 0.45 * T || t * L < 0.02 * T) continue; const x = [p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t]; q.pts[k ? q.pts.length - 1 : 0] = x; if (dist(x, o.pts[0]) > e && dist(x, o.pts.at(-1)) > e) cuts.get(o).push({ p: x, i, t: dist(r[0], x) / (dist(...r) || 1), d: 0 }); break; } } }
   for (const p of dots) for (const o of grid.near(grow([...p, ...p], 0.2 * T))) { const n = nearest(o.pts, p); if (n.d < 0.2 * T && [o.pts[0], o.pts.at(-1)].every((x) => dist(x, p) > 0.2 * T)) cuts.get(o).push(n); }
   const nodes = [], places = new Grid(T), edges = [];
   const node = (p, tol, thing) => { let best = null; if (!thing) for (const n of places.near(grow([...p, ...p], tol))) if (!n.thing && dist(n.p, p) <= tol && (!best || dist(n.p, p) < dist(best.p, p))) best = n; if (!best) { best = { p, at: [], thing: thing ?? null }; nodes.push(best); places.add([...p, ...p], best); } return best; };
@@ -47,6 +55,9 @@ export function net(list, things, { dots, bows, T }) {
     for (const c of at) { while (i < c.i) pts.push(q.pts[++i]); pts.push(c.p); const n = node(c.p, 0.15 * T); if (n !== from) { close(n); from = n; pts = [c.p]; } }
     while (i < q.pts.length - 1) pts.push(q.pts[++i]); close(node(q.pts.at(-1), slack(q), q.ends[1]));
   }
+
+  // Lines that were drawn twice.
+  for (const n of nodes) for (let i = n.at.length - 1; i > 0; i--) { const x = n.at[i], o = n.at.slice(0, i).find((y) => ((y.a === x.a && y.b === x.b) || (y.a === x.b && y.b === x.a)) && Math.abs(lengthOf(x.pts) - lengthOf(y.pts)) < 0.2 * T && nearest(y.pts, middle(x.pts)).d < 0.15 * T); if (!o) continue; o.w = Math.max(o.w, x.w); for (const m of [x.a, x.b]) m.at.splice(m.at.indexOf(x), 1); edges.splice(edges.indexOf(x), 1); }
 
   // 4. Ends that touch a symbol belong to it.
   for (const n of nodes) if (!n.thing) { const t = [...spots.near([...n.p, ...n.p])].map((x) => ({ x, d: reach(x, n.p) })).sort((a, b) => a.d - b.d)[0]; if (t && t.d < 0.14 * T + Math.max(...n.at.map((x) => x.w)) / 2) n.thing = t.x; }
@@ -87,7 +98,7 @@ function cut(q, t, T) {
   marks.sort((a, b) => a.i - b.i || a.t - b.t); const all = [{ i: 0, t: 0, p: q.pts[0], end: 0 }, ...marks, { i: q.pts.length - 2, t: 1, p: q.pts.at(-1), end: 1 }], keep = [];
   for (let k = 1; k < all.length; k++) {
     const a = all[k - 1], b = all[k], pts = [a.p, ...q.pts.slice(a.i + 1, b.i + 1), b.p].filter((p, n, l) => !n || dist(p, l[n - 1]) > 1e-6 * T); if (pts.length < 2) continue;
-    const L = lengthOf(pts); if (L < 0.12 * T && all.length > 3) continue; let run = 0, m = pts[0]; for (let n = 1; n < pts.length; n++) { const d = dist(pts[n - 1], pts[n]); if (run + d >= L / 2) { const f = (L / 2 - run) / d; m = [pts[n - 1][0] + (pts[n][0] - pts[n - 1][0]) * f, pts[n - 1][1] + (pts[n][1] - pts[n - 1][1]) * f]; break; } run += d; }
+    const L = lengthOf(pts); if (L < 0.12 * T && all.length > 3) continue; const m = middle(pts);
     if (within(m)) { keep.push(null); continue; }
     const last = keep.at(-1); if (last && last.to === a) { last.pts.push(...pts.slice(1)); last.to = b; } else keep.push({ pts, from: a, to: b });
   }

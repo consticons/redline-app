@@ -44,6 +44,7 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
     const mine = own.get(s) ?? [], link = mine.filter((c) => c.length < 6 * T && !c.dash).map((c) => ({ c, v: (c.a.thing === s ? c.b : c.a).thing })).filter((x) => x.v !== s && x.v?.kind === 'sign' && x.v.what.kind === 'valve').sort((a, b) => a.c.length - b.c.length)[0], v = link?.v ?? signs.filter((x) => x !== s && x.what.kind === 'valve' && gapOf(x.b, s.b) < 0.4 * T)[0]; if (!v) continue;
     drives.add(s); v.drive = s; v.actuator = s.kind === 'motor' ? 'motor' : 'pneumatic'; s.on = v; if (link) drop([link.c]);
   }
+  drop(chainsOf().filter((c) => [c.a, c.b].some((n) => n.thing?.kind === 'motor') && [c.a, c.b].some((n) => n.thing?.kind === 'machine'))); // the shaft of a motor
   chains = chainsOf(); own = byThing();
 
   // --- signals: dashed, or on the way to an instrument
@@ -56,7 +57,7 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
   const faint = new Set(); for (const set of nets) if (!set.some((c) => [c.a, c.b].some((n) => talks(n.thing)))) { const hit = new Set(set.flatMap((c) => [c.a, c.b]).filter((n) => ['machine', 'flag'].includes(n.thing?.kind)).map((n) => n.thing)); if (hit.size > 1) for (const c of set) { signal.delete(c); faint.add(c); } }
 
   const taps = []; // signals are kept for later, then taken out of the net
-  for (const set of nets) if (set.some((c) => signal.has(c))) taps.push({ points: [...new Set(set.flatMap((c) => [c.a, c.b]))].filter((n) => n.thing || ends.get(n)?.some((c) => !signal.has(c))), path: set.length === 1 ? set[0].pts : null });
+  for (const set of nets) if (set.some((c) => signal.has(c))) taps.push({ points: [...new Set(set.flatMap((c) => [c.a, c.b]))].filter((n) => n.thing || ends.get(n)?.some((c) => !signal.has(c)) || ends.get(n)?.length === 1), path: set.length === 1 ? set[0].pts : null });
   for (const c of faint) for (const x of c.edges) x.faint = true;
   drop([...signal]); chains = chainsOf();
 
@@ -69,8 +70,8 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
     for (const c of chains) {
       const [x, y] = [end(c.a), end(c.b)];
       if ((x && y) || (c.a.thing && c.a.thing === c.b.thing && c.length < 4 * T)) out.push(c); // touches nothing
-      else if ((x || y) && c.length < ((x ? c.b : c.a).thing?.kind === 'machine' ? 3.6 : 0.9) * T && !c.votes) out.push(c); // a nozzle that is not used
-      else for (const [s, n] of [[c.a.thing, c.b], [c.b.thing, c.a]]) if (s?.kind === 'sign' && s.what.kind === 'fitting' && !s.tag && own.get(s).length === 1 && c.length < 5 * T && n.thing?.kind !== 'machine') out.push(c); // a mark beside the pipe
+      else if ((x || y) && c.length < ((x ? c.b : c.a).thing?.kind === 'machine' ? 3.6 : 0.9) * T && (!c.votes || c.length < 0.6 * T)) out.push(c); // a nozzle that is not used
+      else for (const [s, n] of [[c.a.thing, c.b], [c.b.thing, c.a]]) if (s?.kind === 'sign' && s.what.kind === 'fitting' && !s.tag && own.get(s).length === 1 && c.length < 5 * T) out.push(c); // a mark beside the pipe
     }
     if (out.length) { drop(out); again = true; }
   }
@@ -139,7 +140,7 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
   }
 
   // Signals: what an instrument measures, and what it moves.
-  const target = (n) => { if (n.thing) { const t = drives.has(n.thing) ? n.thing.on : n.thing; return parts.get(t) ? { id: parts.get(t).id, t } : null; } const c = chains.map((x) => ({ x, d: nearest(x.pts, n.p).d })).sort((a, b) => a.d - b.d)[0]; return c?.d < 0.3 * T && c.x.pipe ? { id: c.x.pipe.id } : null; };
+  const target = (n) => { if (n.thing) { const t = drives.has(n.thing) ? n.thing.on : n.thing; if (parts.get(t)) return { id: parts.get(t).id, t }; const m = machines.find((x) => parts.has(x) && gapOf(x.b, t.b) < 0.4 * T); return m ? { id: parts.get(m).id, t: m } : null; } const c = chains.map((x) => ({ x, d: nearest(x.pts, n.p).d })).sort((a, b) => a.d - b.d)[0]; return c?.d < 1.4 * T && c.x.pipe ? { id: c.x.pipe.id } : null; };
   const wired = new Set();
   for (const { points, path } of taps) {
     const heads = points.filter((n) => n.thing?.kind === 'instrument'), rest = points.filter((n) => n.thing?.kind !== 'instrument'), say = (from, to, kind) => { const k = `${from} ${to}`; if (from === to || wired.has(k)) return; wired.add(k); signals.push({ id: ids('s'), from, to, kind, ...(path ? { path: path.map(round) } : {}), origin: { '*': O('drawing', 0.9) } }); };

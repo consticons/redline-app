@@ -36,10 +36,12 @@ export function dashes(list, T) {
     if (q.closed || q.dash || q.pts.length !== 2 || q.size > 6 * T || !square(q.pts)) continue; const across = flat(q.pts), at = across ? q.b[1] : q.b[0], key = `${q.ink} ${q.w.toFixed(2)} ${across} ${Math.round((at / T) * 12)}`;
     if (!rows.has(key)) rows.set(key, []); rows.get(key).push({ q, across, at, from: across ? q.b[0] : q.b[1], to: across ? q.b[2] : q.b[3] });
   }
+  const slant = new Grid(3 * T); for (const q of list) if (q.pts.length > 2 || !square(q.pts)) slant.add(q.b, q);
+  const filled = (a, b) => { const [m, h] = a.across ? [[(a.to + b.from) / 2, a.at], [(b.from - a.to) / 2, 0.2 * T]] : [[a.at, (a.to + b.from) / 2], [0.2 * T, (b.from - a.to) / 2]]; return slant.near([m[0] - h[0], m[1] - h[1], m[0] + h[0], m[1] + h[1]]).size > 0; }; // a valve between two pieces of pipe
   for (const row of rows.values()) {
     if (row.length < 3) continue; row.sort((a, b) => a.from - b.from); let run = [row[0]];
     const flush = () => { const gaps = run.slice(1).map((d, i) => d.from - run[i].to), g = gaps.length ? median(gaps) : 0; if (run.length > 3 && gaps.filter((x) => Math.abs(x - g) < 0.25 * g).length > 0.7 * gaps.length) { for (const d of run) used.add(d.q); const { across, at, q } = run[0], a = run[0].from, b = run.at(-1).to; out.push(make(q, across ? [[a, at], [b, at]] : [[at, a], [at, b]], { dash: true, made: true })); } };
-    for (const d of row.slice(1)) { const g = d.from - run.at(-1).to; if (g > 0.03 * T && g < 1.6 * T) run.push(d); else { flush(); run = [d]; } } flush();
+    for (const d of row.slice(1)) { const g = d.from - run.at(-1).to; if (g > 0.03 * T && g < 1.6 * T && !filled(run.at(-1), d)) run.push(d); else { flush(); run = [d]; } } flush();
   }
   return [...list.filter((q) => !used.has(q)), ...out];
 }

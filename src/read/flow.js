@@ -10,19 +10,22 @@ export function direct(chains) {
   const role = ({ c, end }) => (c.dir ? ((c.dir > 0) === (end === 'a') ? 'out' : 'in') : null); // seen from the symbol: out means away from it
   const set = ({ c, end }, way, sure, by = 'rule') => { if (c.dir) return false; c.dir = (way === 'out') === (end === 'a') ? 1 : -1; c.sure = sure; c.by = by; return true; };
   const place = ({ c, end }) => c[end].p;
+  // Branches that end at a closed valve or an instrument carry nothing. They must not decide where the rest flows.
+  const dead = new Set(), alive = (k) => at.get(k).filter((e) => !dead.has(e.c));
+  for (let more = true; more;) { more = false; for (const [k, ends] of at) if ((!k.kind && ends.length > 1) || k.kind === 'sign') { const l = alive(k); if (l.length === 1) { dead.add(l[0].c); set(l[0], 'in', 0.8); more = true; } } }
 
   const passes = (k) => k.kind === 'sign' || (k.kind === 'machine' && at.get(k).length === 2 && !['vessel', 'tank', 'drum', 'column', 'reactor'].includes(k.type));
   const spread = (start) => {
     const todo = [...start]; const push = (c) => todo.push(c.a.thing ?? c.a, c.b.thing ?? c.b);
     while (todo.length) {
-      const k = todo.pop(), ends = at.get(k); if (!ends) continue;
+      const k = todo.pop(), ends = at.has(k) && alive(k); if (!ends) continue;
       const groups = k.kind === 'machine' && k.pairs ? k.pairs.map((p) => ends.filter((e) => p.includes(e.c))) : !k.kind || passes(k) ? [ends] : [];
       for (const g of groups) { const open = g.filter((e) => !e.c.dir), known = g.filter((e) => e.c.dir); if (open.length !== 1 || !known.length) continue; const roles = new Set(known.map(role)); if (roles.size > 1) continue; const [r] = roles; if (set(open[0], r === 'in' ? 'out' : 'in', Math.min(...known.map((e) => e.c.sure)) * 0.97, known.every((e) => e.c.by === 'drawing') ? 'drawing' : 'rule')) push(open[0].c); }
     }
   };
   const all = () => [...at.keys()];
 
-  for (const c of chains) if (c.votes) { c.dir = Math.sign(c.votes); c.sure = 0.97; c.by = 'drawing'; }
+  for (const c of chains) if (c.votes && !dead.has(c)) { c.dir = Math.sign(c.votes); c.sure = 0.97; c.by = 'drawing'; }
   for (const [k, ends] of at) if (k.kind === 'flag') for (const e of ends) set(e, dot(unit(centre(k.b), place(e)), k.dir) > 0 ? 'out' : 'in', 0.95, 'drawing');
   spread(all());
   for (const [k, ends] of at) if (k.kind === 'machine' && k.type?.startsWith('pump') && k.look?.out && ends.length > 1) {

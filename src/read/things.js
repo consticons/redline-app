@@ -34,6 +34,8 @@ export function things(shapes, words, T, listed) {
   }
 
   // --- machines: large outlines, and what lies in them
+  // a note in a box of its own
+  for (const c of free()) if (c.corners.length === 4 && !c.curved && tall(c.b) < 2.4 * T && wide(c.b) > 2.5 * tall(c.b)) { const mine = words.filter((w) => has(c.b, at(w))); if (mine.length && !mine.some((w) => listed.has(w.s))) eat(c); }
   const rhombus = (c) => c.corners.length === 4 && segments(c.corners, true).every((s) => !square(s));
   let shells = free().filter((c) => c.size >= 4.2 * T && !(rhombus(c) && c.size < 8 * T) && Math.min(wide(c.b), tall(c.b)) > 0.8 * T).map((c) => ({ b: c.b, parts: [c] }));
   const named = (s) => new Set(words.filter((w) => !used.has(w) && w.kind === 'tag' && s.parts.some((c) => inside(c.poly, at(w)))).map((w) => w.s));
@@ -44,7 +46,14 @@ export function things(shapes, words, T, listed) {
   const absorb = (m) => { for (const q of list) if (!eaten.has(q) && holds(grow(m.b, 0.12 * T), q.b) && q.pts.concat(mids(q.pts)).every((p) => m.polys.some((poly) => inside(poly, p) || nearest(poly, p, true).d < 0.12 * T))) { eaten.add(q); m.inner.push(q); } };
   machines.forEach(absorb);
   // a jacket: an open stroke that begins and ends on the same outline, close to it
-  for (const m of machines) for (const q of list) if (!eaten.has(q) && !q.closed && !q.dash && q.pts.length > 2 && q.size < 1.2 * sizeOf(m.b) && holds(grow(m.b, 2.5 * T), q.b) && [q.pts[0], q.pts.at(-1)].every((p) => m.polys.some((poly) => nearest(poly, p, true).d < 0.12 * T)) && m.outs.some((c) => c.ink === q.ink && Math.abs(c.w - q.w) < 0.2 * q.w)) { eaten.add(q); m.polys.push(q.pts); m.b = join(m.b, q.b); }
+  for (const m of machines) {
+    const z = grow(m.b, 2.5 * T), like = list.filter((q) => !eaten.has(q) && !q.closed && !q.dash && holds(z, q.b) && m.outs.some((c) => c.ink === q.ink && Math.abs(c.w - q.w) < 0.2 * q.w)), ends = (q) => [q.pts[0], q.pts.at(-1)], on = (p) => m.polys.some((poly) => nearest(poly, p, true).d < 0.12 * T), seen = new Set();
+    for (const q of like) {
+      if (seen.has(q) || !ends(q).some(on)) continue; const set = [q]; seen.add(q); for (const a of set) for (const b of like) if (!seen.has(b) && ends(a).some((p) => !on(p) && ends(b).some((r) => dist(p, r) < 0.12 * T))) { seen.add(b); set.push(b); }
+      const bends = set.reduce((n, x) => n + x.pts.length - 1, 0), loose = set.some((x) => ends(x).some((p) => !on(p) && !set.some((o) => o !== x && ends(o).some((r) => dist(p, r) < 0.12 * T)))), b = set.map((x) => x.b).reduce(join);
+      if (loose || bends < 3 || sizeOf(b) > 1.2 * sizeOf(m.b)) continue; for (const x of set) eaten.add(x); m.polys.push([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]); m.b = join(m.b, b); m.jacket = true;
+    }
+  }
 
   // --- arrowheads, then small symbols
   const rest = list.filter((q) => !eaten.has(q)), rings = free().filter((c) => c.round && !c.dark && c.size > 1.1 * T), held = new Set(rest.filter((q) => rings.some((c) => !c.of.includes(q) && holds(grow(c.b, 0.05 * T), q.b)))), heads = arrowheads(rest, T, held), left = heads.list, outs2 = free().filter((c) => c.of.every((q) => left.includes(q)));
@@ -53,13 +62,13 @@ export function things(shapes, words, T, listed) {
     if (g.outs.length === 1 && g.of.length === 1 && g.outs[0].round && g.outs[0].dark && g.size < 1.2 * T) { dots.push(centre(g.b)); continue; }
     if (!g.outs.length && g.of.every((q) => q.curved) && g.size < 2 * T) { bows.push(centre(g.b)); continue; }
     if (!g.outs.length && g.of.length === 1 && g.size > 0.5 * T && !g.of[0].curved && g.of[0].pts.length === 2) { lines.push(g.of[0]); continue; } // a single slanted stroke: the line from a text to its pipe, or a pipe
-    signs.push({ kind: 'sign', b: g.b, of: g.of, outs: g.outs, size: g.size, ...glyphType(g, T), what: glyphType(g, T) });
+    signs.push({ kind: 'sign', b: g.b, of: g.of, outs: g.outs, size: g.size, what: glyphType(g, T) });
   }
-  const bow = signs.filter((s) => s.kind === 'valve').map((s) => s.size), V = bow.length ? median(bow) : 0;
+  const bow = signs.filter((s) => s.what.kind === 'valve').map((s) => s.size), V = bow.length ? median(bow) : 0;
   for (const s of [...signs]) { // pumps and small exchangers: a circle with something in it
     const ring = s.outs.filter((c) => c.round && !c.dark && c.size > 0.8 * s.size).sort((a, b) => b.size - a.size)[0], tagged = () => words.some((w) => w.kind === 'tag' && !used.has(w) && (listed.has(w.s) || !isValveTag(w.s)) && gapOf(boxOfText(w), s.b) < 1.6 * T);
     const vessel = s.outs.find((c) => c.curved && !c.round && c.size > 0.8 * s.size && c.size > 2 * T && c.size > 1.5 * V), box = s.outs.find((c) => c.corners.length === 4 && c.size > 0.8 * s.size && c.size > 2.4 * T);
-    if ((ring && s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())) || vessel || (box && !['valve-check', 'valve-butterfly'].includes(s.type) && s.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = ring ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
+    if ((ring && s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = ring ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
   }
 
   tag(machines, signs, words.filter((w) => !used.has(w)), used, T, listed);
@@ -74,7 +83,7 @@ function tag(machines, signs, words, used, T, listed) {
   for (const w of words) {
     if (w.kind !== 'tag') continue; const b = boxOfText(w), big = w.size > 1.35 * T, valve = isValveTag(w.s) && !listed.has(w.s);
     for (const m of machines) { const d = m.polys.some((p) => inside(p, at(w))) ? 0 : gapOf(b, m.b); if (d < Math.max(4.5 * T, 3 * w.size)) pairs.push({ w, o: m, d: d + (valve && signs.length ? 1.2 * T : 0) - (listed.has(w.s) || big ? T : 0) }); }
-    if (!listed.has(w.s) && !big) for (const s of signs) { const d = gapOf(b, s.b), wideWay = w.turned ? Math.abs(w.y - centre(s.b)[1]) : Math.abs(w.x - centre(s.b)[0]); if (d < 2.4 * T) pairs.push({ w, o: s, d: d + 0.15 * wideWay + (s.kind === 'valve' ? 0 : 0.4 * T) + (valve ? 0 : 0.6 * T) }); }
+    if (!listed.has(w.s) && !big) for (const s of signs) { const d = gapOf(b, s.b), wideWay = w.turned ? Math.abs(w.y - centre(s.b)[1]) : Math.abs(w.x - centre(s.b)[0]); if (d < 2.4 * T) pairs.push({ w, o: s, d: d + 0.15 * wideWay + (s.what.kind === 'valve' ? 0 : 0.4 * T) + (valve ? 0 : 0.6 * T) }); }
   }
   for (const { w, o } of pairs.sort((a, b) => a.d - b.d)) { if (used.has(w) || o.tag) continue; o.tag = w.s; o.word = w; if (w.name) o.name = w.name; used.add(w); }
   // names: words in the symbol, or close to its tag

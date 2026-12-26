@@ -42,8 +42,12 @@ export function regions({ shapes, texts }, T) {
   // An empty table, like one for revisions, touches the frame or another table.
   for (let more = true; more;) { more = false; for (const p of sheet) if (!used.has(p) && p.length > 3 && p.box && grid(p, T) && [...used].some((o) => p.some((s) => o.some((r) => meets(grow(s.b, 0.3 * T), r.b))))) { used.add(p); more = true; } }
   for (const p of used) for (const s of p) gone.add(s.q);
-  const inTable = new Set(), zones = [...used].map((p) => p.box);
-  for (const z of zones) { for (const t of texts) if (has(z, [t.x, t.y])) inTable.add(t); if (sizeOf(z) > 12 * T) for (const q of shapes) if (holds(grow(z, 0.1 * T), boxes.get(q))) gone.add(q); }
+  const inTable = new Set(), low = 14 * T; // a table that hangs on the frame can reach around the drawing, so only its cells count
+  for (const p of used) {
+    const sides = [...p, ...rim.filter((r) => meets(grow(r.b, 0.3 * T), p.box))], cell = (at) => { const c = has(p.box, at) && cellOf(sides, at, T); return c && (tall(c) < low || wide(c) < low || wide(c) * tall(c) < 0.03 * W * H) ? grow(c, 0.1 * T) : null; };
+    for (const t of texts) if (cell([t.x, t.y])) inTable.add(t);
+    for (const q of shapes) if (!gone.has(q) && holds(grow(p.box, 0.1 * T), boxes.get(q))) { const c = cell(centre(boxes.get(q))); if (c && holds(c, boxes.get(q))) gone.add(q); }
+  }
 
   return {
     frame, tables: found.map(({ box, cells }) => ({ box, cells })),
