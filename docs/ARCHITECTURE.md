@@ -57,26 +57,29 @@ pipes     one piece between two items
 
 ### Helpers
 
-`src/model/plant.js` (being built right after this document, names are fixed):
+`src/model/plant.js` (tested in `src/model/test.mjs`):
 
 ```js
-import { newPlant, addItem, addPipe, addLine, addSignal, addDoubt, insert, branch, index, valueOf, runsOf } from '../model/plant.js';
+import { newPlant, addSource, addSheet, addItem, addPipe, addLine, addSignal, addLink, addGroup, addDoubt, insert, branch, remove, index, valueOf, setValue, nameOf, runsOf } from '../model/plant.js';
 
 const p = newPlant({ name: 'My plant' });
 const a = addItem(p, { type: 'pump', tag: 'P-1', sheet, at });          // makes the id, kind and usual ports
 const pipe = addPipe(p, { from: { item: a.id, port: 'out' }, to: { item: b.id }, path, line });
 insert(p, pipe, { type: 'valve-ball', at: [x, y] });                     // splits the pipe, returns the valve
 branch(p, pipe, [x, y]);                                                 // splits the pipe, returns the junction
+remove(p, thing);                                                        // signals, links, groups and doubts go with it
+setValue(pipe, 'dn', 80, { by: 'user' });                                // a value and where it comes from, in one step
 
 valueOf(p, pipe, 'dn');     // { value: 80, by: 'typical', sure: 0.3 } or null. Asks the pipe, then its line
 const ix = index(p);        // ix.item(id), ix.pipe(id), ix.line(id), ix.pipesAt(itemId), ix.signalsAt(id), ix.across(connectorId)
 runsOf(p);                  // for 3D and lists: pipes joined to runs that go through valves and past branches
-                            // [{ id, line, pipes, from, to, path, on: [{ item, t }], branches: [{ item, t, run }] }], t from 0 to 1
+                            // [{ id, line, pipes: [{ id, back }], from, to, path: [{ sheet, points }],
+                            //    on: [{ item, t }], branches: [{ item, t, run, end }] }], t from 0 to 1
 ```
 
 `src/model/check.js`: `check(plant)` returns `[{ level: 'error' | 'warn', on, code, text }]`. An error means that the plant contradicts its own format. Nobody hands on a plant with errors.
 
-`src/model/bridge.js`: `fromGraph(graph)` and `toGraph(plant)` translate from and to the old drawing graph (`app/drawing.schema.json`). **They keep the present app running while the parts are exchanged one by one.** `toGraph` loses what version 1 cannot hold. Nothing new is built on version 1.
+`src/model/bridge.js` translates from and to the old drawing graph (`app/drawing.schema.json`): `fromGraph(graph, uncertain)` returns a plant, `toGraph(plant)` returns `{ graph, uncertain, names, ids }`. `names` maps an id of the plant to the tag or line id in the graph, `ids` is the way back. **It keeps the present app running while the parts are exchanged one by one.** `toGraph` loses what version 1 cannot hold (the list stands at the top of the file). Nothing new is built on version 1.
 
 ## What the parts offer
 

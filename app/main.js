@@ -10,9 +10,9 @@ import { message } from './screens/message.js';
 // A screen is a function (params, app) => { node, title, nav?, night?, leave? }, or a
 // promise of that, or null if it leads somewhere else at once.
 // The 3D engine and the editor are large, so they are only loaded when somebody goes on from the first screen.
-const LATER = { drawings: () => import('./screens/drawings.js'), check: () => import('./screens/check.js'), plant: () => import('./screens/plant.js') };
+const LATER = { drawings: () => import('./screens/drawings.js'), check: () => import('./screens/check.js'), plant: () => import('./screens/plant.js'), twin: () => import('./screens/twin.js') };
 const later = (name) => async (...args) => (await LATER[name]())[name](...args);
-const SCREENS = { start, drawings: later('drawings'), check: later('check'), plant: later('plant') }, SIGNS = { signIn: signInScreen, signUp: signUpScreen, forgot: forgotScreen, newPassword: newPasswordScreen, account: accountScreen };
+const SCREENS = { start, drawings: later('drawings'), check: later('check'), plant: later('plant'), twin: later('twin') }, SIGNS = { signIn: signInScreen, signUp: signUpScreen, forgot: forgotScreen, newPassword: newPasswordScreen, account: accountScreen };
 const main = document.querySelector('#app'), bar = document.querySelector('#bar'), nav = document.querySelector('#nav');
 const SLOW = 400; // ms, only then a word about waiting
 let current = null, visit = null;
