@@ -42,6 +42,7 @@ An upload leads straight to the finished plant. Redline decides what is unclear 
 - Written: `app/decisions.js`, `app/neighbours.js`, `app/panel.js`, `app/panel.css`, changes in `app/plant-view.js`, `app/screens/` (plant, upload, check, drawings), `app/router.js`, `app/edit.js`, `app/standby.js`. `app/test-decisions.mjs` passes on 36 test plans, the build passes.
 - Looked at in Chromium at 1440 × 900 and 390 × 844: the example "Data center cooling" only.
 - Not done: `npm test` was not run. Tests that expect the old flow must be changed: `tests/story, several, base, errors, polish, files, editor, accounts`. No independent check yet.
+- Reported by another thread at e4f41e0, not fixed yet: on a phone (390 wide) a long plant name is cut off on the right in the failure view (from about 28 characters). The upload page still says "up to about 15 machines", which the new reader no longer fits.
 - Next step: look at the screens after uploading `tests/plans/steam.pdf`, find out why changing a decision after a failure and "Undo" are not confirmed yet, then change the tests, write DECISIONS.md and SPEC.md (points 3 and 4), let somebody else check it, merge.
 
 ## Open
