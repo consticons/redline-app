@@ -10,7 +10,7 @@ import { model } from '../app/model.js';
 import { rank } from '../src/engine/sim.js';
 import { request } from '../supabase/functions/read-drawing/model.js';
 
-const BUDGET = 2; // dollars for one run
+const BUDGET = 5; // dollars for one run
 // Dollars for a million tokens in and out: https://platform.claude.com/docs/en/about-claude/pricing (December 2026)
 const PRICES = [[/^claude-opus-5-[56]$/, 4, 20], [/^claude-opus-(5|4-[5-8])$/, 5, 25], [/^claude-sonnet-5(-[56])?$/, 2, 10], [/^claude-sonnet-4-6$/, 3, 15], [/^claude-fable-5-2$/, 8, 40]];
 const UNKNOWN = [null, 10, 50]; // dearer than every model above

@@ -39,7 +39,7 @@ export const ANSWER = object({
 
 export const request = (type, data, model = MODEL) => ({
   model,
-  max_tokens: 24_000, // thinking counts too. This also caps what one reading can cost.
+  max_tokens: 48_000, // a full sheet needs 20,000 to 30,000, and thinking counts too. This also caps what one reading can cost.
   system: SYSTEM,
   messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: TASK }] }],
   output_config: { effort: 'medium', format: { type: 'json_schema', schema: ANSWER } },
