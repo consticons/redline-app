@@ -97,8 +97,12 @@
 
 The two counts of the pilot set use different truth files and are not directly comparable. The reader was built while looking at the DEXPI sheets, so their numbers are higher than on a drawing it has never seen. The pilot sheets are the better guess, and there the connections are still weak.
 
+**Second round, same day,** after another thread measured it on its pilot set (the app's choice of reader): connections went from 10 to 20 of 41 on the open sheets and from 45 to 65 of 154 on its hidden sheets, invented machines from 9 to 4, the DEXPI sheets are unchanged. Fixed: names written into pipes, gauges, tags in frames, dashed return lines, pumps next to each other, local panels, room for standby machines in the failure view. That thread's measurement was the independent check of this round.
+
 **Open.**
 - Connections on sheets with a lot of hand-drawn detail (the pilot set).
+- Still wrong without a question: two submersible pumps in one pit are read as one, and one flow direction on `heizzentrale.pdf`.
+- Tags drawn as strokes inside ovals, and machines drawn as small pictures (Visio), are not read.
 - A plant of more than 127 parts: hand valves and pipes without a machine are left out, and the check step says so. Above that it is refused. The limit belongs to the old 3D view.
 - `app/adapter.js` can still stop with "no route found" for some drawings of the first reader. It belongs to the 3D view.
 - Scans need the AI service. There is no key, so it is not measured with the real service.
