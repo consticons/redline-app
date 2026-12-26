@@ -1,5 +1,5 @@
 // Measures how well Redline reads a folder of plans and writes a report in plain German.
-// node tests/pilots/run.mjs --plans <folder> [--reader old|new] [--out report.md] [--quiet]
+// node tests/pilots/run.mjs --plans <folder> [--reader app|new] [--out report.md] [--quiet]
 // The folder holds the plans and soll.json, the answers. The plans are not in this repository, their
 // rights belong to others. docs/PILOTS.md says where they come from.
 import { execFile } from 'child_process';
@@ -7,8 +7,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; }, folder = arg('plans'), reader = arg('reader', 'old'), out = arg('out'), quiet = process.argv.includes('--quiet');
-if (!folder) { console.log('Usage: node tests/pilots/run.mjs --plans <folder> [--reader old|new] [--out report.md] [--quiet]'); process.exit(1); }
+const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; }, folder = arg('plans'), reader = arg('reader', 'app'), out = arg('out'), quiet = process.argv.includes('--quiet');
+if (!folder) { console.log('Usage: node tests/pilots/run.mjs --plans <folder> [--reader app|new] [--out report.md] [--quiet]'); process.exit(1); }
 const answers = path.join(folder, 'soll.json'), truth = JSON.parse(fs.readFileSync(answers)), keys = Object.keys(truth), one = path.join(path.dirname(fileURLToPath(import.meta.url)), 'read-one.mjs'), WAIT = Number(arg('wait', 60)) * 1000;
 const read = (key) => new Promise((ok) => execFile(process.execPath, ['--no-warnings', one, reader, path.join(folder, key), answers, key], { timeout: WAIT, maxBuffer: 1e8 }, (e, text, err) => { try { ok(JSON.parse(text.trim().split('\n').at(-1))); } catch { const t = truth[key], n = t.m.length + t.l.length; ok({ plan: key, gelesen: false, meldung: e?.killed ? `nach ${WAIT / 1000} Sekunden abgebrochen` : `abgestürzt: ${err.slice(0, 200)}`, absturz: true, maschinen: t.m.length, gefunden: 0, art: 0, schilder: t.m.filter((m) => m[2]).length, schildRichtig: 0, wege: t.l.length, wegeRichtig: 0, messstellen: (t.mess ?? []).length, messRichtig: 0, handgriffe: n, stimmt: 0, liste: { erfunden: [], fehlt: t.m.map((m) => m[0]), wegErfunden: [] } }); } }));
 const results = [], queue = [...keys]; await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) results.push(await read(queue.shift())); })); results.sort((a, b) => keys.indexOf(a.plan) - keys.indexOf(b.plan));

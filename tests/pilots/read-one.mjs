@@ -1,6 +1,6 @@
 // Reads one plan like the app does and says what came out. One process per plan, so that a crash or a
 // drawing that takes forever only costs this one.
-// node tests/pilots/read-one.mjs old|new plan.pdf answer.json key   -> one line of JSON
+// node tests/pilots/read-one.mjs app|new plan.pdf answer.json key   -> one line of JSON
 import fs from 'fs';
 import path from 'path';
 import { factsOf } from './facts.mjs';
@@ -8,14 +8,15 @@ import { compare } from './compare.mjs';
 
 const [reader, file, answers, key] = process.argv.slice(2), truth = JSON.parse(fs.readFileSync(answers))[key], started = Date.now(), r = { plan: key };
 
-async function old() {
+async function app() {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'), { kindOf } = await import('../../app/files/index.js'), { openPdf, readPdf } = await import('../../app/files/pdf.js'), { readSvg } = await import('../../app/files/svg.js'), { understand } = await import('../../app/files/understand.js'), { repair } = await import('../../app/files/repair.js'), { aim } = await import('../../app/files/goal.js');
   const bytes = new Uint8Array(fs.readFileSync(file)), kind = kindOf(bytes); let raw;
   if (kind === 'picture') throw new Error('Pictures cannot be read without the AI service.');
   if (kind === 'svg') raw = readSvg(new TextDecoder().decode(bytes)); else { const { page, close } = await openPdf(bytes, pdfjs, { verbosity: 0, number: 1 }); raw = await readPdf(page, pdfjs); await close(); }
   if (!truth.seite) truth.seite = raw.box?.[2] ?? 1600;
-  const { found, problem } = understand({ raw }); if (problem) throw new Error(problem.message);
-  const { graph, uncertain } = aim(repair(found.plant, found.uncertain)); r.fragen = uncertain.length; return { reading: { graph }, facts: factsOf({ graph }, { view: found.view }) };
+  const { found, read, problem } = understand({ raw }); if (problem) throw new Error(problem.message);
+  r.leser = read ? 'neu' : 'alt'; // understand.js chooses; the rest is what app/files/index.js does with it
+  const { graph, uncertain } = aim(read ? { graph: read.graph, uncertain: read.uncertain } : repair(found.plant, found.uncertain)); r.fragen = uncertain.length; return { reading: { graph }, facts: factsOf({ graph }, { view: (read ?? found).view }) };
 }
 async function fresh() { // src/read, see docs/ARCHITECTURE.md
   const { read } = await import('../../src/read/index.js'), { plant } = await read([new File([fs.readFileSync(file)], path.basename(file))]);
@@ -26,7 +27,7 @@ async function fresh() { // src/read, see docs/ARCHITECTURE.md
 // Does the plant react as an engineer would expect? answer.ausfall: key -> 'alles', 'nicht alles', 'nicht nichts' or 'trifft A B'
 async function failures(reading, who) {
   let lose, hit;
-  if (reader === 'old') { const { prepare } = await import('../../app/edit.js'), { derive } = await import('../../app/dependencies.js'), { model } = await import('../../app/model.js'), { solve } = await import('../../src/engine/sim.js'), m = model(derive(prepare(reading.graph)).graph); r.normal = solve(m).out; lose = (id) => 1 - solve(m, new Set([id])).out; hit = null; }
+  if (reader !== 'new') { const { prepare } = await import('../../app/edit.js'), { derive } = await import('../../app/dependencies.js'), { model } = await import('../../app/model.js'), { solve } = await import('../../src/engine/sim.js'), m = model(derive(prepare(reading.graph)).graph); r.normal = solve(m).out; lose = (id) => 1 - solve(m, new Set([id])).out; hit = null; }
   else { const { fail } = await import('../../src/failures/index.js'); r.normal = fail(reading, []).output; const go = (id) => fail(reading, [{ on: id, mode: 'stops' }]); lose = (id) => 1 - go(id).output; hit = (id) => Object.entries(go(id).states).filter(([, s]) => s !== 'runs').map(([i]) => i); }
   const o = {}; for (const [k, says] of Object.entries(truth.ausfall ?? {})) {
     const id = who[k]; if (!id) { o[k] = 'Maschine fehlt'; continue; }
@@ -37,7 +38,7 @@ async function failures(reading, who) {
 }
 
 try {
-  const { reading, facts } = await (reader === 'old' ? old() : fresh()); r.gelesen = true; Object.assign(r, compare(truth, facts), { ventile: facts.valves });
+  const { reading, facts } = await (reader === 'new' ? fresh() : app()); r.gelesen = true; Object.assign(r, compare(truth, facts), { ventile: facts.valves });
   try { r.ausfall = await failures(reading, r.zuordnung); } catch (e) { r.ausfallFehler = e.message; }
 } catch (e) { r.gelesen = false; r.meldung = e.message; if (e.name !== 'FileError' && !/Redline|cannot be read/.test(e.message)) r.absturz = e.stack?.split('\n').slice(0, 3).join(' '); Object.assign(r, compare(truth.seite ? truth : { ...truth, seite: 1600 }, { machines: [], ways: new Set(), instruments: [] })); }
 r.sekunden = Math.round((Date.now() - started) / 100) / 10; console.log(JSON.stringify(r)); process.exit(0);

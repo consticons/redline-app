@@ -18,10 +18,10 @@ The plans are not in this repository: except for DEXPI, the rights belong to tho
 
 ```
 node tests/pilots/test.mjs                                              checks the tool itself
-node tests/pilots/run.mjs --plans <folder> --reader old|new --out report.md
+node tests/pilots/run.mjs --plans <folder> --reader app|new --out report.md
 ```
 
-`old` is the reader in `app/files/`, `new` the one in `src/read/`. The folder needs `soll.json`, the answers, taken from the picture by a person.
+`app` does what the app does with a PDF today: `app/files/understand.js` picks the first reader or the one in `src/read/`. `new` is `src/read/` alone, in the new plant format. The folder needs `soll.json`, the answers, taken from the picture by a person.
 
 What counts:
 
