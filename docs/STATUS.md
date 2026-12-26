@@ -35,6 +35,8 @@
 - **AI reading, check script** (23 December 2026): the function `read-drawing` allows 10 readings a day for everybody and reports what each reading took. `node scripts/ai-check.mjs <project URL>` checks the uploaded function with all five examples: quality against the known answers, duration, cost, and it stops before 2 dollars could be passed. `docs/SETUP_KI.md` is shorter and has Windows commands. Tested with a stand-in for the AI only. Checked by a thread that did not write it, its findings are fixed ("no" at the question started the paid check anyway, some errors counted as free, a damaged answer ended the script without a report). The script counts carefully and stops at about 0.70 dollars, perhaps before the fifth example. It then shows the command for the rest.
 - **Showing it** (23 December 2026, evening): new README with pictures, and `npm run demo`, which makes a folder that starts on Windows by double-click without Node. The server in it was run with PowerShell 7.7 on Linux, and the story from drawing to standby machine and the upload of a PDF were clicked through on it without console errors.
 
+- **New plant model, first part** (26 December 2026): format 2 in `src/model/`, with building blocks, a check, runs of pipes and the translation from and to the old drawing graph. The app itself does not use it yet. Tested with the five examples, the test plans and random changes (`npm run model:test`). Not built yet: the import of DEXPI files and saving with versions.
+
 ## Open
 
 - 3D: labels leave out some machines in a crowded plant, on purpose. A laptop shows them when a machine is pointed at, a phone in the list behind "Why".

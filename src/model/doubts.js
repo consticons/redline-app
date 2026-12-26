@@ -26,6 +26,12 @@ export const DOUBTS = {
   'group-guess': 'It is not on the drawing how many of these have to run.',
   'normal-guess': 'It is not on the drawing if this valve is open while the plant runs.',
   'fail-guess': 'It is not on the drawing what this valve does without air or power.',
+  // Ways that meet or part. The value of an option is { items: [ids], and one of
+  //   loads: [share of the need that each way carries alone]
+  //   roles: [must, one, share or extra]   what: one, share or only }
+  'ways-load': 'It is not on the drawing how much each of these ways can carry alone.',
+  'ways-needed': 'It is not on the drawing if all of these streams are needed.',
+  'ways-outlet': 'It is not on the drawing how these outlets share the flow.',
   'other': '',
 };
 export const sentence = (d, { tag = '', value = '' } = {}) => d.text || (DOUBTS[d.code] ?? '').replace('{tag}', tag).replace('{value}', value);

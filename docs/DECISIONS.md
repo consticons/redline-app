@@ -193,3 +193,13 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **`main` shows the finished state,** taken over from `claude/night` without rewriting anything. Reason: visitors open `main` first.
 - **The demo for Windows brings its own small web server,** `demo/server.ps1`, for the PowerShell that is part of Windows. So nothing has to be installed and no internet is needed. The browser does not run the app from a plain file. The built demo is not in the repository, `npm run demo` makes it. To change: `demo/` and `scripts/demo.mjs`.
 - **The morning report was taken out of the repository,** it was a personal note. What works, what is open and what was not verified stays in `docs/STATUS.md`.
+
+## The new plant model (26 December 2026)
+
+- **The old app keeps its drawing graph for now.** `src/model/bridge.js` translates both ways, so reading, screens, 3D and failures can move to the new format one at a time. To change: delete the bridge once nothing imports it.
+- **Ids are random,** so an id is never used again after its part was deleted. Tags stay what is printed and can be missing or double.
+- **A run of pipes goes on where it fits best:** flow direction first, then the same line number, then the same size, then straight ahead. To change: `suits` in `src/model/plant.js`.
+- **Lines of the old graph never branch off each other in a circle,** the old 3D stage cannot build that. A ring main leaves the ring at its last consumer. Where nothing else works, `toGraph` leaves one end open. To change: `runsOf` in `src/model/plant.js`, `walk` in `src/model/bridge.js`.
+- **The check reads `plant.schema.json` itself** instead of adding a library to the app. A test compares it with a complete validator. To change: `mismatches` in `src/model/check.js`.
+- **Sentences of the old reader become doubt codes in one place,** `MEANS` in `src/model/bridge.js`. A sentence that is not listed gets the code `other` and keeps its text. The new reader should write codes itself.
+- **An old graph has no real pipe size where DN 80 was assumed.** Such a value is stored as `typical` with `sure` 0.3.
