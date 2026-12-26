@@ -1,7 +1,8 @@
-// The plant in 3D with its weakest points. A click on a machine stops it, a
-// standby machine brings the flow back. Several can be down at the same time.
+// The plant in 3D. A click picks a part, the panel beside it (panel.js) says what it
+// does and stops it. A standby machine brings the flow back. Several can be down.
 // Based on src/lab.js of the website, but for any plant instead of four.
 import { el, icon } from './ui.js';
+import { Panel } from './panel.js';
 import { buildPlant } from './build.js';
 import { suggestStandby, keepStandby, dropStandby } from './standby.js';
 import { nextFix, blockers } from './repair.js';
@@ -13,6 +14,8 @@ import { TYPES } from '../src/scene/types.js';
 import { SHEET, toGround } from '../src/plants/index.js';
 import { low } from '../src/names.js';
 
+// A second pump or filter is common. Nobody builds a second reactor or column just in case.
+export const canHaveStandby = (graph, tag) => { const e = graph.equipment.find((x) => x.tag === tag); return !!e && !TYPES[e.type]?.vessel; };
 const svg = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
 const pct = (v) => Math.round(v * 100) + '%';
 const and = (list) => (list.length > 3 ? `${list.length} parts` : list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]);
@@ -25,29 +28,24 @@ export class PlantView {
     const tool = (cls, label, d) => el('button', { class: cls, 'aria-label': label }, icon(d));
     this.slider = el('input', { type: 'range', min: 0, max: 100, value: 100, 'aria-label': 'From the drawing to the plant', oninput: () => { this.flatTo = 1 - this.slider.value / 100; this.sliding = true; if (!this.down.size) this.idle(); } });
     const fold = el('div', { class: 'fold' }, el('button', { onclick: () => this.setFlat(true) }, 'Drawing'), this.slider, el('button', { onclick: () => this.setFlat(false) }, 'Plant'));
-    this.name = el('h1'); this.outName = el('span'); this.outValue = el('b'); this.outBar = el('u');
-    this.meter = el('div', { class: 'meter big' }, this.outName, this.outValue, el('i', {}, this.outBar));
-    this.rank = el('ol', { id: 'rank' }); this.why = el('button', { class: 'why', onclick: () => this.showReasons() }); this.reasons = el('dialog', { class: 'reasons', 'aria-label': 'Why the machines stand still' }); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.actions = el('div', { class: 'actions' });
-    this.ui = el('div', { class: 'labui' },
-      el('div', { class: 'lab-l' }, this.name, this.label = el('p', { class: 'read-l' })),
-      this.panel = el('div', { class: 'lab-r' }, this.meter, el('h2', {}, 'Weakest points'), el('p', { class: 'rank-n' }, 'The number is the output lost. The bar also counts how often such a part fails.'), this.rank, this.why, this.actions, this.keep = el('div', { class: 'keep' }), el('p', { class: 'note' }, 'A demonstration, not a safety analysis.')),
-      el('div', { class: 'lab-b' }, this.answer));
+    this.name = el('h1'); this.answer = el('p', { id: 'answer', 'aria-live': 'polite' }); this.panel = new Panel(this); this.keep = this.panel.keep;
+    this.ui = el('div', { class: 'labui' }, el('div', { class: 'lab-l' }, this.name, this.label = el('p', { class: 'read-l' })), this.panel.node, el('div', { class: 'lab-b' }, this.answer));
     this.node = el('div', { class: 'lab' },
-      el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a machine to stop it, or use the list.' }),
+      el('canvas', { class: 'view', role: 'img', 'aria-label': 'The plant in 3D. Click a part to see what it does, or use the list.' }),
       this.marks = svg('svg', { class: 'stops', 'aria-hidden': 'true' }),
       el('div', { class: 'tags' }),
       el('div', { class: 'tools' }, el('p', { class: 'hint' }, 'Drag to turn'), tool('zo', 'Zoom out', 'M4 10H16'), tool('zi', 'Zoom in', 'M4 10H16M10 4V16'), tool('zr', 'Reset the view', 'M4.5 8A6 6 0 1 1 4 11.5M4 4V8.4H8.4'), fold, el('button', { class: 'fs wide', 'aria-pressed': 'false' }, 'Full view')),
-      this.ui, this.reasons);
+      this.ui, this.panel.reasons);
     const pick = (x, y) => (this.flat < 0.05 ? this.stage.pick(x, y) : this.flat > 0.95 ? this.pickOnSheet(x, y) : null);
     this.flat = this.flatTo = 0;
     this.viewer = new Viewer(this.node, {
       solo: true, canTurn: () => !!this.plant,
-      onTap: (x, y) => { const t = pick(x, y); if (t) this.toggle(t); },
+      onTap: (x, y) => { const t = pick(x, y); if (t || this.sel) this.select(t || null); },
       onHover: (x, y) => (this.hover = this.plant ? pick(x, y) : null),
     });
     this.viewer.canvas.addEventListener('pointerleave', () => (this.hover = null));
     this.viewer.canvas.addEventListener('webglcontextlost', () => this.onLost?.());
-    this.panelH = 340; new ResizeObserver(() => { this.panelH = this.panel.offsetHeight || this.panelH; }).observe(this.panel);
+    this.panelH = 340; new ResizeObserver(() => { this.panelH = this.panel.node.offsetHeight || this.panelH; }).observe(this.panel.node);
     this.stage = this.viewer.stage; this.plant = null; this.reset(); this.visit = 0; this.loop = this.loop.bind(this);
   }
 
@@ -57,7 +55,7 @@ export class PlantView {
     const visit = ++this.visit; cancelAnimationFrame(this.raf);
     if (!(await this.use(plant, visit))) return false;
     Object.assign(this, { graph, app, T: 0, H: 0, direction: 0, out: 1, age: 0, flat: flat ? 1 : 0, flatTo: flat ? 1 : 0, sliding: false });
-    this.reset(); this.out = this.whole(); this.name.textContent = plant.name; this.label.textContent = label; this.outName.textContent = plant.outputName;
+    this.reset(); this.out = this.whole(); this.name.textContent = plant.name; this.label.textContent = label; this.panel.outName.textContent = plant.outputName;
     this.viewer.home(true); this.viewer.size(); this.refresh(); this.idle();
     this.viewer.last = performance.now(); this.loop(this.viewer.last);
     return true;
@@ -69,64 +67,20 @@ export class PlantView {
     this.plant = plant; this.hover = null;
     return true;
   }
-  // down: the parts that failed, in the order they failed. adding: the next click stops one more.
-  reset() { Object.assign(this, { down: new Set(), helped: new Set(), adding: false, failure: null, solution: null, comeback: null, fixed: false }); }
-  unfold({ focus } = {}) { this.age = 0; this.setFlat(false); if (focus) this.actions.querySelector('button')?.focus({ preventScroll: true }); }
+  // down: the parts that failed, in the order they failed. sel: the part that was picked.
+  reset() { Object.assign(this, { sel: null, down: new Set(), helped: new Set(), failure: null, solution: null, comeback: null, fixed: false }); }
+  unfold({ focus } = {}) { this.age = 0; this.setFlat(false); if (focus) this.panel.actions.querySelector('button')?.focus({ preventScroll: true }); }
   close() {
-    if (this.reasons.open) this.reasons.close();
+    this.panel.close();
     this.visit++; this.building?.abort(); this.building = null; cancelAnimationFrame(this.raf); if (this.viewer.full) this.viewer.setFull(false);
-    this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.marks.replaceChildren(); this.plant = null; this.changed = null; this.keep.replaceChildren(); this.node.remove();
+    this.stage.drop(this.stage.b); this.viewer.tags.set([]); this.marks.replaceChildren(); this.plant = null; this.changed = null; this.node.remove();
   }
 
-  idle() { this.answer.textContent = this.flatTo > 0.05 && this.flatTo < 0.95 ? 'Slide to either end to pick a machine.' : `${matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click'} any machine to stop it.`; }
+  idle() { this.answer.textContent = this.flatTo > 0.05 && this.flatTo < 0.95 ? 'Slide to either end to pick a part.' : `${matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click'} a part to see what it does and what happens without it.`; }
   setFlat(on) { this.flatTo = on ? 1 : 0; this.sliding = false; this.viewer.home(); if (this.plant && !this.down.size) this.idle(); }
-  refresh() { this.drawRank(); this.drawWhy(); this.drawActions(); this.changed?.(); } // changed: set by the save panel
+  refresh() { this.panel.draw(); this.changed?.(); } // changed: set by the save panel
 
-  drawRank() {
-    const at = [...this.rank.querySelectorAll('button')].indexOf(document.activeElement);
-    const all = sim.rank(this.plant, this.fixed), list = all.filter((r) => r.lost > 0.001).slice(0, 5), most = list[0]?.score || 1;
-    const down = all.filter((r) => this.down.has(r.tag)); // all of them are listed, so that they can be started again from here
-    for (const r of down) if (!list.includes(r)) { const i = list.findLastIndex((x) => !this.down.has(x.tag)); if (i >= 0 && list.length > 4) list.splice(i, 1); list.push(r); }
-    this.rank.classList.toggle('several', down.length > 1);
-    this.rank.replaceChildren(...list.map((r) => el('li', {}, el('button', {
-      class: this.down.has(r.tag) ? 'down' : null, 'aria-pressed': String(this.down.has(r.tag)), title: `Takes away ${pct(r.lost)} of the output.`,
-      onclick: () => this.toggle(r.tag), onmouseenter: () => (this.hover = r.tag), onmouseleave: () => (this.hover = null),
-    }, el('b', {}, r.tag), el('span', {}, r.name), el('em', {}, r.lost > 0.001 ? `−${pct(r.lost)}` : '0%'), el('i', {}, el('u', { style: `transform:scaleX(${r.score / most})` }))))));
-    if (at >= 0) this.rank.querySelectorAll('button')[Math.min(at, list.length - 1)]?.focus(); // the list was rebuilt under the keyboard
-  }
-
-  // A phone has no room for a label at every machine and nothing to point with: there a row opens the list of all reasons.
-  halted() { const P = this.plant; return this.down.size ? P.eq.filter((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05).map((e) => e.tag) : []; }
-  drawWhy() {
-    const n = this.halted().length; this.why.hidden = !n; this.panel.classList.toggle('halted', n > 0); if (this.reasons.open) this.reasons.close();
-    this.why.replaceChildren(el('span', {}, `${n} more ${n === 1 ? 'machine stands' : 'machines stand'} still`), el('b', {}, 'Why'));
-  }
-  showReasons() {
-    const P = this.plant, row = (t) => el('li', { class: this.down.has(t) ? 'failed' : null }, el('b', {}, t), el('span', {}, sim.nameOf(P, t)), el('em', {}, reasons(P, this.solution, this.down, t)));
-    this.reasons.replaceChildren(el('div', { class: 'reasons-h' }, el('h2', {}, 'What stands still'), el('button', { onclick: () => this.reasons.close() }, 'Close')), el('ol', {}, [...this.down, ...this.halted()].map(row)));
-    this.reasons.onclick = (e) => { const b = this.reasons.getBoundingClientRect(); if (e.target === this.reasons && (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right)) this.reasons.close(); }; // beside the list
-    this.reasons.showModal();
-  }
-
-  // The next step of the story, always in the same place.
-  drawActions() {
-    const had = this.actions.contains(document.activeElement), btn = (text, onclick, ghost) => el('button', { class: ghost ? 'btn ghost' : 'btn', onclick }, ...[text].flat()), out = [];
-    if (this.building) out.push(el('p', { class: 'wait', role: 'status', tabindex: -1 }, 'Finding a place for it', el('i', {}, this.fill = el('u'))));
-    else if (this.down.size) {
-      const one = this.down.size === 1, [first] = this.down, next = this.next();
-      if (next) out.push(btn(`Add a ${low(next.name)}`, () => (next.ready ? this.setFixed(true, next.tag) : this.addStandby(next))));
-      if (this.fixed && [...this.down].some((t) => this.covered(t))) out.push(btn(this.takeOut(), () => this.setFixed(false), true));
-      out.push(one ? btn(['Start ', el('span', {}, first, ' '), 'again'], () => this.toggle(first), true) : btn('Start all again', () => this.startAll(), true));
-      if (one) { const b = btn(['Stop another', el('span', {}, ' too')], () => this.addMore(!this.adding), true); b.setAttribute('aria-pressed', String(this.adding)); out.push(b); }
-    } else {
-      const weak = sim.rank(this.plant, this.fixed).find((r) => r.lost > 0.001);
-      if (weak) out.push(btn('Stop the weakest point', () => this.toggle(weak.tag)));
-      if (this.fixed) out.push(btn(this.takeOut(), () => this.setFixed(false), true));
-    }
-    const ghosts = out.filter((b) => b.classList.contains('ghost')); if (ghosts.length % 2) ghosts[0].classList.add('row'); // two side by side
-    this.actions.replaceChildren(...out);
-    if (had) this.actions.querySelector('button, .wait')?.focus();
-  }
+  select(tag) { this.sel = tag; this.panel.draw(); if (tag) this.panel.node.scrollTop = 0; }
   takeOut() { return Object.values(this.plant.services).some((s) => s.groups?.some((g) => g.spare?.length)) ? 'Take the last standby out' : 'Take the standby out'; }
   // What the plant delivers while nothing has failed. A corrected plant can be too weak for its task.
   whole() { if (this.sum?.plant !== this.plant || this.sum.fixed !== this.fixed) this.sum = { plant: this.plant, fixed: this.fixed, out: sim.solve(this.plant, new Set(), this.fixed).out }; return this.sum.out; }
@@ -136,7 +90,7 @@ export class PlantView {
   covered(tag) { const g = this.groups(tag); return !this.plant.by[tag]?.fix && g.length > 0 && g.every((q) => q.fix); }
   // The graph the next proposal starts from: an accepted standby stays, one that was not taken goes.
   base() { return this.fixed ? keepStandby(this.graph) : dropStandby(this.graph); }
-  suggest(tag) { const s = suggestStandby(this.base(), tag); return s && { ...s, name: s.graph.equipment.find((e) => e.tag === s.tag).name }; }
+  suggest(tag) { const s = canHaveStandby(this.graph, tag) && suggestStandby(this.base(), tag); return s && { ...s, name: s.graph.equipment.find((e) => e.tag === s.tag).name }; }
   // What is down, those that already got a standby last: they are not what the plant waits for.
   waiting() { return new Set([...this.down].sort((a, b) => this.helped.has(a) - this.helped.has(b))); }
   // The standby that helps next: the one in this plant if it fits, or a new one.
@@ -148,21 +102,15 @@ export class PlantView {
   // Parts that must run again, but for which there is no second machine.
   stuck() { return blockers(this.plant, this.waiting(), this.fixed).filter((t) => !(!this.fixed && this.covered(t)) && !this.suggest(t)); }
 
-  // Stops a part, or starts it again if it is down. Another part takes the place
-  // of the first one, unless the visitor asked for several.
-  toggle(tag) {
-    this.building?.abort(); this.building = null;
-    if (this.down.has(tag)) { if (this.down.size === 1) this.startAll(); else this.start(tag); return; }
-    if (this.down.size && (this.adding || this.down.size > 1)) this.failToo(tag);
+  // Stops a part. Another part takes the place of the first one, unless it is asked for as well.
+  stop(tag, { also = false } = {}) {
+    if (this.down.has(tag)) return;
+    this.sel = null; this.building?.abort(); this.building = null;
+    if (also && this.down.size) this.failToo(tag);
     else { this.down = new Set([tag]); this.helped.clear(); this.fail(); }
-    this.adding = false; this.refresh();
+    this.refresh();
   }
-  startAll() { this.building?.abort(); this.building = null; this.down = new Set(); this.helped.clear(); this.adding = false; this.direction = -1; this.refresh(); this.idle(); }
-  addMore(on) {
-    this.adding = on; this.refresh(); const [t] = this.down;
-    this.actions.querySelector('[aria-pressed]')?.focus({ preventScroll: true }); // the same key press takes it back
-    this.answer.textContent = on ? `Now ${matchMedia('(pointer:coarse)').matches ? 'tap' : 'click'} the next machine. ${t} stays stopped.` : this.told;
-  }
+  startAll() { this.sel = null; this.building?.abort(); this.building = null; this.down = new Set(); this.helped.clear(); this.direction = -1; this.refresh(); this.idle(); }
   tell(text) { this.told = this.answer.textContent = text; }
 
   // The whole failure from its start.
@@ -185,6 +133,8 @@ export class PlantView {
   }
   // One of several starts again. Only that comes back which no longer waits for another one.
   start(tag) {
+    if (this.down.size < 2) return this.startAll();
+    this.building?.abort(); this.building = null; this.sel = null;
     const was = this.solution.out;
     this.down = new Set([...this.down].filter((t) => t !== tag)); this.helped.delete(tag); this.bringBack(tag);
     this.tell(`${tag} runs again. ${this.result(was)}`); this.refresh();
@@ -243,7 +193,7 @@ export class PlantView {
   setFixed(on, tag) {
     if (on) this.helped.add(tag); else this.helped.clear();
     if (!on) this.down = new Set([...this.down].filter((t) => !this.plant.by[t]?.fix)); // a standby that is taken out cannot be broken
-    this.fixed = on; this.adding = false;
+    this.fixed = on; if (this.plant.by[this.sel]?.fix && !on) this.sel = null;
     if (!this.down.size) { if (this.failure) this.direction = -1; this.idle(); }
     else if (on) this.recover();
     else this.withoutStandby();
@@ -272,9 +222,9 @@ export class PlantView {
   // A standby machine this plant does not contain yet: build the plant once more with it.
   async addStandby({ tag, graph: next }) {
     const visit = this.visit, quit = (this.building = new AbortController()), { signal } = quit;
-    this.refresh();
+    this.waitText = 'Finding a place for it'; this.refresh();
     try {
-      const { plant } = await buildPlant(next, { signal, onProgress: (p) => (this.fill.style.transform = `scaleX(${p})`) });
+      const { plant } = await buildPlant(next, { signal, onProgress: (p) => this.panel.progress(p) });
       if (signal.aborted || !(await this.use(plant, visit, signal))) return;
       this.graph = next; if (this.building === quit) this.building = null;
       if (!this.down.has(tag)) { this.fixed = false; this.refresh(); return; } // started again in the last moment
@@ -283,6 +233,24 @@ export class PlantView {
       if (signal.aborted) return;
       console.error(e); this.building = null; this.refresh();
       this.answer.textContent = e.name === 'GraphError' ? e.message : 'The standby machine could not be added. Please try again.';
+    }
+  }
+
+  // The same plant after a correction. What is down stays down. Resolves to false if it did not get that far.
+  async replace(next) {
+    this.building?.abort(); const visit = this.visit, quit = (this.building = new AbortController()), { signal } = quit;
+    this.waitText = 'Building the plant again'; this.refresh();
+    try {
+      const { plant } = await buildPlant(next, { signal, onProgress: (p) => this.panel.progress(p) });
+      if (signal.aborted || !(await this.use(plant, visit, signal))) return false;
+      const there = (t) => plant.by[t] ? !plant.by[t].fix : plant.valves.some((v) => v.tag === t);
+      this.graph = next; this.building = null; this.fixed = false; this.helped.clear(); this.down = new Set([...this.down].filter(there)); if (this.sel && !there(this.sel)) this.sel = null;
+      if (this.down.size) this.fail(); else { Object.assign(this, { failure: null, comeback: null, direction: 0, T: 0 }); this.idle(); }
+      return true;
+    } catch (e) {
+      if (signal.aborted) return false;
+      console.error(e); this.building = null; this.refresh();
+      this.answer.textContent = e.name === 'GraphError' ? e.message : 'The plant could not be built like this. Nothing was changed.'; return false;
     }
   }
 
@@ -300,14 +268,14 @@ export class PlantView {
     const arrived = c && (back ? this.H / Math.max(0.4, back.end) > 0.8 : this.T / Math.max(0.6, c.end) > 0.6), before = this.before;
     const goal = this.direction > 0 ? (arrived ? this.solution.out : before) : this.whole();
     this.out = Math.abs(goal - this.out) < 0.004 ? goal : this.out + (goal - this.out) * (1 - Math.exp(-dt * 6));
-    this.outValue.textContent = pct(this.out); this.outBar.style.transform = `scaleX(${this.out})`; this.meter.classList.toggle('bad', this.out < this.whole() - 0.015);
+    this.panel.output(this.out, this.out < this.whole() - 0.015);
 
     const tags = [], few = c && this.few(), shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
-    if (c) for (const [rank, t] of [...new Set(this.hover in c.eq ? [...few, this.hover] : few)].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
+    if (c) for (const [rank, t] of [...new Set([...few, ...[this.hover, this.sel].filter((t) => t in c.eq)])].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
     if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', must: true, a: 1 });
-    for (const q of tags) if (q.tag === this.hover) q.must = true; // whoever points at a machine wants its label
-    if (this.hover && st.b.ids[this.hover] && !tags.some((q) => q.tag === this.hover && q.a > 0.01)) tags.push({ tag: this.hover, text: sim.nameOf(P, this.hover), cls: 'ok', must: true, a: 1 });
-    for (let i = 1; i < X.length; i++) X[i].hi += ((st.b.els[i].tag === this.hover ? 1 : 0) - X[i].hi) * 0.2;
+    for (const q of tags) if (q.tag === this.hover || q.tag === this.sel) q.must = true; // whoever points at a machine wants its label
+    for (const t of new Set([this.sel, this.hover])) if (t && st.b.ids[t] && !tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: sim.nameOf(P, t), cls: 'ok', must: true, a: 1 });
+    for (let i = 1; i < X.length; i++) { const t = st.b.els[i].tag; X[i].hi += ((t && (t === this.hover || t === this.sel) ? 1 : 0) - X[i].hi) * 0.2; }
     if (this.flat > 0) st.showFix(this.fixed);
     st.render(calm ? 0 : Math.min(dt, 0.05)); v.tags.far = st.s.morph > 0 ? LABEL_FAR : 0; v.tags.flatFar = FLAT_FAR; v.tags.view = [...Object.values(v.goal).map((n) => n.toFixed(1)), st.w, st.h].join(); v.tags.set(tags);
     this.drawMarks(c && st.s.morph === 0 ? Object.keys(c.eq).filter((t) => shown(t) && X[st.b.ids[t]].fail > 0.5) : []);

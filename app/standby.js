@@ -60,8 +60,8 @@ export function keepStandby(graph) { // the proposal becomes a normal part of th
 export const hasStandby = (graph) => graph.equipment.some((e) => e.standby);
 
 // Prepares the fix for the weakest machine, so that it can be shown without a wait.
-export function withStandby(graph) {
+export function withStandby(graph, can = () => true) { // can(graph, tag): is a second machine something to propose here?
   if (hasStandby(graph)) return graph;
-  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = suggestStandby(graph, r.tag); if (s) return s.graph; }
+  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = can(graph, r.tag) && suggestStandby(graph, r.tag); if (s) return s.graph; }
   return graph;
 }

@@ -35,6 +35,15 @@
 - **AI reading, check script** (23 December 2026): the function `read-drawing` allows 10 readings a day for everybody and reports what each reading took. `node scripts/ai-check.mjs <project URL>` checks the uploaded function with all five examples: quality against the known answers, duration, cost, and it stops before 2 dollars could be passed. `docs/SETUP_KI.md` is shorter and has Windows commands. Tested with a stand-in for the AI only. Checked by a thread that did not write it, its findings are fixed ("no" at the question started the paid check anyway, some errors counted as free, a damaged answer ended the script without a report). The script counts carefully and stops at about 0.70 dollars, perhaps before the fifth example. It then shows the command for the rest.
 - **Showing it** (23 December 2026, evening): new README with pictures, and `npm run demo`, which makes a folder that starts on Windows by double-click without Node. The server in it was run with PowerShell 7.7 on Linux, and the story from drawing to standby machine and the upload of a PDF were clicked through on it without console errors.
 
+## In progress: new flow and panel (branch `claude/project-thread-d7r8dc`, paused, not merged)
+
+An upload leads straight to the finished plant. Redline decides what is unclear and lists it beside the plant, where it can be changed. A click picks a part instead of stopping it.
+
+- Written: `app/decisions.js`, `app/neighbours.js`, `app/panel.js`, `app/panel.css`, changes in `app/plant-view.js`, `app/screens/` (plant, upload, check, drawings), `app/router.js`, `app/edit.js`, `app/standby.js`. `app/test-decisions.mjs` passes on 36 test plans, the build passes.
+- Looked at in Chromium at 1440 × 900 and 390 × 844: the example "Data center cooling" only.
+- Not done: `npm test` was not run. Tests that expect the old flow must be changed: `tests/story, several, base, errors, polish, files, editor, accounts`. No independent check yet.
+- Next step: look at the screens after uploading `tests/plans/steam.pdf`, find out why changing a decision after a failure and "Undo" are not confirmed yet, then change the tests, write DECISIONS.md and SPEC.md (points 3 and 4), let somebody else check it, merge.
+
 ## Open
 
 - 3D: labels leave out some machines in a crowded plant, on purpose. A laptop shows them when a machine is pointed at, a phone in the list behind "Why".

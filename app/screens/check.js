@@ -1,4 +1,5 @@
-// Check and correct: the drawing on the left, what Redline knows on the right.
+// Correct the drawing: the drawing on the left, what Redline knows on the right.
+// Nobody has to come here. The plant beside its decisions leads here for a part.
 // Every change makes a new graph, the dependencies are derived again at once.
 import '../check.css';
 import { el, icon } from '../ui.js';
@@ -17,7 +18,7 @@ const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const CLOSER = 'M13.5 13.5L17.5 17.5M9 3.5A5.5 5.5 0 1 1 9 14.5A5.5 5.5 0 1 1 9 3.5M6.5 9H11.5M9 6.5V11.5'; // a magnifying glass with a plus
 const LIFE = 8; // years, for parts without a value of their own in sim.js
 
-export async function check({ id }) {
+export async function check({ id, tag }) {
   const src = (example(id) && await find(`my-${id}`)) || await find(id); // the corrections of an example, if there are any
   if (!src) return missing();
   const node = el('section', { class: 'editor' }, el('p', { class: 'ed-wait', role: 'status' }, 'Opening the drawing'));
@@ -27,11 +28,11 @@ export async function check({ id }) {
   (async () => {
     try {
       const [printed, image] = await Promise.all([src.printed(), sheetOf(src), fonts()]); if (gone) return;
-      ed.open(edit.prepare(printed), image, src.kept);
+      ed.open(edit.prepare(printed), image, src.kept); if (tag) ed.show(tag);
     } catch (e) { if (gone) return; console.error(e); node.replaceChildren(message('This drawing could not be opened', 'Please go back and try again.').node); }
   })();
   return {
-    node, title: `Check ${src.name}`, nav: [['All drawings', '#/drawings']],
+    node, title: `Correct ${src.name}`, nav: [['All drawings', '#/drawings']],
     leave() { gone = true; ed.quit = true; removeEventListener('keydown', keys); removeEventListener('pointerdown', press, true); removeEventListener('pointerup', release, true); removeEventListener('pointercancel', release, true); },
   };
 }
@@ -72,13 +73,15 @@ class Editor {
   }
   get graph() { return this.now.graph; }
   get item() { return this.sel?.i === undefined ? null : this.graph[LISTS[this.sel.kind]][this.sel.i]; }
+  show(tag) { for (const [kind, list] of Object.entries(LISTS)) { const i = this.graph[list].findIndex((x) => (x.tag ?? x.id) === tag); if (i >= 0) return this.select({ kind, i }); } }
   // fn gets a copy of the graph and the selected item in it. It may return a text for the status line.
-  change(fn, { select, settled = true, aim = false, answered } = {}) {
+  change(fn, { select, settled = true, aim = false, answered, renamed } = {}) {
     const graph = structuredClone(this.graph), item = this.item && graph[LISTS[this.sel.kind]][this.sel.i], name = item && (item.tag ?? item.id);
     let uncertain = this.now.uncertain; const said = fn(graph, item);
     edit.keepGoal(this.graph, graph);
     if (aim) graph.goalBy = 'you'; else if (!this.printed.equipment.length && !graph.goalBy) delete graph.goal; // a plan that is being built by hand: the end is where it ends now
-    if (item && settled) uncertain = uncertain.filter((u) => u.where !== name); // whoever corrects it has looked at it
+    if (renamed) uncertain = edit.renameDoubts(uncertain, name, item.tag ?? item.id); // only the tag was looked at, not what else is open here
+    else if (item && settled) uncertain = uncertain.filter((u) => u.where !== name); // whoever corrects it has looked at it
     if (answered) uncertain = uncertain.filter((u) => u.where !== answered.where || u.text !== answered.text); // only this one, not what else is open there
     if (aim) uncertain = uncertain.filter((u) => !/what the plant is for/.test(u.text));
     uncertain = edit.doubtsLeft(this.graph, graph, uncertain);
@@ -196,7 +199,7 @@ class Editor {
   row(kind, i, k = `${kind}${i}`) {
     const g = this.graph, x = g[LISTS[kind]][i], p = this.problems.find((q) => q.at?.kind === kind && q.at.i === i);
     const text = kind === 'machine' ? x.name : kind === 'line' ? `${this.end(x.from)} to ${this.end(x.to)}` : x.name || (x.kind === 'control' ? 'Control valve' : 'Hand valve');
-    return el('button', { class: 'ed-row', 'data-k': k, ...this.lit({ kind, i }), onclick: () => this.select({ kind, i }) }, el('b', {}, x.tag ?? x.id ?? 'Valve'), el('span', {}, text), p ? el('em', { title: p.text }, p.level === 'error' ? 'Wrong' : 'Check') : null);
+    return el('button', { class: 'ed-row', 'data-k': k, ...this.lit({ kind, i }), onclick: () => this.select({ kind, i }) }, el('b', {}, x.tag ?? x.id ?? 'Valve'), el('span', {}, text), p ? el('em', { title: p.text }, p.level === 'error' ? 'Wrong' : 'Assumed') : null);
   }
   end(E) { return E.tag || E.line || E.label || 'open end'; }
 
@@ -204,10 +207,10 @@ class Editor {
     const g = this.graph, list = (kind, title) => el('details', { open: !this.shut[kind], ontoggle: (e) => { this.shut[kind] = !e.target.open; } }, el('summary', { 'data-k': `list-${kind}` }, title, el('span', {}, String(g[LISTS[kind]].length))), g[LISTS[kind]].map((_, i) => this.row(kind, i)));
     const n = this.problems.length, empty = !g.equipment.length, open = n && !this.problems.some((p) => p.level === 'error');
     return [
-      el('h1', { tabindex: -1 }, 'Check the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? this.src.start : this.src.base ? CORRECTED : OWN_CORRECTED}.`),
+      el('h1', { tabindex: -1 }, 'Correct the drawing'), el('p', { class: 'ed-label' }, `${g.name || this.src.name}. ${this.same() ? this.src.start : this.src.base ? CORRECTED : OWN_CORRECTED}.`),
       this.same() ? null : el('div', { class: 'ed-two ed-state' }, this.reset, this.lookB()),
       empty ? el('section', { class: 'ed-problems' }, el('h2', {}, 'Start with a machine'), el('p', {}, 'Choose “Add a machine”, say which one it is and click where it stands on the drawing. Then connect the machines with “Add a line”.'))
-        : el('section', { class: 'ed-problems' }, el('h2', {}, n ? `${count(n, 'thing')} to look at` : 'Nothing left to look at'), open ? el('p', {}, 'Redline was not sure here. You can also build the plant now and come back later.') : null, this.problems.map((p, i) => this.problem(p, i))),
+        : el('section', { class: 'ed-problems' }, el('h2', {}, n ? open ? `${count(n, 'thing')} Redline decided` : `${count(n, 'thing')} to look at` : 'Nothing left to look at'), open ? el('p', {}, 'Redline decided this itself, because the drawing is not clear here. Change only what is wrong.') : null, this.problems.map((p, i) => this.problem(p, i))),
       empty ? null : [this.goal(), this.questions(), list('machine', 'Machines'), list('line', 'Lines'), list('valve', 'Valves')],
       el('section', { class: 'ed-form' }, el('h2', {}, 'The plant'),
         this.text('Name', 'plant-name', g.name || '', (v) => v ? this.change((c) => { c.name = v; }) : 'It needs a name.', 60),
@@ -306,7 +309,7 @@ class Editor {
     const g = this.graph, T = TYPES[e.type], at = edit.linesAt(g, e), streams = edit.streamsOf(g, e), load = (() => { for (const s of Object.values(g.services)) for (const q of s.groups) if (e.tag in q.m) return q.m[e.tag]; return null; })();
     return [this.head('machine', e.tag || 'Machine', e.name && T && e.name !== T.label ? `${e.name}. Type: ${T.label}` : T?.label || 'Unknown type'),
       el('section', { class: 'ed-form' },
-        this.text('Tag', 'tag', e.tag, (v) => { const w = edit.badName(g, v, e.tag); if (w) return w; this.change((c, x) => edit.renameMachine(c, x, v)); }, 24),
+        this.text('Tag', 'tag', e.tag, (v) => { const w = edit.badName(g, v, e.tag); if (w) return w; this.change((c, x) => edit.renameMachine(c, x, v), { renamed: true }); }, 24),
         this.text('Name', 'name', e.name || '', (v) => v ? this.change((c, x) => { x.name = v; }) : 'It needs a name.', 60),
         this.select_('Type', 'type', edit.KINDS.map((k) => [k.type, k.label]), e.type, (v) => this.setType(e, v)),
         T?.vessel ? el('label', { class: 'ed-tick' }, el('input', { type: 'checkbox', 'data-k': 'psv', checked: !!e.reliefValve, onchange: (ev) => { const v = ev.target.checked; this.change((c, x) => { x.reliefValve = v; }); } }), 'Has a relief valve') : null),
@@ -343,7 +346,7 @@ class Editor {
     return [this.head('line', l.id, `Line from ${this.end(l.from)} to ${this.end(l.to)}`),
       el('section', { class: 'ed-form' }, end('from', 'Comes from'), end('to', 'Goes to'), el('button', { class: 'ed-turn', 'data-k': 'turn', onclick: () => this.change((c, x) => edit.turnAround(c, x)) }, 'Turn the flow around')),
       el('section', { class: 'ed-form' },
-        this.text('Name', 'id', l.id, (v) => { const w = edit.badName(g, v, l.id); if (w) return w; this.change((c, x) => edit.renameLine(c, x, v)); }, 24),
+        this.text('Name', 'id', l.id, (v) => { const w = edit.badName(g, v, l.id); if (w) return w; this.change((c, x) => edit.renameLine(c, x, v), { renamed: true }); }, 24),
         this.number('Pipe size DN', 'dn', l.dn || '', (v) => this.change((c, x) => { x.dn = v; }), 'mm', [6, 2000])),
       el('section', { class: 'ed-links' }, el('h2', {}, valves.length ? 'Its valves' : 'No valve on it'), valves.map(([, i]) => this.row('valve', i, `on${i}`)), el('div', { class: 'ed-two' }, el('button', { 'data-k': 'add-valve', onclick: () => { this.fresh = true; this.change((c, x) => `${edit.addValve(c, x).tag} added.`, { select: (c) => ({ kind: 'valve', i: c.valves.length - 1 }) }); } }, 'Add a valve'))),
       el('div', { class: 'ed-narrow ed-tip' }, el('p', {}, this.pulling(l)), !this.view.onPrint || edit.bendable(g, l, true) ? null : this.lookB()),
@@ -354,7 +357,7 @@ class Editor {
     const g = this.graph;
     return [this.head('valve', v.tag || 'Valve', v.kind === 'control' ? 'Control valve' : 'Hand valve'),
       el('section', { class: 'ed-form' },
-        this.text('Tag', 'tag', v.tag || '', (t) => { const w = t && edit.badName(g, t, v.tag); if (w) return w; this.change((c, x) => edit.renameValve(c, x, t)); }, 24),
+        this.text('Tag', 'tag', v.tag || '', (t) => { const w = t && edit.badName(g, t, v.tag); if (w) return w; this.change((c, x) => edit.renameValve(c, x, t), { renamed: true }); }, 24),
         v.tag ? null : el('p', {}, 'Only valves with a tag count as a possible failure.'),
         this.text('Name', 'name', v.name || '', (t) => this.change((c, x) => { if (t) x.name = t; else delete x.name; }), 60),
         this.select_('Type', 'kind', [['hand', 'Hand valve'], ['control', 'Control valve']], v.kind, (t) => this.change((c, x) => { x.kind = t; })),

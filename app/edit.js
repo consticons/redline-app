@@ -194,6 +194,9 @@ function onPaper(g, fn) {
 const names = (g) => new Set([...g.equipment.map((e) => e.tag), ...g.lines.map((l) => l.id), ...g.valves.map((v) => v.tag).filter(Boolean)]);
 // Doubts about parts that a change has removed, such as the valves of a deleted line, go with them.
 export function doubtsLeft(before, g, uncertain) { const was = names(before), now = names(g); return uncertain.filter((u) => !was.has(u.where) || now.has(u.where)); }
+// A new tag settles what was open about the tag. Every other doubt about the part goes along.
+const ABOUT_TAG = /made up\.$|appears twice|found twice|more than once|[Ii]ts tag |^No tag|It was called |another tag/;
+export const renameDoubts = (uncertain, old, now) => uncertain.flatMap((u) => (u.where !== old ? [u] : ABOUT_TAG.test(u.text ?? '') ? [] : [{ ...u, where: now ?? '' }]));
 function freeName(g, prefix) { // continues the numbers of the drawing: P-701, P-702 …
   const used = names(g), count = {};
   for (const e of g.equipment) { const n = Math.floor((/\d{3,}/.exec(e.tag)?.[0] ?? 100) / 100) * 100; count[n] = (count[n] || 0) + 1; }
