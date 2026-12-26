@@ -65,3 +65,38 @@ test('what is wrong gets a code', () => {
   assert.deepEqual(bad((p) => { p.pipes[0].to = { item: 'nobody' }; }), ['missing-ref']); assert.ok(bad((p) => { p.items[1].id = 'i-t1'; }).includes('id-twice')); assert.deepEqual(bad((p) => { p.version = 1; }), ['format']);
   assert.deepEqual(bad((p) => { p.items[0].props.height = 3; delete p.items[0].origin['*']; }), ['no-origin']); assert.deepEqual(bad((p) => { p.items[2].kind = 'valve'; }), ['type']); assert.deepEqual(bad((p) => { p.pipes[2].to = { ...p.pipes[1].to }; }), ['port-shared']); assert.deepEqual(errors(null), ['format']);
 });
+
+// Found by an independent check.
+const build = (types) => { const p = M.newPlant(), x = Object.fromEntries(Object.entries(types).map(([k, type]) => [k, M.addItem(p, { type, tag: k })])), pipe = (from, to, more) => M.addPipe(p, { from: x[from] ?? from, to: x[to] ?? to, ...more }); return { p, x, pipe }; };
+const tags = (p, run) => [run.from.item, run.to.item].map((id) => p.items.find((i) => i.id === id).tag);
+test('a relief valve branches off and the main line goes on', () => {
+  for (const relief of ['valve-relief', 'rupture-disc']) {
+    const { p, x, pipe } = build({ P: 'pump', J: 'junction', SV: relief, W: 'connector-waste', U: 'consumer' });
+    pipe('P', 'J'); pipe('J', 'SV'); pipe('SV', 'W'); pipe('J', 'U');
+    const main = M.runsOf(p).find((r) => r.from.item === x.P.id); assert.deepEqual(tags(p, main), ['P', 'U']); fine(p);
+  }
+});
+test('a ring main starts where it is fed, and a circle keeps every part in it', () => {
+  const { p, x, pipe } = build({ P: 'pump', J0: 'junction', J1: 'junction', J2: 'junction', U1: 'consumer', U2: 'consumer' }), ring = M.addLine(p, { number: 'R' });
+  for (const [a, b] of [['J0', 'J1'], ['J1', 'J2'], ['J2', 'J0']]) pipe(a, b, { line: ring }); pipe('P', 'J0'); pipe('J1', 'U1'); pipe('J2', 'U2');
+  const runs = M.runsOf(p), main = runs.find((r) => r.from.item === x.P.id); assert.equal(main.pipes.length, 4); assert.equal(main.to.item, x.J0.id); assert.equal(runs.length, 3);
+  assert.deepEqual(main.branches.map((b) => [b.item, b.run === main.id]).sort(), [[x.J0.id, true], [x.J1.id, false], [x.J2.id, false]].sort()); fine(p);
+  const two = build({ V1: 'valve', V2: 'valve' }); two.pipe('V1', 'V2'); two.pipe('V2', 'V1'); const [circle] = M.runsOf(two.p); assert.deepEqual(circle.on.map((o) => o.item).sort(), [two.x.V1.id, two.x.V2.id].sort()); assert.deepEqual(circle.branches, []); fine(two.p);
+});
+test('two ends of one pipe never share a port', () => { const { p, pipe, x } = build({ E: 'pump' }), q = pipe({ item: x.E.id, port: 'out' }, { item: x.E.id, port: 'out' }); assert.notEqual(q.from.port, q.to.port); fine(p); });
+test('what the second pipe says is kept when two become one', () => {
+  const { p, x, pipe } = build({ P: 'pump', RD: 'reducer', T: 'tank' }), a = M.addLine(p, { number: 'A' }), b = M.addLine(p, { number: 'B' });
+  M.setValue(b, 'dn', 50, { by: 'user' }); const one = pipe('P', 'RD', { line: a }), two = pipe('RD', 'T', { line: b }); M.addDoubt(p, { on: two, code: 'size-guess' }); M.addDoubt(p, { on: b, code: 'value-guess' });
+  M.remove(p, x.RD); assert.deepEqual(M.valueOf(p, one.id, 'dn'), { value: 50, by: 'user' }); assert.deepEqual(p.doubts.map((d) => d.on).sort(), [one.id, a.id].sort()); assert.deepEqual(p.lines.map((l) => l.number), ['A']); fine(p);
+});
+test('no junction stays behind without its pipes', () => {
+  const { p, x, pipe } = build({ P: 'pump', J: 'junction', U: 'consumer', T: 'tank' }); pipe('P', 'J'); pipe('J', 'U'); const side = pipe('J', 'T');
+  M.remove(p, side); assert.equal(p.pipes.length, 1); assert.ok(!p.items.some((i) => i.id === x.J.id)); fine(p);
+  const lone = build({ P: 'pump', J: 'junction' }), only = lone.pipe('P', 'J'); lone.pipe('J', 'J'); M.remove(lone.p, only); fine(lone.p);
+  const open = build({ P: 'pump', J: 'junction' }); open.pipe('P', 'J'); M.remove(open.p, open.x.P); fine(open.p);
+});
+test('the check sees these contradictions', () => {
+  const { p, x, pipe } = build({ P: 'pump', I: 'instrument', C1: 'connector-sheet', C2: 'connector-sheet', T: 'tank' }), s = M.addSheet(p, { size: [100, 100] }); x.C1.sheet = x.C2.sheet = s.id;
+  pipe('P', 'I'); pipe('C1', 'T'); pipe('P', 'C1'); M.addSignal(p, { from: s, to: p.id, kind: 'informs' }); M.addLink(p, { from: x.C1, to: x.C2 }); M.addGroup(p, { items: [x.P, x.P], needed: 2 });
+  const codes = check(p).map((c) => c.code); for (const code of ['pipe-at-instrument', 'missing-ref', 'link-same-sheet', 'group-twice', 'connector-many']) assert.ok(codes.includes(code), code);
+});

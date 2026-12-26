@@ -81,3 +81,18 @@ test('whatever is changed, the old app gets a graph that it can work with', () =
     const direct = new Set(graph.lines.map((l) => l.id)); assert.equal(direct.size, graph.lines.length); for (const l of graph.lines) for (const E of [l.from, l.to]) assert.ok(E.label || graph.equipment.some((x) => x.tag === E.tag) || direct.has(E.line));
   }
 });
+test('a ring main and a relief branch lose the same in the old view', () => {
+  const build = (ring) => {
+    const p = M.newPlant(), s = M.addSheet(p, { size: [1600, 900] }).id, add = (type, tag, at) => M.addItem(p, { type, tag, sheet: s, at }), pipe = (a, b, line) => M.addPipe(p, { from: a, to: b, sheet: s, line, path: [a.at, b.at] });
+    const P = add('pump', 'P-1', [100, 450]), U = add('consumer', 'U-1', [1400, 450]), J = add('junction', undefined, [400, 450]);
+    if (ring) { const K = add('junction', undefined, [800, 200]), L = add('junction', undefined, [800, 700]), line = M.addLine(p, { number: 'R' }); pipe(J, K, line); pipe(K, L, line); pipe(L, J, line); pipe(P, J); pipe(K, U); }
+    else { const V = add('valve-relief', 'SV-1', [400, 200]), W = add('connector-waste', undefined, [600, 200]); pipe(P, J); pipe(J, V); pipe(V, W); pipe(J, U); }
+    p.purpose = { at: [U.id] }; return p;
+  };
+  for (const ring of [false, true]) { const { graph } = toGraph(build(ring)), g = derive(graph).graph, lost = Object.fromEntries(rank(model(g)).map((x) => [x.tag, x.lost])); assert.equal(Math.round(lost['P-1']), 1, `${ring ? 'ring' : 'relief'}: ${JSON.stringify(graph.lines.map((l) => [l.id, l.from, l.to]))}`); }
+});
+test('a valve at the end of a pipe does not turn into the label of that end', () => {
+  const p = M.newPlant(), s = M.addSheet(p, { size: [1600, 900] }).id, add = (type, tag, at) => M.addItem(p, { type, tag, sheet: s, at }), pipe = (a, b) => M.addPipe(p, { from: a, to: b, sheet: s, path: [a.at, b.at] });
+  const T = add('tank', 'T-1', [100, 300]), P = add('pump', 'P-1', [700, 300]), J = add('junction', undefined, [400, 300]), V = add('valve', 'V-9', [400, 600]); pipe(T, J); pipe(J, P); pipe(J, V);
+  const back = fromGraph(toGraph(p).graph); assert.ok(!back.items.some((i) => i.label === 'V-9')); assert.deepEqual(back.items.filter((i) => i.kind === 'connector').map((i) => i.type), ['connector-open']);
+});

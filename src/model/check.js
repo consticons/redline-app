@@ -58,16 +58,19 @@ export function check(plant) {
     for (const side of ['from', 'to']) {
       const item = ix.item(p[side].item), { port } = p[side];
       if (!item) say('error', p.id, 'missing-ref', `The item "${p[side].item}" is not in the plant.`);
+      else if (item.kind === 'instrument') say('error', p.id, 'pipe-at-instrument', `A pipe ends at the instrument ${nameOf(item)}. An instrument has signals only.`);
       else if (port !== undefined && !item.ports?.some((q) => q.id === port)) say('error', p.id, 'port', `${nameOf(item)} has no port "${port}".`);
     }
     if (p.from.item === p.to.item) say('warn', p.id, 'to-itself', 'This pipe starts and ends at the same part.');
   }
   const used = new Set(); // two pipes at one port would be a junction that nobody drew
   for (const p of plant.pipes) for (const side of ['from', 'to']) { const { item, port } = p[side], k = `${item} ${port}`; if (port === undefined) continue; if (used.has(k)) say('error', p.id, 'port-shared', 'Another pipe is at the same port. Use a junction or a second port.'); used.add(k); }
-  for (const s of plant.signals) { known(s, s.from, 'The start'); known(s, s.to, 'The end'); }
+  for (const s of plant.signals) for (const [id, what] of [[s.from, 'The start'], [s.to, 'The end']]) if (!ix.item(id) && !ix.pipe(id)) say('error', s.id, 'missing-ref', `${what} "${id}" is no item or pipe of the plant.`);
+  for (const e of plant.items) if (e.kind === 'connector' && ix.pipesAt(e.id).length > 1) say('warn', e.id, 'connector-many', 'More than one pipe ends at this connector.');
   const linked = new Set();
+  for (const k of plant.links) if (ix.item(k.from)?.sheet && ix.item(k.from).sheet === ix.item(k.to)?.sheet) say('warn', k.id, 'link-same-sheet', 'Both connectors of this link are on the same sheet.');
   for (const k of plant.links) for (const id of [k.from, k.to]) { const e = ix.item(id); if (e?.type !== 'connector-sheet') say('error', k.id, 'link', 'A link joins two connectors to other sheets.'); if (linked.has(id)) say('error', k.id, 'link-twice', 'This connector has two links.'); linked.add(id); }
-  for (const r of plant.groups) { for (const id of r.items) is('items', r, id, 'The item'); if (r.needed > r.items.length) say('error', r.id, 'group', 'More are needed than there are.'); }
+  for (const r of plant.groups) { for (const id of r.items) is('items', r, id, 'The item'); if (r.needed > r.items.length) say('error', r.id, 'group', 'More are needed than there are.'); if (new Set(r.items).size < r.items.length) say('error', r.id, 'group-twice', 'An item is twice in this group.'); }
   for (const d of plant.doubts) known(d, d.on, 'The part');
   for (const id of plant.purpose?.at ?? []) if (!ix.item(id)) say('error', plant.id, 'missing-ref', `The output "${id}" is not in the plant.`);
   return out;

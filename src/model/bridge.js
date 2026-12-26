@@ -196,8 +196,8 @@ export function toGraph(p) {
     for (const [side, i] of [['from', 0], ['to', -1]]) {
       const E = at(r, side), item = ix.item(E.item), h = hangs.get(`${r.id} ${side}`);
       if (typeAt.has(E.item)) { const port = chosen.get(`${E.item} ${E.port ?? `${r.id} ${side}`}`), e = equipment[machines.indexOf(item)]; l[side] = { tag: names.get(E.item), port, ...port2(e, port, l.path.at(i)) }; }
-      else if (h && h.on !== r) l[side] = { line: byRun.get(h.on.id) };
-      else l[side] = { label: item.label || (item.kind === 'connector' && item.to ? `Sheet ${item.to}` : item.tag || OPEN) };
+      else if (h && (h.on !== r || (h.t > 1e-4 && h.t < 1 - 1e-4))) l[side] = { line: byRun.get(h.on.id) };
+      else l[side] = { label: item.label || (item.kind === 'connector' && item.to ? `Sheet ${item.to}` : (item.kind === 'equipment' && item.tag) || OPEN) };
     }
     return l;
   });
