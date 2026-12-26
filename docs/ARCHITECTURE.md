@@ -105,8 +105,8 @@ One owner per file. If you need something in a file of somebody else, send its o
 
 | Area | Owns | Old files it replaces and looks after until then |
 |---|---|---|
-| **Model** | `src/model/`, `docs/ARCHITECTURE.md`, `app/storage/`, `app/work.js`, `supabase/migrations/` | `app/drawing.schema.json`, `app/files/json.js`, `app/model.js` |
-| **Reading** | `src/read/`, `supabase/functions/read-drawing/`, `scripts/ai-check.mjs`, `tests/plans/` | `app/files/` (without `json.js`), `app/read.js`, `app/read-picture.js`, `app/read-file.mjs` |
+| **Model** | `src/model/`, `docs/ARCHITECTURE.md`, `app/storage/`, `app/work.js`, `supabase/migrations/` | `app/drawing.schema.json`, `app/files/json.js`, `app/files/repair.js`, `app/model.js` |
+| **Reading** | `src/read/`, `supabase/functions/read-drawing/`, `scripts/ai-check.mjs`, `tests/plans/` | `app/files/` (without `json.js` and `repair.js`), `app/read.js`, `app/read-picture.js`, `app/read-file.mjs` |
 | **3D** | `src/twin/` | `src/scene/`, `src/plants/`, `src/tags.js`, `app/adapter.js`, `app/build.js`, `app/build.worker.js`, `app/plant-view.js` (only the stage in it) |
 | **Failures** | `src/failures/`, a new edge function for the AI part | `src/engine/`, `src/failure.js`, `app/dependencies.js`, `app/standby.js`, `app/repair.js` |
 | **Screens** | `app/screens/`, `app/main.js`, `app/router.js`, `app/ui.js`, all CSS, `index.html`, a new `app/panel.js` for the controls beside the 3D view | `app/edit.js`, `app/sheet.js`, `app/sheet-view.js`, `app/drawn.js`, `app/reading.js`, `app/save-panel.js`, `app/saved-list.js` |
