@@ -1,5 +1,8 @@
-// From the text of an SVG file, or from the shapes of a PDF page, to a raw graph.
+// From the text of an SVG file, or from the shapes of a PDF page, to a graph.
+// Two readers take turns: the first one is exact on simple plans and gives up on
+// real ones, where the reader in src/read takes over.
 // Runs in a worker in the browser, see index.js, and directly in tests.
+import { planGraph } from '../../src/read/plan-graph.js';
 import { FileError } from './error.js';
 import { readPlan } from './plan.js';
 import { readSvg } from './svg.js';
@@ -7,12 +10,23 @@ import { readSvg } from './svg.js';
 export const isScan = ({ shapes, pictures }) => pictures > 0 && shapes.filter((q) => q.stroke === 'dark' || q.fill === 'dark').length < 12;
 const SCAN = 'This file holds a photo or a scan of a drawing. Automatic reading of those is not available yet. You can build the plant in the editor, on top of the picture.';
 
-// -> { found } or { problem, box }, plain data in both cases. Other errors are thrown.
+// The first reader is believed if it asks fewer than two questions per machine. On
+// simple plans it asks less than that, on real ones far more.
+const WEAK = 2, TOO_LARGE = 60_000; // questions per machine, shapes
+
+// -> { found }, { read } or { problem, box }, plain data in all cases. Other errors are thrown.
 export function understand({ svg, raw }) {
-  let box = raw?.box;
+  let box = raw?.box, plan, found = null, problem = null;
+  const fail = (e) => { if (e instanceof FileError || e.name === 'FileError') return { message: e.message, draw: e.draw, scan: e.scan }; throw e; };
   try {
-    const plan = raw ?? readSvg(svg); box = plan.box;
+    plan = raw ?? readSvg(svg); box = plan.box;
     if (isScan(plan)) throw new FileError(SCAN, { draw: true, scan: true });
-    return { found: readPlan(plan) };
-  } catch (e) { if (e instanceof FileError) return { problem: { message: e.message, draw: e.draw, scan: e.scan }, box }; throw e; }
+  } catch (e) { return { problem: fail(e), box }; }
+  try { found = readPlan(plan); } catch (e) { problem = fail(e); }
+  if (found && found.uncertain.length < WEAK * found.plant.equipment.length) return { found };
+  if (plan.shapes.length < TOO_LARGE) {
+    try { const read = planGraph(plan); if (read && (found || read.tagged > 1)) return { read }; } // a jumble of lines is no plant
+    catch (e) { if (!found && !problem) throw e; console.error(e); }
+  }
+  return found ? { found } : { problem, box };
 }

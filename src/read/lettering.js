@@ -2,10 +2,10 @@
 // This reads such letters by comparing their strokes with the usual plotter font.
 // The shapes are the Hershey Simplex font, which AutoCAD calls simplex and romans.
 // Digitised by Dr. A. V. Hershey, U.S. National Bureau of Standards.
-import { Grid, boxOf, centre, dist, grow, has, holds, join, lengthOf, meets, nearest, tall, wide } from './geometry.js';
+import { Grid, boxOf, centre, crossing, dist, grow, has, holds, join, lengthOf, meets, nearest, segments, tall, wide } from './geometry.js';
 
 // Each letter is 21 high, y runs down. Strokes are parted by |.
-const FONT = {
+export const FONT = {
   0: '6,0 3,1 1,4 0,9 0,12 1,17 3,20 6,21 8,21 11,20 13,17 14,12 14,9 13,4 11,1 8,0 6,0', 1: '0,4 2,3 5,0 5,21', 2: '1,5 1,4 2,2 3,1 5,0 9,0 11,1 12,2 13,4 13,6 12,8 10,11 0,21 14,21',
   3: '2,0 13,0 7,8 10,8 12,9 13,10 14,13 14,15 13,18 11,20 8,21 5,21 2,20 1,19 0,17', 4: '10,21 10,0 0,14 15,14', 5: '12,0 2,0 1,9 2,8 5,7 8,7 11,8 13,10 14,13 14,15 13,18 11,20 8,21 5,21 2,20 1,19 0,17',
   6: '12,3 11,1 8,0 6,0 3,1 1,4 0,9 0,14 1,18 3,20 6,21 7,21 10,20 12,18 13,15 13,14 12,11 10,9 7,8 6,8 3,9 1,11 0,14', 7: '0,0 14,0 4,21', 8: '5,0 2,1 1,2 1,5 2,7 4,8 8,9 11,10 13,12 14,14 14,17 13,19 12,20 9,21 5,21 2,20 1,19 0,17 0,14 1,12 3,10 6,9 10,8 12,7 13,5 13,2 12,1 9,0 5,0',
@@ -17,6 +17,7 @@ const FONT = {
   R: '0,21 0,0 9,0 12,1 13,2 14,4 14,6 13,8 12,9 9,10 0,10|7,10 14,21', S: '14,3 12,1 9,0 5,0 2,1 0,3 0,5 1,7 2,8 4,9 10,11 12,12 13,13 14,15 14,18 12,20 9,21 5,21 2,20 0,18', T: '7,0 7,21|0,0 14,0', U: '0,0 0,15 1,18 3,20 6,21 8,21 11,20 13,18 14,15 14,0',
   V: '0,0 8,21 16,0', W: '0,0 5,21 10,0 15,21 20,0', X: '0,0 14,21|14,0 0,21', Y: '0,0 8,10 8,21|16,0 8,10', Z: '0,0 14,0 0,21 14,21',
 };
+const crossed = (a, b) => segments(a).some((s) => segments(b).some((r) => crossing(s, r) !== null)); // the strokes of an X
 const PLAIN = new Set('1ILTVXO0-./"'); // could also be a piece of a symbol
 const dots = (lines, step) => lines.flatMap((pts) => { const out = [pts[0]]; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(dist(a, b) / step)); for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); } return out; });
 const LETTERS = Object.entries(FONT).map(([s, d]) => { const lines = d.split('|').map((l) => l.split(' ').map((p) => p.split(',').map((v) => v / 21))), b = boxOf(lines.flat()); return { s, lines, w: wide(b), dots: dots(lines, 0.07), long: lines.reduce((n, l) => n + lengthOf(l), 0) }; });
@@ -38,7 +39,7 @@ export function lettering(shapes, notes = [], T) {
   const seen = new Set(), groups = [];
   for (const x of small) {
     if (seen.has(x)) continue; const g = [x]; seen.add(x); let b = x.b;
-    for (const a of g) for (const o of grid.near(grow(a.b, 0.05))) if (!seen.has(o) && o.q.ink === a.q.ink && Math.abs(o.q.w - a.q.w) < 0.1 * a.q.w && (o.pts.some((p) => nearest(a.pts, p).d < e()) || a.pts.some((p) => nearest(o.pts, p).d < e()))) { seen.add(o); g.push(o); b = join(b, o.b); }
+    for (const a of g) for (const o of grid.near(grow(a.b, 0.05))) if (!seen.has(o) && o.q.ink === a.q.ink && Math.abs(o.q.w - a.q.w) < 0.1 * a.q.w && (o.pts.some((p) => nearest(a.pts, p).d < e()) || a.pts.some((p) => nearest(o.pts, p).d < e()) || crossed(a.pts, o.pts))) { seen.add(o); g.push(o); b = join(b, o.b); }
     if (g.length < 7 && Math.max(wide(b), tall(b)) < 1.3 * to) groups.push({ g, b, ink: x.q.ink });
   }
   for (const turned of [false, true]) {

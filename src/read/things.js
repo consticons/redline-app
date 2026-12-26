@@ -98,6 +98,11 @@ export function things(shapes, words, T, listed) {
   for (const m of machines) m.look = looks(m, T);
   return { machines, signs, bubbles, motors, flags, notes, arrows: heads.arrows, dots, bows, hatches: hatch.marks, lines, zones: zones.map((z) => z.b), used };
 }
+// Of the corners of a triangle on a circle, the one that points along an axis.
+function apex(tips, e) {
+  const p = tips.filter((a, i) => tips.findIndex((b) => dist(a, b) < e) === i), ahead = (a) => p.filter((q) => q !== a).flatMap((q, i, l) => l.slice(i + 1).map((r) => [q, r])).some(([q, r]) => Math.abs(dist(a, q) - dist(a, r)) < e && Math.min(...unit(mid(q, r), a).map(Math.abs)) < 0.1);
+  return (p.length > 2 && p.find(ahead)) || tips[0];
+}
 const touches = (a, b, e) => a.pts.some((p) => nearest(b.pts, p, b.closed).d < e) || b.pts.some((p) => nearest(a.pts, p, a.closed).d < e);
 const mids = (pts) => segments(pts).map(([a, b]) => mid(a, b));
 
@@ -126,7 +131,7 @@ function looks(m, T) {
   const zigzag = inner.some((q) => !q.curved && q.pts.length > 3 && segments(q.pts).filter((s) => !square(s)).length > 1);
   if (main.round) {
     const r = (w + h) / 4, tips = slant.flatMap(([p, q]) => [p, q]).filter((p, i, l) => Math.abs(dist(p, [cx, cy]) - r) < 0.12 * r && l.some((o, j) => j !== i && dist(o, p) < 0.12 * r)); // two strokes that meet on the circle
-    if (tips.length && !zigzag) { const u = unit([cx, cy], tips[0]), out = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((a, d) => (dot(d, u) > dot(a, u) ? d : a)); return { type: 'pump', sure: 0.85, out }; }
+    if (tips.length && !zigzag) { const u = unit([cx, cy], apex(tips, 0.12 * r)), out = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((a, d) => (dot(d, u) > dot(a, u) ? d : a)); return { type: 'pump', sure: 0.85, out }; }
     return zigzag || slant.length > 2 ? { type: 'exchanger', sure: 0.8 } : { type: 'unknown', sure: 0.2 };
   }
   const X = slant.filter(([p, q]) => Math.abs(p[0] - q[0]) > 0.6 * w && Math.abs(p[1] - q[1]) > 0.6 * h).length; if (X >= 2 && !main.curved) return { type: 'exchanger-plate', sure: 0.7 };
