@@ -9,7 +9,9 @@ import { openPdf, readPdf } from './pdf.js';
 import { group, link, read } from './index.js';
 import { FONT, lettering } from './lettering.js';
 import { counter } from './drawing.js';
-import { connected, fit, headers } from './plan-graph.js';
+import { Grid } from './geometry.js';
+import { readSvg } from './svg.js';
+import { connected, fit, headers, planGraph } from './plan-graph.js';
 import { solid } from './symbols.js';
 import { sortWords } from './words.js';
 
@@ -62,6 +64,13 @@ test('a small plant: machines, a valve and the way it flows', async () => {
   assert.deepEqual(plant.pipes.map((q) => `${name(q.from)} > ${name(q.to)}`).sort(), ['P-102 > valve', 'T-101 > P-102', 'valve > T-103']);
 });
 
+test('what the app gets for the small plant', () => {
+  const read = planGraph(readSvg(SVG));
+  assert.deepEqual(read.graph.equipment.map((e) => e.tag).sort(), ['P-102', 'T-101', 'T-103']);
+  assert.ok(read.uncertain.every((u) => u.where === 'Plant' || read.graph.equipment.some((e) => e.tag === u.where)));
+  assert.ok(read.uncertain.some((u) => u.where === 'Plant'), 'doubts about lines are not dropped');
+});
+
 test('simple plans stay with the first reader', async () => {
   const known = JSON.parse(fs.readFileSync('tests/plans/expected.json', 'utf8'));
   for (const file of Object.keys(known)) {
@@ -82,10 +91,17 @@ test('a header with two open ends starts at the branch that feeds it', () => {
     { id: 'H', from: { label: 'x' }, to: { label: 'y' }, path: [[0, 0], [100, 0]] },
     { id: 'IN', from: { tag: 'P-1' }, to: { line: 'H' }, path: [[40, 50], [40, 0]] },
     { id: 'OUT', from: { line: 'H' }, to: { tag: 'T-1' }, path: [[20, 0], [20, -50]] },
+    { id: 'SIDE', from: { line: 'IN' }, to: { tag: 'T-2' }, path: [[40, 30], [90, 30]] },
   ], valves: [{ line: 'H', x: 10, y: 0 }, { line: 'H', x: 70, y: 0 }] };
   headers(graph);
-  const [h, stub, out] = graph.lines;
+  const [h, stub, out, side] = graph.lines;
+  assert.equal(side.from.line, 'H'); // it takes off what is now part of the header
   assert.deepEqual([h.from, h.to, h.path], [{ tag: 'P-1' }, { label: 'y' }, [[40, 50], [40, 0], [100, 0]]]);
   assert.deepEqual([stub.from, stub.to, stub.path], [{ label: 'x' }, { line: 'H' }, [[0, 0], [40, 0]]]);
   assert.equal(out.from.line, 'IN'); assert.deepEqual(graph.valves.map((v) => v.line), ['IN', 'H']);
+});
+
+test('the grid holds shapes of any size', () => {
+  const g = new Grid(1).add([0, 0, 1e300, 1e300], 'far').add([0, 0, Infinity, 1], 'endless').add([5, 5, 6, 6], 'small');
+  assert.deepEqual([...g.near([5, 5, 5.5, 5.5])].sort(), ['far', 'small']); assert.equal(g.near([0, 0, 1e9, 1e9]).size, 3);
 });

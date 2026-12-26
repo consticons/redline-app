@@ -55,9 +55,19 @@ export const upright = ([a, b], tol = 0.02) => Math.abs(a[0] - b[0]) <= tol * Ma
 export const square = (s, tol) => flat(s, tol) || upright(s, tol); // runs along an axis
 
 // Finds things by place, so that large drawings stay fast.
+const CELLS = 10_000; // what covers more cells than this is kept aside, a file may hold any number
 export class Grid {
-  constructor(size) { this.size = size; this.cells = new Map(); }
+  constructor(size) { this.size = size; this.cells = new Map(); this.big = []; this.all = []; }
+  wide(b) { const s = this.size; return !((Math.floor(b[2] / s) - Math.floor(b[0] / s) + 1) * (Math.floor(b[3] / s) - Math.floor(b[1] / s) + 1) <= CELLS); }
   each(b, f) { const s = this.size; for (let i = Math.floor(b[0] / s); i <= Math.floor(b[2] / s); i++) for (let j = Math.floor(b[1] / s); j <= Math.floor(b[3] / s); j++) f(`${i},${j}`); }
-  add(b, item) { this.each(b, (k) => { let c = this.cells.get(k); if (!c) this.cells.set(k, (c = [])); c.push({ b, item }); }); return this; }
-  near(b) { const out = new Set(); this.each(b, (k) => { for (const e of this.cells.get(k) ?? []) if (meets(e.b, b)) out.add(e.item); }); return out; }
+  add(b, item) {
+    const e = { b, item }; this.all.push(e);
+    if (this.wide(b)) this.big.push(e); else this.each(b, (k) => { let c = this.cells.get(k); if (!c) this.cells.set(k, (c = [])); c.push(e); });
+    return this;
+  }
+  near(b) {
+    const out = new Set(), take = (list) => { for (const e of list) if (meets(e.b, b)) out.add(e.item); };
+    if (this.wide(b)) take(this.all); else { take(this.big); this.each(b, (k) => take(this.cells.get(k) ?? [])); }
+    return out;
+  }
 }

@@ -25,7 +25,11 @@ export function understand({ svg, raw }) {
   try { found = readPlan(plan); } catch (e) { problem = fail(e); }
   if (found && found.uncertain.length < WEAK * found.plant.equipment.length) return { found };
   if (plan.shapes.length < TOO_LARGE && (found || (plan.texts?.length ?? 0) > 3)) { // without a first reading, a drawing needs texts
-    try { const read = planGraph(plan); if (read && (found || read.tagged > 1)) return { read }; } // a jumble of lines is no plant
+    try {
+      const read = planGraph(plan);
+      if (read?.tooMany && !found) problem = { message: `This plant has ${read.tooMany} machines, lines and valves. Redline can show at most 127.`, draw: true };
+      else if (read?.graph && (found || read.tagged > 1)) return { read }; // a jumble of lines is no plant
+    }
     catch (e) { if (e.name !== 'FileError') console.error(e); } // the first reading or its message stands
   }
   if (found) return { found };

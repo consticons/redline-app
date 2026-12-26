@@ -9,12 +9,21 @@ export function planGraph(raw) {
   if (!found.items.some((i) => i.kind === 'equipment') || !found.pipes.length) return null;
   const plant = { format: 'redline', version: 2, id: `plant-${Math.random().toString(36).slice(2, 10)}`, name: (t.name || 'My plant').slice(0, 80), sources: [], sheets: [{ id: 's-1', size: [w, h], ...(t.number ? { number: t.number } : {}) }], items: found.items, lines: found.lines, pipes: found.pipes, signals: found.signals, links: [], groups: [], doubts: found.doubts };
   group(plant, ids);
-  const { graph, uncertain } = toGraph(plant), machines = new Set(graph.equipment.map((e) => e.tag));
-  headers(graph); loops(graph); connected(graph); fit(graph, uncertain);
+  const { graph, uncertain, ids: from } = toGraph(plant), machines = new Set(graph.equipment.map((e) => e.tag));
+  // How many spares have to run is only a guess here, so the app asks and shows its answer as assumed.
+  const guessed = new Set(plant.groups.flatMap((g) => g.items)), own = new Set(plant.items.filter((i) => i.props?.capacity).map((i) => i.id));
+  for (const e of graph.equipment) if (guessed.has(from.get(e.tag)) && !own.has(from.get(e.tag))) delete e.capacity;
+  headers(graph); loops(graph);
+  const lost = connected(graph); fit(graph, uncertain);
   if (!graph.lines.length) return null;
+  const parts = graph.equipment.length + graph.lines.length + graph.valves.length; if (parts > MOST) return { tooMany: parts };
   const { w: W, h: H } = graph.sheet, f = Math.min(W / w, H / h);
-  // Only doubts about machines are shown. The others stay in the plant.
-  return { graph, tagged: found.items.filter((i) => i.kind === 'equipment' && i.tag).length, uncertain: uncertain.filter((u) => machines.has(u.where)), view: [-(W - w * f) / 2 / f, -(H - h * f) / 2 / f, W / f, H / f] };
+  return { graph, tagged: found.items.filter((i) => i.kind === 'equipment' && i.tag).length, uncertain: [...uncertain.filter((u) => machines.has(u.where)), ...summed(uncertain.filter((u) => !machines.has(u.where))), ...lost], view: [-(W - w * f) / 2 / f, -(H - h * f) / 2 / f, W / f, H / f] };
+}
+// A large sheet has hundreds of doubts about its lines. Each kind is said once, with how often.
+function summed(notes) {
+  const count = new Map(); for (const u of notes) count.set(u.text, (count.get(u.text) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([text, n]) => ({ where: 'Plant', text: n > 1 ? `${text} (${n} places)` : text }));
 }
 
 // The plant view cannot build a header with two open ends. Such a header starts or
@@ -32,9 +41,15 @@ export function headers(graph) {
       const pick = ['to', 'from'].flatMap((end) => graph.lines.map((b) => [b, end])).find(([b, end]) => { const E = b[end === 'to' ? 'from' : 'to']; return b !== a && b[end].line === a.id && !open(E) && !(E.line && hangs(byId.get(E.line), [a.id, b.id])); });
       if (!pick) continue;
       const [b, end] = pick, feeds = end === 'to', whole = a.path, [head, tail, at] = cut(whole, feeds ? b.path.at(-1) : b.path[0]);
+      // What hangs on the branch goes with it, into the line that now holds its path.
+      const onB = graph.lines.flatMap((c) => (c === a || c === b ? [] : ['from', 'to'].filter((side) => c[side].line === b.id).map((side) => [c, side])));
       for (const c of graph.lines) for (const side of ['from', 'to']) if (c !== a && c !== b && c[side].line === a.id) { const t = cut(whole, side === 'from' ? c.path[0] : c.path.at(-1))[2]; if (feeds ? t < at : t > at) c[side] = { line: b.id }; }
       if (feeds) { a.path = [...b.path, ...tail.slice(1)]; b.path = head; [a.from, b.from, b.to] = [b.from, a.from, { line: a.id }]; }
       else { a.path = [...head.slice(0, -1), ...b.path]; b.path = tail; [a.to, b.to, b.from] = [b.to, a.to, { line: a.id }]; }
+      for (const [c, side] of onB) c[side] = { line: a.id };
+      // The half that keeps the open end is a piece of the header and keeps its size and medium.
+      for (const k of ['dn', 'medium', 'main', 'service']) if (a[k] === undefined) delete b[k]; else b[k] = a[k];
+      if (!feeds && graph.goal === a.id) graph.goal = b.id; // the open outlet moved there
       for (const v of graph.valves) if (v.line === a.id || v.line === b.id) v.line = away(a.path, v) <= away(b.path, v) ? a.id : b.id;
       changed = true;
     }
@@ -45,6 +60,9 @@ export function headers(graph) {
 export function loops(graph) {
   const onto = new Map(graph.lines.filter((l) => l.from.line && l.from.line === l.to.line).map((l) => [l.id, l.from.line]));
   for (const l of graph.lines) for (const side of ['from', 'to']) for (let n = 0; n < onto.size && onto.has(l[side].line) && onto.get(l[side].line) !== l.id; n++) l[side] = { line: onto.get(l[side].line) };
+  // A loop with no valve and no takeoff has nothing that could fail, and may have no length in 3D.
+  const used = new Set([...graph.valves.map((v) => v.line), ...graph.lines.flatMap((l) => [l.from.line, l.to.line])]);
+  graph.lines = graph.lines.filter((l) => !onto.has(l.id) || used.has(l.id));
 }
 // The point of a path that is closest to q: how far off it is, and how far along.
 function near(path, [x, y]) {
@@ -65,8 +83,11 @@ export function connected(graph) {
   const up = new Map(graph.lines.map((l) => [l.id, l.id])), root = (id) => { while (up.get(id) !== id) id = up.get(id); return id; };
   for (const l of graph.lines) for (const E of [l.from, l.to]) if (E.line && up.has(E.line)) up.set(root(l.id), root(E.line));
   const used = new Set(graph.lines.filter((l) => l.from.tag || l.to.tag).map((l) => root(l.id)));
+  const lines = graph.lines.length, valves = graph.valves.length;
   graph.lines = graph.lines.filter((l) => used.has(root(l.id)));
   const left = new Set(graph.lines.map((l) => l.id)); graph.valves = graph.valves.filter((v) => left.has(v.line));
+  const gone = lines - graph.lines.length;
+  return gone ? [{ where: 'Plant', text: `${gone} lines and ${valves - graph.valves.length} valves that reach no machine are left out.` }] : [];
 }
 // The plant view shows at most 127 parts. Large sheets have far more hand valves
 // than anything else, so these are left out, those without a tag first.
