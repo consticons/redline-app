@@ -77,3 +77,9 @@
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones. Fingers were only imitated in Chromium.
 - The editor with a screen reader, and with more than 48 parts.
+
+## New 3D view (26 December 2026)
+
+- Done: `src/twin/` with layout, pipe routes and picture, screen `#/3d/<id>`, `npm run twin:test`, clicked through at 1440 × 900 and 390 × 844.
+- Open: failures in this view, large files are still refused on reading. Details in `docs/TWIN.md`.
+- Not verified: speed on a real graphics card, real public plans.

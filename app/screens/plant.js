@@ -3,7 +3,7 @@
 import { el } from '../ui.js';
 import { find, sheetOf } from '../work.js';
 import { sheetImage, fonts } from '../sheet.js';
-import { checkLink } from '../router.js';
+import { checkLink, twinLink } from '../router.js';
 import { buildPlant, GraphError } from '../build.js';
 import { read } from '../read.js';
 import { derive } from '../dependencies.js';
@@ -44,6 +44,8 @@ export async function plant({ id }, app) {
       view.unfold({ focus: reading.quick && !src.corrected && !src.isSaved }); // the focus was on Skip, which is gone
     } catch (e) {
       if (signal.aborted) return;
+      // Too many parts for this view is no dead end: the new 3D view has no limit.
+      if (e instanceof GraphError && e.problems.every((p) => / Redline can show at most /.test(p.text))) return fail('This plant is too large for the failure view', 'The new 3D view can show it.', { href: twinLink(src.id), label: 'Open the new 3D view' });
       if (e instanceof GraphError) return fail('This drawing has a problem', e.message);
       console.error(e);
       fail('The plant could not be built', 'Something in this drawing could not be turned into 3D. Try another one.');
@@ -52,6 +54,6 @@ export async function plant({ id }, app) {
 
   function stop(...what) { app.night(false); node.replaceChildren(message(...what).node); }
   function fail(...what) { if (!signal.aborted) stop(...what); }
-  const nav = () => [[['Check', el('span', { class: 'wide-only' }, ' the drawing')], editor], ['All drawings', '#/drawings']];
+  const nav = () => [[[el('span', { class: 'wide-only' }, 'New '), '3D'], twinLink(src.id)], [['Check', el('span', { class: 'wide-only' }, ' the drawing')], editor], ['All drawings', '#/drawings']];
   return { node, title: src.name, nav: nav(), leave() { quit.abort(); if (view && node.contains(view.node)) view.close(); } };
 }
