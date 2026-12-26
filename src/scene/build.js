@@ -22,7 +22,8 @@ function centreline(q) {
   const P = q.p3.map((p) => new THREE.Vector3(...p)), b = q.r * 2.2, out = [];
   const line = (a, c) => { const n = Math.max(1, Math.ceil(a.distanceTo(c) / 0.55)); for (let i = 0; i <= n; i++) out.push(a.clone().lerp(c, i / n)); };
   let cur = P[0].clone(); for (let i = 1; i < P.length - 1; i++) { const d1 = P[i].clone().sub(P[i - 1]).normalize(), d2 = P[i + 1].clone().sub(P[i]).normalize(); const k = Math.min(b, P[i].distanceTo(P[i - 1]) * 0.49, P[i].distanceTo(P[i + 1]) * 0.49); const a = P[i].clone().addScaledVector(d1, -k), c = P[i].clone().addScaledVector(d2, k); line(cur, a); for (let j = 1; j < 8; j++) { const t = (j / 8) * Math.PI / 2, s = Math.sin(t), co = 1 - Math.cos(t); out.push(a.clone().addScaledVector(d1, k * s).addScaledVector(d2, k * co)); } cur = c; } line(cur, P.at(-1));
-  const pts = out.filter((p, i) => !i || p.distanceTo(out[i - 1]) > 1e-4); let L = 0; const s = pts.map((p, i) => (L += i ? p.distanceTo(pts[i - 1]) : 0)); const S = s.map((v) => v / L);
+  const pts = out.filter((p, i) => !i || p.distanceTo(out[i - 1]) > 1e-4); let L = 0; const s = pts.map((p, i) => (L += i ? p.distanceTo(pts[i - 1]) : 0)); if (!L) pts.push(pts[0].clone()); // a pipe without length, both its ends lie on one spot
+  const S = L ? s.map((v) => v / L) : [0, 1];
   // add the corners of the 2D line so it stays crisp when flat
   const l2 = len(q.p2), c2 = []; let a = 0; for (let i = 1; i < q.p2.length - 1; i++) { a += Math.hypot(q.p2[i][0] - q.p2[i - 1][0], q.p2[i][1] - q.p2[i - 1][1]); for (const e of [-3, 0, 3]) c2.push((a + e) / l2); }
   const at3 = (t) => { let i = 1; while (i < S.length - 1 && S[i] < t) i++; const f = (t - S[i - 1]) / (S[i] - S[i - 1] || 1); return pts[i - 1].clone().lerp(pts[i], Math.max(0, Math.min(1, f))); };

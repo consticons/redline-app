@@ -3,6 +3,7 @@
 import { TYPES } from '../src/scene/types.js';
 import { low } from '../src/names.js';
 import { model } from './model.js';
+import { MAX_PARTS } from './adapter.js';
 import * as sim from '../src/engine/sim.js';
 
 export function suggestStandby(graph, tag) {
@@ -62,6 +63,8 @@ export const hasStandby = (graph) => graph.equipment.some((e) => e.standby);
 // Prepares the fix for the weakest machine, so that it can be shown without a wait.
 export function withStandby(graph) {
   if (hasStandby(graph)) return graph;
-  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = suggestStandby(graph, r.tag); if (s) return s.graph; }
+  // A proposal is an extra. It never pushes a full plant over what the view can show.
+  const fits = (g) => g.equipment.length + g.lines.length + (g.valves || []).length <= MAX_PARTS;
+  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = suggestStandby(graph, r.tag); if (s && fits(s.graph)) return s.graph; }
   return graph;
 }
