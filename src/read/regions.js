@@ -83,7 +83,7 @@ function titleOf(tables, frame, texts) {
   const [cx, cy] = centre(frame), low = tables.filter((t) => { const [x, y] = centre(t.box); return x > cx && y > cy; }).sort((a, b) => b.box[3] - a.box[3] || b.box[2] - a.box[2])[0]; if (!low) return {};
   const mine = texts.filter((t) => has(low.box, [t.x, t.y])).sort((a, b) => b.size - a.size), code = (s) => /\d/.test(s) && /^[A-Z0-9][A-Z0-9 ./_-]{2,30}$/i.test(s) && !/^\d{1,4}[-./]\d{1,2}[-./]\d{1,4}$/.test(s) && !/^\d+([.:/]\d+)?$/.test(s);
   const label = mine.find((t) => /^(drawing|dwg|drg|zeichnungs?)[ -.]*(no|nr|number|nummer)/i.test(t.s)), by = label && mine.filter((t) => t !== label && code(t.s) && t.y > label.y - 2 * label.size && t.y < label.y + 7 * label.size && t.x > label.x - 3 * label.size && Math.abs(t.x - label.x) < 25 * label.size).sort((a, b) => b.size - a.size)[0];
-  const words = mine.filter((t) => /\p{L}{3}/u.test(t.s) && !SAYS.test(t.s) && !code(t.s) && !/^p&ids?$/i.test(t.s)), name = words[0], more = name && words.find((t) => t !== name && t.size > 0.9 * name.size && Math.abs(t.y - name.y) < 2.5 * name.size && Math.abs(t.x - name.x) < 20 * name.size);
+  const words = mine.filter((t) => /\p{L}{4}/u.test(t.s) && !SAYS.test(t.s) && !code(t.s) && !/^p&ids?$/i.test(t.s)), name = words[0], more = name && words.find((t) => t !== name && t.size > 0.9 * name.size && Math.abs(t.y - name.y) < 2.5 * name.size && Math.abs(t.x - name.x) < 20 * name.size);
   const rev = mine.find((t) => /^rev(ision)?\.?[: ]*\w{1,3}$/i.test(t.s));
   return { number: by?.s ?? mine.find((t) => code(t.s) && /[A-Z]/.test(t.s))?.s, name: name && [name, more].filter(Boolean).sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.s).join(' '), revision: rev && /(\w{1,3})$/.exec(rev.s)[1] };
 }

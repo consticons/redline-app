@@ -9,6 +9,7 @@ import { openPdf, readPdf } from './pdf.js';
 import { group, link, read } from './index.js';
 import { FONT, lettering } from './lettering.js';
 import { counter } from './drawing.js';
+import { connected, fit, headers } from './plan-graph.js';
 import { solid } from './symbols.js';
 import { sortWords } from './words.js';
 
@@ -68,4 +69,23 @@ test('simple plans stay with the first reader', async () => {
     if (file.endsWith('.pdf')) { const doc = await openPdf(bytes, pdfjs, { verbosity: 0 }); what = { raw: await readPdf(doc.page, pdfjs) }; doc.close(); }
     assert.ok(understand(what).found, file);
   }
+});
+
+test('pipes without a machine and too many hand valves are left out', () => {
+  const graph = { equipment: [{ tag: 'T-1' }], lines: [{ id: 'A', from: { tag: 'T-1' }, to: { label: 'x' } }, { id: 'B', from: { line: 'A' }, to: { label: 'y' } }, { id: 'C', from: { label: 'u' }, to: { label: 'v' } }], valves: Array.from({ length: 130 }, () => ({ line: 'A', kind: 'hand' })).concat({ line: 'C', kind: 'hand' }) }, uncertain = [];
+  connected(graph); fit(graph, uncertain);
+  assert.deepEqual(graph.lines.map((l) => l.id), ['A', 'B']); assert.equal(graph.equipment.length + graph.lines.length + graph.valves.length, 127); assert.match(uncertain[0].text, /^6 hand valves/);
+});
+
+test('a header with two open ends starts at the branch that feeds it', () => {
+  const graph = { lines: [
+    { id: 'H', from: { label: 'x' }, to: { label: 'y' }, path: [[0, 0], [100, 0]] },
+    { id: 'IN', from: { tag: 'P-1' }, to: { line: 'H' }, path: [[40, 50], [40, 0]] },
+    { id: 'OUT', from: { line: 'H' }, to: { tag: 'T-1' }, path: [[20, 0], [20, -50]] },
+  ], valves: [{ line: 'H', x: 10, y: 0 }, { line: 'H', x: 70, y: 0 }] };
+  headers(graph);
+  const [h, stub, out] = graph.lines;
+  assert.deepEqual([h.from, h.to, h.path], [{ tag: 'P-1' }, { label: 'y' }, [[40, 50], [40, 0], [100, 0]]]);
+  assert.deepEqual([stub.from, stub.to, stub.path], [{ label: 'x' }, { line: 'H' }, [[0, 0], [40, 0]]]);
+  assert.equal(out.from.line, 'IN'); assert.deepEqual(graph.valves.map((v) => v.line), ['IN', 'H']);
 });
