@@ -83,3 +83,26 @@
 - Done: `src/twin/` with layout, pipe routes and picture, screen `#/3d/<id>`, `npm run twin:test`, clicked through at 1440 × 900 and 390 × 844.
 - Open: failures in this view, large files are still refused on reading. Details in `docs/TWIN.md`.
 - Not verified: speed on a real graphics card, real public plans.
+
+## Plan reader for real drawings (26 December 2026)
+
+**Done.** A second, rule-based reader in `src/read/` for drawings from engineering programs: title and equipment tables, ISO 10628 and ISA symbols, names drawn as strokes, leader tags, flow direction, spares. No AI and no cost per plan. The app keeps the first reader where it asks fewer than two questions per machine, so the simple plans are read as before, and takes the new one otherwise.
+
+**Measured** against truth files read off by hand from the pictures:
+
+| Drawings | Machines before | now | Pipe connections between machines before | now |
+|---|---|---|---|---|
+| 22 public DEXPI example sheets (11 drawings) | 30 of 82, 113 invented | 76 of 82, 13 invented | 13 of 176 | 141 of 176 |
+| 3 open sheets of the pilot set | 5 of 30 | 18 of 26, 8 invented | 0 of 41 | 9 of 33 |
+
+The two counts of the pilot set use different truth files and are not directly comparable. The reader was built while looking at the DEXPI sheets, so their numbers are higher than on a drawing it has never seen. The pilot sheets are the better guess, and there the connections are still weak.
+
+**Open.**
+- Connections on sheets with a lot of hand-drawn detail (the pilot set).
+- A plant of more than 127 parts: hand valves and pipes without a machine are left out, and the check step says so. Above that it is refused. The limit belongs to the old 3D view.
+- `app/adapter.js` can still stop with "no route found" for some drawings of the first reader. It belongs to the 3D view.
+- Scans need the AI service. There is no key, so it is not measured with the real service.
+
+**Checked** by a subagent that did not write the code. Seven findings, all fixed: a branch could be moved to the wrong supply (this changed failure results), doubts about lines were not shown, parts were left out without saying so, odd files could use up the memory, the 127 limit was skipped, a spare was not marked as assumed, tests missed the path of the app. The fixes were checked by the author and by tests only.
+
+**Not verified:** drawings from a running plant, speed on a real graphics card.

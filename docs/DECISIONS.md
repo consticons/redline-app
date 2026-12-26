@@ -208,3 +208,12 @@ Open points that were decided without asking: what was open, what was chosen, ho
 
 - **Open:** replace the old 3D stage at once, or put the new one beside it. **Chosen:** beside it, at `#/3d/<id>`, because the failure simulation depends on the old stage. **Change:** once `src/failures/` exists, feed its states into `Twin.states()` and let `#/plant` use the new view.
 - **Open:** what a failure drawing over 127 parts shows. **Chosen:** a button that opens the new 3D view (`app/screens/plant.js`). **Change:** remove that branch.
+
+## Plan reader for real drawings (26 December 2026)
+
+- **Open:** replace the first reader or keep both. **Chosen:** both. The first one is exact on simple plans, where the new one is weaker. **Change:** `WEAK` in `app/files/understand.js`.
+- **Open:** what to do with hundreds of doubts on a large sheet. **Chosen:** doubts about a machine are shown one by one, each other kind once with how often. **Change:** `summed` in `src/read/plan-graph.js`.
+- **Machines named alike with a letter (P-101A, P-101B)** are a group in which one is the spare. The app still asks whether one can run alone and marks its answer as assumed. **Change:** `group` in `src/read/index.js`.
+- **A plant of more than 127 parts** first loses hand valves, those without a tag first. **Change:** `fit` in `src/read/plan-graph.js`.
+- **A header with two open ends** starts or ends at one of its branches, because the old 3D view cannot build it. **Change:** `headers` in `src/read/plan-graph.js`.
+- **A full sheet for the AI service** may answer with up to 48,000 tokens. One reading then costs at most 1.01 $, with the fallback model 2.51 $, and `scripts/ai-check.mjs` stops at 5 $ per run. **Change:** `max_tokens` in `supabase/functions/read-drawing/model.js`, `BUDGET` in the script.
