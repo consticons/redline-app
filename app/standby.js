@@ -33,6 +33,7 @@ export function suggestStandby(graph, tag) {
     g.lines.push({ id: `${l.id}-${spare}`, dn: l.dn, service: l.service, main: l.main, standby: true, from: atEnd ? here : there, to: atEnd ? there : here, path: atEnd ? path : path.slice().reverse() });
   };
   ins.forEach((l) => branch(l, true)); outs.forEach((l) => branch(l, false));
+  if (g.equipment.length + g.lines.length + (g.valves || []).length > MAX_PARTS) return null; // the view could not show the plant any more
   for (const q of groups) q.fix = { ...(q.fix || {}), [spare]: q.m[tag] };
   for (const k of ['needs', 'stops']) if (g[k]?.[tag]) g[k][spare] = g[k][tag].slice(); // the same machine needs the same things
   return { graph: g, tag: spare };
@@ -63,8 +64,6 @@ export const hasStandby = (graph) => graph.equipment.some((e) => e.standby);
 // Prepares the fix for the weakest machine, so that it can be shown without a wait.
 export function withStandby(graph) {
   if (hasStandby(graph)) return graph;
-  // A proposal is an extra. It never pushes a full plant over what the view can show.
-  const fits = (g) => g.equipment.length + g.lines.length + (g.valves || []).length <= MAX_PARTS;
-  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = suggestStandby(graph, r.tag); if (s && fits(s.graph)) return s.graph; }
+  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = suggestStandby(graph, r.tag); if (s) return s.graph; }
   return graph;
 }
