@@ -9,6 +9,9 @@ const FROM_ABOVE = new Set(['compressor', 'blower', 'pump-vacuum', 'turbine', 'c
 const PUMPS = new Set(['pump', 'pump-displacement', 'ejector']);
 const inset = 0.08; // pipes start a little inside the wall, so that no gap shows
 
+// Places along a vessel: the usual ones, or evenly spaced if there are more pipes than those.
+const along = (i, n, usual) => (n <= usual.length ? usual[i] : (i / (n - 1) - 0.5) * 0.76);
+
 export const legs = (type, s) => (s.form === 'standing' ? (FLAT.has(type) ? 0.2 : Math.min(1.2, s.d * 0.3 + 0.3)) : s.form === 'lying' ? 0.8 : 0);
 
 // pipes: [{ key, port, out, r, want }], want: where along the rack the pipe goes on.
@@ -28,10 +31,11 @@ export function nozzles(type, s, pipes) {
       const R = s.d / 2, y = foot + R, x = across(i, (s.d * s.count) / 2 * 0.7);
       if (type === 'exchanger') { // tubes at the head in front, shell from above
         if (port === 'in1' || port === 'out1') return put(0, y + (port === 'in1' ? -0.5 : 0.5) * R, s.l / 2 - 0.02 - inset, [0, 0, 1]);
-        const k = list.filter((o) => !/^(in1|out1)$/.test(o.port || '')).indexOf(q); return put(0, y + R - inset, s.l * [-0.3, 0.12, -0.1][k % 3], [0, 1, 0]);
+        const shell = list.filter((o) => !/^(in1|out1)$/.test(o.port || '')); return put(0, y + R - inset, s.l * along(shell.indexOf(q), shell.length, [-0.3, 0.12, -0.1]), [0, 1, 0]);
       }
       if (low && s.count === 1) return put(x * 0.5, y - R * 0.55, s.l / 2 - inset, [0, 0, 1]);
-      const k = list.filter((o) => !(LOW.test(o.port || '') || (o.out && !TOP.test(o.port || '')))).indexOf(q); return put(0, y + R - inset, s.l * [0.3, -0.1, 0.1, -0.3][Math.max(0, k) % 4], [0, 1, 0]);
+      // A single vessel sends what leaves low through its head, so those take no place on top. A group does not.
+      const top = s.count === 1 ? list.filter((o) => !(LOW.test(o.port || '') || (o.out && !TOP.test(o.port || '')))) : list; return put(0, y + R - inset, s.l * along(Math.max(0, top.indexOf(q)), top.length, [0.3, -0.1, 0.1, -0.3]), [0, 1, 0]);
     }
     if (PUMPS.has(type)) return q.out ? put(across(i, s.w * 0.25) * (n > 2 ? 1 : 0), s.h * 0.95, -s.l * 0.22, [0, 1, 0]) : put(across(i, s.w * 0.3) * (n > 2 ? 1 : 0), s.h * 0.55, -s.l * 0.42, [0, 0, -1]);
     if (FROM_ABOVE.has(type) || up) return put(across(i, s.w * 0.35), s.h - inset, s.l * (q.out ? 0.25 : -0.05), [0, 1, 0]);

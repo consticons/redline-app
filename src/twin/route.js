@@ -86,10 +86,16 @@ export class Router {
   rack(A, B, r) {
     const ra = A.row ?? B.row ?? 0, rb = B.row ?? A.row ?? 0;
     if (ra === rb || !this.main) return this.along(A, B, r, this.rows[ra]);
-    const list = this.mainTracks, Ra = this.rows[ra], Rb = this.rows[rb], x0 = (this.main.x0 + this.main.x1) / 2, t = this.track(list, MAIN, Ra.z, Rb.z, r, 1), x = x0 + t.at;
-    const one = this.along(A, { edge: x }, r, Ra), two = this.along(B, { edge: x }, r, Rb); 
-    const p = one.points, q = two.points.reverse(), y = MAIN[t.tier];
-    return { points: tidy([...p, [x, y, p.at(-1)[2]], [x, y, q[0][2]], ...q]), clean: one.clean && two.clean, take: [...one.take, ...two.take, [list, t, Ra.z, Rb.z]] };
+    const list = this.mainTracks, Ra = this.rows[ra], Rb = this.rows[rb], x0 = (this.main.x0 + this.main.x1) / 2, t = this.track(list, MAIN, Ra.z, Rb.z, r, 1), y = MAIN[t.tier], skip = new Set([...A.own, ...B.own]);
+    let first = null;
+    for (let k = 0; k < 9; k++) { // beside its track if the way up to it is taken
+      const x = x0 + t.at + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.17, one = this.along(A, { edge: x }, r, Ra), two = this.along(B, { edge: x }, r, Rb);
+      const p = one.points, q = two.points.reverse(), up = [p.at(-1), [x, y, p.at(-1)[2]], [x, y, q[0][2]], q[0]], clean = one.clean && two.clean && this.clear(up, r, skip);
+      const way = { points: tidy([...p, up[1], up[2], ...q]), clean, take: [...one.take, ...two.take, [list, { ...t, at: x - x0, spans: t.spans }, Ra.z, Rb.z]] };
+      if (k === 0) way.take.at(-1)[1] = t;
+      if (clean) return way; first ??= way;
+    }
+    return first;
   }
   along(A, B, r, row) {
     const list = this.tracks[row.i], xa = A.edge ?? A.s[0], xb = B.edge ?? B.s[0], side = (T) => (T.edge !== undefined ? 0 : Math.sign(T.s[2] - row.z)), want = (side(A) + side(B)) * 0.8;

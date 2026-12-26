@@ -78,7 +78,7 @@ function arrange(plant, net, machines, links, widths, progress) {
     return null;
   };
   const ending = (r, end) => { const E = end ? r.to : r.from, item = net.items.get(E.item); return { item, small: (r.dn || 25) <= 40 || r.on.some((o) => /relief|rupture/.test(net.items.get(o.item)?.type)) || !/^connector-(sheet|supply|delivery)$/.test(item?.type) && !item?.label && !(r.dn > 80) }; };
-  const open = (r, end, other) => { const row = other?.row ?? 0, left = site.main ? site.main.x0 - 2.5 : -2.5; return { edge: end ? site.rows[row].x1 + 2.5 : left, row, lead: [], skip: router.none, own: router.none }; };
+  const open = (r, end, other) => { const row = other?.row ?? 0, left = -2.5; return { edge: end ? site.rows[row].x1 + 2.5 : left, row, lead: [], skip: router.none, own: router.none }; }; // an open end stops before the main rack, whose pipes climb there
 
   const lay = (r) => {
     const rad = radius(r), As = terminal(r, 0), Bs = terminal(r, 1); let way = null;
