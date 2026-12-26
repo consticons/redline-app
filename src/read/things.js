@@ -46,16 +46,21 @@ export function things(shapes, words, T, listed) {
   // a note in a box of its own. A tag framed on its own names a machine, even if no table lists it
   const framed = new Map(); // tag -> its frame
   for (const c of free()) if (c.corners.length === 4 && !c.curved && tall(c.b) < 2.4 * T && wide(c.b) > 1.5 * tall(c.b)) { const mine = words.filter((w) => has(c.b, at(w))); if (mine.length && !mine.some((w) => listed.has(w.s)) && (wide(c.b) > 2.5 * tall(c.b) || mine.every((w) => w.kind === 'text'))) { eat(c); if (mine.length === 1 && mine[0].kind === 'tag' && typeOfTag(mine[0].s) && !isValveTag(mine[0].s)) framed.set(mine[0].s, c.b); if (mine.every((w) => w.kind === 'text')) for (const w of mine) used.add(w); for (const q of list) if (holds(grow(c.b, 0.04 * T), q.b)) eaten.add(q); notes.push({ kind: 'note', b: c.b, polys: [c.poly] }); } }
+  // a box around the sign of a pump is not a valve
+  const impeller = (c, among) => c.round && !c.dark && c.size > 1.5 * T && among.some((t) => t.dark && t.corners.length === 3 && t.size > 0.65 * c.size && holds(grow(c.b, 0.1 * T), t.b)); // a ring with its impeller
+  const wheels = outs.filter((c) => impeller(c, outs));
   // a box with the sign of a valve in it is a valve with all its parts
   const boxed = [], triangles = free().filter((t) => t.corners.length === 3);
-  for (const c of free()) if (c.corners.length === 4 && !c.curved && c.size < 8 * T && triangles.filter((t) => holds(grow(c.b, 0.1 * T), t.b)).length > (Math.max(wide(c.b), tall(c.b)) > 2 * Math.min(wide(c.b), tall(c.b)) ? 0 : 1) && !words.some((w) => listed.has(w.s) && has(c.b, at(w)))) { eat(c); const of = [...c.of]; for (const q of list) if (holds(grow(c.b, 0.06 * T), q.b)) { eaten.add(q); of.push(q); } boxed.push({ kind: 'sign', b: c.b, polys: [c.poly], of, outs: [c], size: c.size, what: { kind: 'valve', type: 'valve-control', sure: 0.6 } }); }
+  for (const c of free()) if (c.corners.length === 4 && !c.curved && c.size < 8 * T && triangles.filter((t) => holds(grow(c.b, 0.1 * T), t.b)).length > (Math.max(wide(c.b), tall(c.b)) > 2 * Math.min(wide(c.b), tall(c.b)) ? 0 : 1) && !wheels.some((w) => w !== c && holds(c.b, w.b)) && !words.some((w) => listed.has(w.s) && has(c.b, at(w)))) { eat(c); const of = [...c.of]; for (const q of list) if (holds(grow(c.b, 0.06 * T), q.b)) { eaten.add(q); of.push(q); } boxed.push({ kind: 'sign', b: c.b, polys: [c.poly], of, outs: [c], size: c.size, what: { kind: 'valve', type: 'valve-control', sure: 0.6 } }); }
   const rhombus = (c) => c.corners.length === 4 && segments(c.corners, true).every((s) => !square(s));
   let shells = free().filter((c) => c.size >= 4.2 * T && !(rhombus(c) && c.size < 8 * T) && Math.min(wide(c.b), tall(c.b)) > 0.8 * T).map((c) => ({ b: c.b, parts: [c] }));
   const named = (s) => new Set(words.filter((w) => !used.has(w) && w.kind === 'tag' && s.parts.some((c) => inside(c.poly, at(w)))).map((w) => w.s));
   const zones = shells.filter((s) => { const inner = shells.filter((o) => o !== s && holds(s.b, o.b)); return (named(s).size > 1 && inner.length > 1) || (s.parts[0].dash && s.size > 8 * T) || inner.filter((o) => named(o).size).length > 1; }); // a box around a part of the plant
   // a box with two pumps or more in it is a pit or a frame around them, and so are its halves
-  const wheels = outs.filter((c) => c.round && !c.dark && c.size > 1.5 * T && outs.some((t) => t.dark && t.corners.length === 3 && t.size > 0.65 * c.size && holds(grow(c.b, 0.1 * T), t.b))), count = (s) => wheels.filter((w) => holds(s.b, w.b)).length;
-  const pits = shells.filter((s) => !s.parts[0].round && count(s) > 1); zones.push(...shells.filter((s) => !zones.includes(s) && !s.parts[0].round && count(s) && pits.some((p) => holds(grow(p.b, 0.05 * T), s.b))));
+  // (in one box, or in two boxes side by side)
+  const boxes = shells.filter((s) => !s.parts[0].round).map((s) => [s, wheels.filter((w) => w !== s.parts[0] && holds(s.b, w.b))]).filter(([, w]) => w.length);
+  const pits = boxes.filter(([s, w]) => w.length > 1 || boxes.some(([o, v]) => o !== s && v.some((x) => !w.includes(x)) && gapOf(s.b, o.b) < 0.08 * T)).map(([s]) => s);
+  zones.push(...boxes.map(([s]) => s).filter((s) => !zones.includes(s) && pits.some((p) => holds(grow(p.b, 0.05 * T), s.b))));
   shells = shells.filter((s) => !zones.includes(s)); for (const z of zones) eat(z.parts[0]);
   for (let more = true; more;) { more = false; outer: for (const a of shells) for (const b of shells) if (a !== b && (holds(grow(a.b, 0.05 * T), b.b) || a.parts.some((c) => b.parts.some((d) => c.ink === d.ink && !twins(c, d) && gapOf(c.b, d.b) < 0.08 * T && c.poly.concat(mids(c.poly)).some((p) => nearest(d.poly, p, true).d < 0.08 * T))))) { a.parts.push(...b.parts); a.b = join(a.b, b.b); shells = shells.filter((s) => s !== b); more = true; break outer; } }
   const machines = shells.map((s) => { for (const c of s.parts) eat(c); return { kind: 'machine', b: s.b, outs: s.parts, polys: s.parts.map((c) => c.poly), inner: [] }; });
@@ -95,7 +100,7 @@ export function things(shapes, words, T, listed) {
     const ring = s.outs.filter((c) => c.round && !c.dark && c.size > 0.8 * s.size).sort((a, b) => b.size - a.size)[0], tagged = () => words.some((w) => w.kind === 'tag' && !used.has(w) && (listed.has(w.s) || !isValveTag(w.s)) && gapOf(boxOfText(w), s.b) < 1.6 * T);
     const vessel = s.outs.find((c) => c.curved && !c.round && c.size > 0.8 * s.size && c.size > 2 * T && c.size > 1.5 * V), box = s.outs.find((c) => c.corners.length === 4 && c.size > 0.8 * s.size && c.size > 2.4 * T);
     const pointed = words.some((w) => w.oval && !used.has(w) && (w.lead ? gapOf([...w.lead, ...w.lead], s.b) < T : gapOf(boxOfText(w), s.b) < 4 * T && s.size > 1.9 * T && s.outs.some((c) => c.round && c.size > 1.6 * T))), loose = pointed && s.outs.filter((c) => c.round && !c.dark && c.size > 1.6 * T).sort((a, b) => b.size - a.size)[0];
-    const wheel = s.outs.find((c) => c.round && !c.dark && c.size > 1.5 * T && s.outs.some((t) => t.dark && t.corners.length === 3 && t.size > 0.65 * c.size && holds(grow(c.b, 0.1 * T), t.b))); // a ring with its impeller
+    const wheel = s.outs.find((c) => impeller(c, s.outs));
     if (wheel || loose || (ring && (pointed || (s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())))) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = wheel ?? ring ?? (loose || null) ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
   }
 
