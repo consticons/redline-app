@@ -4,6 +4,7 @@ const ROUTES = [
   ['drawings', /^\/drawings$/],
   ['check', /^\/check\/([^/]+)$/, 'id'],
   ['plant', /^\/plant\/([^/]+)$/, 'id'],
+  ['twin', /^\/3d\/([^/]+)$/, 'id'],
   // only while Supabase is connected
   ['signIn', /^\/sign-in$/], ['signUp', /^\/sign-up$/], ['forgot', /^\/forgot$/], ['newPassword', /^\/new-password$/], ['account', /^\/account$/],
 ];
@@ -18,4 +19,5 @@ export function match(hash) {
   return null;
 }
 export const checkLink = (id) => `#/check/${encodeURIComponent(id)}`;
+export const twinLink = (id) => `#/3d/${encodeURIComponent(id)}`;
 export const plantLink = (id) => `#/plant/${encodeURIComponent(id)}`;

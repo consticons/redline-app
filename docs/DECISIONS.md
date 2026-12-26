@@ -203,3 +203,8 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **The check reads `plant.schema.json` itself** instead of adding a library to the app. A test compares it with a complete validator. To change: `mismatches` in `src/model/check.js`.
 - **Sentences of the old reader become doubt codes in one place,** `MEANS` in `src/model/bridge.js`. A sentence that is not listed gets the code `other` and keeps its text. The new reader should write codes itself.
 - **An old graph has no real pipe size where DN 80 was assumed.** Such a value is stored as `typical` with `sure` 0.3.
+
+## New 3D view (26 December 2026)
+
+- **Open:** replace the old 3D stage at once, or put the new one beside it. **Chosen:** beside it, at `#/3d/<id>`, because the failure simulation depends on the old stage. **Change:** once `src/failures/` exists, feed its states into `Twin.states()` and let `#/plant` use the new view.
+- **Open:** what a failure drawing over 127 parts shows. **Chosen:** a button that opens the new 3D view (`app/screens/plant.js`). **Change:** remove that branch.
