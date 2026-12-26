@@ -29,6 +29,8 @@ export function understand({ svg, raw }) {
       const read = planGraph(plan);
       if (read?.tooMany && !found) problem = { message: `This plant has ${read.tooMany} machines, lines and valves. Redline can show at most 127.`, draw: true };
       else if (read?.graph && (found || read.tagged > 1)) return { read }; // a jumble of lines is no plant
+      // Then "too many details" would be wrong: the drawing has texts and was looked through.
+      else if (read?.none && !found && plan.texts.length > 20) problem = { message: 'No machines were found in this drawing. You can build the plant in the editor, on top of the picture.', draw: true };
     }
     catch (e) { if (e.name !== 'FileError') console.error(e); } // the first reading or its message stands
   }

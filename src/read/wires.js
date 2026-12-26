@@ -1,6 +1,7 @@
 // The lines between the symbols, as a net: places (nodes) and the strokes between them (edges).
 // A line can be cut into many strokes, stop at a flange, or have a gap where it passes another one.
-import { Grid, boxOf, crossing, dist, dot, flat, grow, has, inside, lengthOf, mid, nearest, segments, square, unit, upright } from './geometry.js';
+import { Grid, boxOf, crossing, dist, dot, flat, grow, has, inside, lengthOf, mid, nearest, segments, square, tall, unit, upright, wide } from './geometry.js';
+import { boxOfText } from './regions.js';
 
 // How far a place is from a symbol, 0 inside.
 export function reach(thing, p) {
@@ -12,7 +13,7 @@ const rim = (b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
 
 // list: open strokes, things: symbols with b and maybe polys, dots: places where lines are joined
 // bows: small arcs where a line steps over another one
-export function net(list, things, { dots, bows, T }) {
+export function net(list, things, { dots, bows, words = [], T }) {
   const spots = new Grid(5 * T); for (const t of things) spots.add(grow(t.b, 1.2 * T), t);
   const e = 0.1 * T, slack = (q) => Math.min(0.28 * T, e + q.w / 2);
 
@@ -35,13 +36,17 @@ export function net(list, things, { dots, bows, T }) {
   for (const q of lines) {
     if (!bar(q)) continue; const c = mid(...q.pts), L = lengthOf(q.pts), across = flat(q.pts), others = [...grid.near(grow(q.b, 0.8 * T))].filter((o) => o !== q && !gone.has(o));
     if (others.some((o) => q.pts.some((p) => nearest(o.pts, p).d < e))) continue; // something goes on at its end
+    const along = (s) => (across ? flat(s) : upright(s)) && Math.abs(across ? s[0][1] - c[1] : s[0][0] - c[0]) < 0.15 * T;
+    const beside = [...grid.near(grow(q.b, 1.8 * T))].filter((o) => o !== q && along([o.pts[0], o.pts.at(-1)])); if (q.pts.every((p) => beside.some((o) => Math.min(dist(p, o.pts[0]), dist(p, o.pts.at(-1))) < 1.7 * T))) continue; // a single dash between two others, not a bar across a line
     const hit = others.some((o) => o.pts.length > 1 && [[o.pts[0], o.pts[1]], [o.pts.at(-1), o.pts.at(-2)]].some(([p, n]) => { const runs = across ? upright([p, n]) : flat([p, n]); if (!runs) return false; const off = across ? Math.abs(p[0] - c[0]) : Math.abs(p[1] - c[1]), away = across ? Math.abs(p[1] - c[1]) : Math.abs(p[0] - c[0]); return off < 0.2 * L && away < 0.75 * T; }) || segments(o.pts).some((s) => (across ? upright(s) : flat(s)) && nearest(s, c).d < 0.1 * L && nearest(s, c).t > 0.02 && nearest(s, c).t < 0.98));
     if (hit) { gone.add(q); flanges.push(c); }
   }
   lines = lines.filter((q) => !gone.has(q));
 
   // 3. Where a line ends on another one, both are joined. A line that stops at the rim of a dot ends in it.
-  for (const d of dots) for (const q of gridOf(lines, T).near(grow([...d, ...d], (d.r ?? 0) + 0.1 * T))) for (const k of [0, 1]) { const i = k ? q.pts.length - 1 : 0; if (!q.ends[k] && dist(q.pts[i], d) < (d.r ?? 0) + 0.08 * T) q.pts = q.pts.map((p, j) => (j === i ? [d[0], d[1]] : p)); }
+  // A dashed line may stop a whole gap before the dot that it runs towards.
+  const towards = (q, i, d) => { const u = unit(q.pts[i ? i - 1 : 1], q.pts[i]), x = d[0] - q.pts[i][0], y = d[1] - q.pts[i][1]; return q.dash && x * u[0] + y * u[1] > 0 && Math.abs(x * u[1] - y * u[0]) < 0.15 * T && Math.hypot(x, y) < (d.r ?? 0) + 1.3 * T; };
+  for (const d of dots) for (const q of gridOf(lines, T).near(grow([...d, ...d], (d.r ?? 0) + 1.4 * T))) for (const k of [0, 1]) { const i = k ? q.pts.length - 1 : 0; if (!q.ends[k] && (dist(q.pts[i], d) < (d.r ?? 0) + 0.08 * T || towards(q, i, d))) q.pts = q.pts.map((p, j) => (j === i ? [d[0], d[1]] : p)); }
   const cuts = new Map(lines.map((q) => [q, []])); grid = gridOf(lines, T);
   for (const q of lines) [q.pts[0], q.pts.at(-1)].forEach((p, k) => { if (q.ends[k]) return; for (const o of grid.near(grow([...p, ...p], 0.3 * T))) { if (o === q) continue; const tol = Math.max(e, slack(o)), ends = [o.pts[0], o.pts.at(-1)]; if (ends.some((x) => dist(x, p) < tol)) continue; const n = nearest(o.pts, p); if (n.d < tol) cuts.get(o).push(n); } });
   // An end that reaches a little too far.
@@ -67,10 +72,12 @@ export function net(list, things, { dots, bows, T }) {
   const loose = () => nodes.filter((n) => !n.thing && n.at.length === 1), ahead = (n) => { const x = n.at[0], pts = x.a === n ? x.pts : x.pts.slice().reverse(); let k = 1; while (k < pts.length - 1 && dist(pts[0], pts[k]) < 0.05 * T) k++; return unit(pts[k], pts[0]); };
   const pairs = [], open = loose(), far = new Grid(6 * T); for (const n of open) { n.u = ahead(n); far.add([...n.p, ...n.p], n); }
   const between = (a, b) => edges.some((x) => x !== a.at[0] && x !== b.at[0] && segments(x.pts).some((s) => { const t = crossing([a.p, b.p], s); return t !== null && t > 0.02 && t < 0.98; })), blocked = (a, b) => [...spots.near(boxOf([a.p, b.p]))].some((t) => [0.2, 0.5, 0.8].some((k) => reach(t, [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k]) === 0));
-  for (const a of open) for (const b of far.near(grow([...a.p, ...a.p], 6 * T))) {
+  // A name written into a pipe breaks it: "--- HTGS ---". The gap is then about as long as the word.
+  const inked = words.map((w) => boxOfText(w)), written = (a, b, g) => inked.some((x) => { const n = nearest([a.p, b.p], mid([x[0], x[1]], [x[2], x[3]])), long = Math.max(wide(x), tall(x)); return n.d < 0.6 * T && n.t > 0.15 && n.t < 0.85 && g < long + 3 * T; });
+  for (const a of open) for (const b of far.near(grow([...a.p, ...a.p], 12 * T))) {
     if (a === b || a.at[0] === b.at[0] || open.indexOf(a) > open.indexOf(b)) continue; const g = dist(a.p, b.p), u = unit(a.p, b.p); if (g < 1e-6) { pairs.push({ a, b, g }); continue; }
     const dash = a.at[0].dash && b.at[0].dash, same = a.at[0].ink === b.at[0].ink, off = Math.abs((b.p[0] - a.p[0]) * a.u[1] - (b.p[1] - a.p[1]) * a.u[0]), facing = dot(a.u, u) > 0.98 || off < 0.12 * T, straight = facing && dot(a.u, u) > 0 && dot(a.u, b.u) < -0.98 && off < 0.2 * T;
-    if (straight && !blocked(a, b) && (g < (dash ? 2 : 1.7) * T || (same && (bows.some((c) => nearest([a.p, b.p], c).d < 0.8 * T) || between(a, b))))) pairs.push({ a, b, g });
+    if (straight && !blocked(a, b) && (g < (dash ? 2 : 1.7) * T || (same && (bows.some((c) => nearest([a.p, b.p], c).d < 0.8 * T) || between(a, b) || written(a, b, g))))) pairs.push({ a, b, g });
     else if (dash && same && g < 1.6 * T && Math.abs(dot(a.u, b.u)) < 0.1) pairs.push({ a, b, g: g + T, corner: true });
     else if (g < 0.3 * T && !dash) pairs.push({ a, b, g: g + 0.3 * T });
   }

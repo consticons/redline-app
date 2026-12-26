@@ -19,8 +19,8 @@ export function solid(shapes) {
   const groups = new Map(); tri.forEach((q, i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(q); });
   const gone = new Set(), more = [], rims = new Grid(20); for (const q of shapes) if (!gone.has(q) && q.stroke && q.w >= 0.3 && q.pts.length > 2) rims.add(boxOf(q.pts), q);
   for (const g of groups.values()) {
-    if (g.length < 2) continue; const pts = hull(g.flatMap((q) => q.pts)), b = boxOf(pts); for (const q of g) gone.add(q);
-    const rim = [...rims.near(b)].find((q) => boxOf(q.pts).every((v, i) => Math.abs(v - b[i]) < 0.6));
+    const pts = hull(g.flatMap((q) => q.pts)), b = boxOf(pts), rim = [...rims.near(b)].find((q) => !gone.has(q) && !g.includes(q) && boxOf(q.pts).every((v, i) => Math.abs(v - b[i]) < 0.6));
+    if (g.length < 2 && !rim) continue; for (const q of g) gone.add(q); // one triangle with its rim drawn once more is one triangle too
     if (rim) { rim.fill = g[0].fill; rim.closed = true; } else more.push({ ...g[0], pts, curved: pts.length > 8 });
   }
   return [...shapes.filter((q) => !gone.has(q)), ...more];
@@ -157,6 +157,9 @@ export function arrowheads(list, T, blocked) {
   return { list: list.filter((q) => !gone.has(q)), arrows };
 }
 
+// Two circles of one size side by side are two machines, a double pump, even where they touch.
+export const twins = (a, b) => !!(a?.round && b?.round) && near(a.size, b.size, 0.2) && dist(centre(a.b), centre(b.b)) > 0.75 * wide(a.b);
+
 // --- small symbols -------------------------------------------------------------------------------
 // Slanted, round and closed pieces that touch form one symbol. Straight ones inside its box belong to it.
 export function glyphs(list, outs, T) {
@@ -164,7 +167,7 @@ export function glyphs(list, outs, T) {
   for (const q of list) if (!member.has(q) && !q.closed && !q.dash && q.size < 4 * T && (q.curved || segments(q.pts).some((s) => !square(s)))) seeds.push({ b: q.b, of: [q], w: q.w });
   const up = seeds.map((_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, grid = new Grid(3 * T), e = 0.09 * T; seeds.forEach((s, i) => grid.add(grow(s.b, e), i));
   const touch = (a, b) => a.of.some((q) => b.of.some((o) => q === o || (meets(grow(q.b, e), o.b) && (q.pts.some((p) => nearest(o.pts, p, o.closed).d < e) || o.pts.some((p) => nearest(q.pts, p, q.closed).d < e) || segments(q.pts, q.closed).some((s) => segments(o.pts, o.closed).some((r) => cross(s, r)))))));
-  seeds.forEach((s, i) => { for (const j of grid.near(grow(s.b, e))) if (j < i && root(i) !== root(j) && (touch(s, seeds[j]) || (s.c && holds(grow(s.b, e), seeds[j].b)) || (seeds[j].c && holds(grow(seeds[j].b, e), s.b)))) up[root(i)] = root(j); });
+  seeds.forEach((s, i) => { for (const j of grid.near(grow(s.b, e))) if (j < i && root(i) !== root(j) && ((!twins(s.c, seeds[j].c) && touch(s, seeds[j])) || (s.c && holds(grow(s.b, e), seeds[j].b)) || (seeds[j].c && holds(grow(seeds[j].b, e), s.b)))) up[root(i)] = root(j); });
   const groups = new Map(); seeds.forEach((s, i) => { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(s); });
   const out = [...groups.values()].map((g) => ({ b: g.map((s) => s.b).reduce(join), of: new Set(g.flatMap((s) => s.of)), outs: g.filter((s) => s.c).map((s) => s.c) }));
   for (const g of out.slice()) { const o = g.of.size === 1 && !g.outs.length && out.find((x) => x !== g && x.of.size > 1 && holds(grow(x.b, 0.15 * T), g.b)); if (o) { for (const q of g.of) o.of.add(q); out.splice(out.indexOf(g), 1); } }
@@ -188,6 +191,9 @@ export function glyphType(g, T) {
     const c = centre(bows[0].b), mine = (l) => l.some((x) => dist(centre(x.b), c) < 0.3 * T); return V(mine(rings) ? 'valve-ball' : mine(dots) ? 'valve-globe' : 'valve', mine(rings) || mine(dots) ? 0.85 : 0.9);
   }
   if (rings.length && tri.length > 1) return V('valve-ball', 0.8);
+  // A spring, three short strokes side by side, on the slanted sides of an angle valve: it opens on its own.
+  const coils = g.of.filter((q) => !q.curved && q.pts.length === 2 && !square(q.pts)), spring = coils.some((a) => coils.filter((b) => Math.abs(dot(unit(...a.pts), unit(...b.pts))) > 0.995 && near(a.size, b.size, 0.2) && dist(centre(a.b), centre(b.b)) < 1.2 * a.size).length > 2);
+  if (spring && !g.outs.length && g.of.filter((q) => q.pts.length > 2 && segments(q.pts).some((s) => !square(s))).length > 1) return V('valve-relief', 0.75);
   if (rings.length === 1 && slant.length >= 4 && rings[0].size < 0.7 * g.size) return V('valve-ball', 0.8);
   if (box.length && slant.length) { const d = dots[0] && centre(dots[0].b); return d && dist(d, [cx, cy]) < 0.2 * g.size ? V('valve-butterfly', 0.7) : V('valve-check', 0.7); }
   if (box.length && rings.length) return F('sight-glass', 0.6);
