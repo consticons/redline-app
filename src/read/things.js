@@ -2,7 +2,8 @@
 // and fittings, drives. Gives each one its tag. What is left are the lines.
 import { boxOf, centre, dist, dot, gapOf, grow, has, holds, inside, join, lengthOf, median, mid, nearest, segments, sizeOf, square, tall, unit, wide } from './geometry.js';
 import { boxOfText } from './regions.js';
-import { FUNCTION, arrowheads, dashes, glyphType, glyphs, hatching, outlines, pointer, smooth, strokes } from './symbols.js';
+import { typeOfTag } from './types.js';
+import { FUNCTION, arrowheads, dashes, glyphType, glyphs, hatching, outlines, pointer, smooth, strokes, twins } from './symbols.js';
 import { isValveTag, lettersIn } from './words.js';
 
 const at = (t) => [t.x, t.y];
@@ -42,8 +43,9 @@ export function things(shapes, words, T, listed) {
   }
 
   // --- machines: large outlines, and what lies in them
-  // a note in a box of its own
-  for (const c of free()) if (c.corners.length === 4 && !c.curved && tall(c.b) < 2.4 * T && wide(c.b) > 1.5 * tall(c.b)) { const mine = words.filter((w) => has(c.b, at(w))); if (mine.length && !mine.some((w) => listed.has(w.s)) && (wide(c.b) > 2.5 * tall(c.b) || mine.every((w) => w.kind === 'text'))) { eat(c); if (mine.every((w) => w.kind === 'text')) for (const w of mine) used.add(w); for (const q of list) if (holds(grow(c.b, 0.04 * T), q.b)) eaten.add(q); notes.push({ kind: 'note', b: c.b, polys: [c.poly] }); } }
+  // a note in a box of its own. A tag framed on its own names a machine, even if no table lists it
+  const framed = new Map(); // tag -> its frame
+  for (const c of free()) if (c.corners.length === 4 && !c.curved && tall(c.b) < 2.4 * T && wide(c.b) > 1.5 * tall(c.b)) { const mine = words.filter((w) => has(c.b, at(w))); if (mine.length && !mine.some((w) => listed.has(w.s)) && (wide(c.b) > 2.5 * tall(c.b) || mine.every((w) => w.kind === 'text'))) { eat(c); if (mine.length === 1 && mine[0].kind === 'tag' && typeOfTag(mine[0].s) && !isValveTag(mine[0].s)) framed.set(mine[0].s, c.b); if (mine.every((w) => w.kind === 'text')) for (const w of mine) used.add(w); for (const q of list) if (holds(grow(c.b, 0.04 * T), q.b)) eaten.add(q); notes.push({ kind: 'note', b: c.b, polys: [c.poly] }); } }
   // a box with the sign of a valve in it is a valve with all its parts
   const boxed = [], triangles = free().filter((t) => t.corners.length === 3);
   for (const c of free()) if (c.corners.length === 4 && !c.curved && c.size < 8 * T && triangles.filter((t) => holds(grow(c.b, 0.1 * T), t.b)).length > (Math.max(wide(c.b), tall(c.b)) > 2 * Math.min(wide(c.b), tall(c.b)) ? 0 : 1) && !words.some((w) => listed.has(w.s) && has(c.b, at(w)))) { eat(c); const of = [...c.of]; for (const q of list) if (holds(grow(c.b, 0.06 * T), q.b)) { eaten.add(q); of.push(q); } boxed.push({ kind: 'sign', b: c.b, polys: [c.poly], of, outs: [c], size: c.size, what: { kind: 'valve', type: 'valve-control', sure: 0.6 } }); }
@@ -52,7 +54,7 @@ export function things(shapes, words, T, listed) {
   const named = (s) => new Set(words.filter((w) => !used.has(w) && w.kind === 'tag' && s.parts.some((c) => inside(c.poly, at(w)))).map((w) => w.s));
   const zones = shells.filter((s) => { const inner = shells.filter((o) => o !== s && holds(s.b, o.b)); return (named(s).size > 1 && inner.length > 1) || (s.parts[0].dash && s.size > 8 * T) || inner.filter((o) => named(o).size).length > 1; }); // a box around a part of the plant
   shells = shells.filter((s) => !zones.includes(s)); for (const z of zones) eat(z.parts[0]);
-  for (let more = true; more;) { more = false; outer: for (const a of shells) for (const b of shells) if (a !== b && (holds(grow(a.b, 0.05 * T), b.b) || a.parts.some((c) => b.parts.some((d) => c.ink === d.ink && gapOf(c.b, d.b) < 0.08 * T && c.poly.concat(mids(c.poly)).some((p) => nearest(d.poly, p, true).d < 0.08 * T))))) { a.parts.push(...b.parts); a.b = join(a.b, b.b); shells = shells.filter((s) => s !== b); more = true; break outer; } }
+  for (let more = true; more;) { more = false; outer: for (const a of shells) for (const b of shells) if (a !== b && (holds(grow(a.b, 0.05 * T), b.b) || a.parts.some((c) => b.parts.some((d) => c.ink === d.ink && !twins(c, d) && gapOf(c.b, d.b) < 0.08 * T && c.poly.concat(mids(c.poly)).some((p) => nearest(d.poly, p, true).d < 0.08 * T))))) { a.parts.push(...b.parts); a.b = join(a.b, b.b); shells = shells.filter((s) => s !== b); more = true; break outer; } }
   const machines = shells.map((s) => { for (const c of s.parts) eat(c); return { kind: 'machine', b: s.b, outs: s.parts, polys: s.parts.map((c) => c.poly), inner: [] }; });
   const absorb = (m) => { for (const q of list) if (!eaten.has(q) && holds(grow(m.b, 0.12 * T), q.b) && q.pts.concat(mids(q.pts)).every((p) => m.polys.some((poly) => inside(poly, p) || nearest(poly, p, true).d < 0.12 * T))) { eaten.add(q); m.inner.push(q); } };
   machines.forEach(absorb);
@@ -68,9 +70,9 @@ export function things(shapes, words, T, listed) {
 
   // --- machines that are named but have no closed outline: whatever hangs together close to the tag
   for (const w of words) {
-    if (!listed.has(w.s) || used.has(w) || machines.some((m) => m.polys.some((p) => inside(p, at(w))) || gapOf(boxOfText(w), m.b) < 1.5 * T) || words.some((o) => o !== w && o.s === w.s)) continue;
-    const pool = list.filter((q) => !eaten.has(q) && !q.dash && q.size < 25 * T && gapOf(q.b, boxOfText(w)) < 25 * T), done = new Set(); let best = null;
-    for (const q of pool) { if (done.has(q)) continue; const set = [q]; done.add(q); for (const a of set) for (const b of pool) if (!done.has(b) && a.ink === b.ink && Math.abs(a.w - b.w) < 0.1 * a.w && gapOf(a.b, b.b) < 0.1 * T && touches(a, b, 0.1 * T)) { done.add(b); set.push(b); } const b = set.map((x) => x.b).reduce(join), d = gapOf(b, boxOfText(w)); if (set.length > 4 && sizeOf(b) > 2.4 * T && sizeOf(b) < 30 * T && d < 3 * T && (!best || d < best.d)) best = { b, set, d }; }
+    if (!(listed.has(w.s) || framed.has(w.s)) || used.has(w) || machines.some((m) => m.polys.some((p) => inside(p, at(w))) || gapOf(framed.get(w.s) ?? boxOfText(w), m.b) < 1.5 * T) || words.some((o) => o !== w && o.s === w.s)) continue;
+    const own = framed.get(w.s) ?? boxOfText(w), pool = list.filter((q) => !eaten.has(q) && !q.dash && q.size < 25 * T && gapOf(q.b, own) < 25 * T), done = new Set(); let best = null;
+    for (const q of pool) { if (done.has(q)) continue; const set = [q]; done.add(q); for (const a of set) for (const b of pool) if (!done.has(b) && a.ink === b.ink && Math.abs(a.w - b.w) < 0.1 * a.w && gapOf(a.b, b.b) < 0.1 * T && touches(a, b, 0.1 * T)) { done.add(b); set.push(b); } const b = set.map((x) => x.b).reduce(join), d = gapOf(b, own); if (set.length > 4 && sizeOf(b) > 2.4 * T && sizeOf(b) < 30 * T && d < 3 * T && (!best || d < best.d)) best = { b, set, d }; }
     if (!best) continue; for (const q of best.set) eaten.add(q); const [x0, y0, x1, y1] = best.b, poly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], m = { kind: 'machine', b: best.b, outs: [{ b: best.b, poly, of: best.set, corners: poly, ink: best.set[0].ink, w: best.set[0].w, area: (x1 - x0) * (y1 - y0) }], polys: [poly], inner: best.set }; machines.push(m); absorb(m);
   }
 
@@ -95,9 +97,14 @@ export function things(shapes, words, T, listed) {
   }
 
   tag(machines, signs, words.filter((w) => !used.has(w)), used, T, listed);
+  // the flanges of the nozzles belong to their machine, so that the pipes end at the machine
+  for (const s of [...signs]) if (s.what.kind === 'fitting' && !s.tag && s.size < 1.5 * T && machines.some((m) => holds(grow(m.b, 0.25 * T), s.b))) signs.splice(signs.indexOf(s), 1);
+  // a local control panel or a junction box is no machine, the lines to it are wires
+  for (const m of [...machines]) if (PANEL.test(m.tag ?? m.name ?? '')) { machines.splice(machines.indexOf(m), 1); notes.push({ kind: 'note', b: m.b, polys: m.polys }); }
   for (const m of machines) m.look = looks(m, T);
   return { machines, signs, bubbles, motors, flags, notes, arrows: heads.arrows, dots, bows, hatches: hatch.marks, lines, zones: zones.map((z) => z.b), used };
 }
+const PANEL = /^(?:LCP|PCP|TCP|UCP|MCP|DLS|MCC|PLC|RTU|VFD|JB)(?![A-Z])/;
 // Of the corners of a triangle on a circle, the one that points along an axis.
 function apex(tips, e) {
   const p = tips.filter((a, i) => tips.findIndex((b) => dist(a, b) < e) === i), ahead = (a) => p.filter((q) => q !== a).flatMap((q, i, l) => l.slice(i + 1).map((r) => [q, r])).some(([q, r]) => Math.abs(dist(a, q) - dist(a, r)) < e && Math.min(...unit(mid(q, r), a).map(Math.abs)) < 0.1);

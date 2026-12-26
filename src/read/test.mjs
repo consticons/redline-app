@@ -111,3 +111,22 @@ test('a header whose only branch is open too becomes one line with it', () => {
   headers(graph);
   assert.deepEqual(graph.lines.map((l) => l.id), ['H', 'C']); assert.equal(graph.lines[0].from.tag ?? graph.lines[0].to.tag, 'T-1');
 });
+
+test('two pumps side by side that touch are two pumps, and a gauge stub is no part', async () => {
+  const pump = (y) => `<circle cx="300" cy="${y}" r="20"/><path d="M288 ${y - 16}L320 ${y}L288 ${y + 16}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300"><g fill="none" stroke="#000"><rect x="50" y="80" width="80" height="140"/><rect x="520" y="80" width="80" height="140"/>${pump(130)}${pump(170)}<path d="M130 130H280M320 130H520M130 170H280M320 170H520"/></g><g font-size="12"><text x="75" y="70">T-101</text><text x="285" y="100">P-102A</text><text x="285" y="212">P-102B</text><text x="545" y="70">T-103</text></g></svg>`;
+  const { plant } = await read([{ name: 'twin.svg', bytes: new TextEncoder().encode(svg) }]);
+  assert.deepEqual(plant.items.filter((i) => i.kind === 'equipment').map((i) => i.tag).sort(), ['P-102A', 'P-102B', 'T-101', 'T-103']);
+});
+
+test('a name written into a pipe does not cut it', async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300"><g fill="none" stroke="#000"><rect x="50" y="80" width="80" height="140"/><rect x="520" y="80" width="80" height="140"/><path d="M130 130H290M370 130H520"/><path d="M130 190H290M370 190H520" stroke-dasharray="12 8"/></g><g font-size="12"><text x="75" y="70">T-101</text><text x="300" y="134">HTG SUPPLY</text><text x="300" y="194">HTG RETURN</text><text x="545" y="70">T-103</text></g></svg>';
+  const { plant } = await read([{ name: 'gap.svg', bytes: new TextEncoder().encode(svg) }]), by = new Map(plant.items.map((i) => [i.id, i]));
+  assert.equal(plant.pipes.filter((q) => by.get(q.from.item).kind === 'equipment' && by.get(q.to.item).kind === 'equipment').length, 2);
+});
+
+test('a local control panel is no machine', async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300"><g fill="none" stroke="#000"><rect x="50" y="80" width="80" height="140"/><rect x="520" y="80" width="80" height="140"/><rect x="280" y="40" width="80" height="50"/><path d="M130 150H520"/></g><g font-size="12"><text x="75" y="70">T-101</text><text x="300" y="70">LCP-12</text><text x="545" y="70">T-103</text></g></svg>';
+  const { plant } = await read([{ name: 'panel.svg', bytes: new TextEncoder().encode(svg) }]);
+  assert.deepEqual(plant.items.filter((i) => i.kind === 'equipment').map((i) => i.tag).sort(), ['T-101', 'T-103']);
+});

@@ -13,7 +13,7 @@ const at = (t) => [t.x, t.y], round = (p) => p.map((v) => Math.round(v * 100) / 
 
 export function assemble(found, words, listed, T, { sheet, ids }) {
   const { machines, signs, bubbles, motors, flags, notes = [], arrows, used } = found, all = [...machines, ...signs, ...bubbles, ...motors, ...flags, ...notes];
-  const graph = net(found.lines, all, { dots: found.dots, bows: found.bows, T });
+  const graph = net(found.lines, all, { dots: found.dots, bows: found.bows, words, T });
   for (const m of machines) decide(m, listed.get(m.tag));
 
   // --- arrows on lines
@@ -75,7 +75,16 @@ export function assemble(found, words, listed, T, { sheet, ids }) {
       if ((x && noted(c.a)) || (y && noted(c.b))) { out.push(c); continue; } // the line to a note
       if ((x && y) || (c.a.thing && c.a.thing === c.b.thing && c.length < 4 * T)) out.push(c); // touches nothing
       else if ((x || y) && c.length < ((x ? c.b : c.a).thing?.kind === 'machine' ? 3.6 : 0.9) * T && (!c.votes || c.length < 0.6 * T)) out.push(c); // a nozzle that is not used
-      else for (const [s, n] of [[c.a.thing, c.b], [c.b.thing, c.a]]) if (s?.kind === 'sign' && s.what.kind === 'fitting' && !s.tag && own.get(s).length === 1 && c.length < 5 * T) out.push(c); // a mark beside the pipe
+    }
+    // marks beside a pipe, such as a gauge drawn as several small signs: they hang on one short stub
+    const mark = (t) => t?.kind === 'sign' && t.what.kind === 'fitting' && !t.tag, looked = new Set();
+    for (const s of own.keys()) {
+      if (!mark(s) || looked.has(s)) continue; const set = [s], mine = new Set(); looked.add(s);
+      for (const t of set) for (const c of own.get(t)) { mine.add(c); for (const n of [c.a, c.b]) if (mark(n.thing) && !looked.has(n.thing)) { looked.add(n.thing); set.push(n.thing); } }
+      const ways = [...mine].filter((c) => [c.a, c.b].some((n) => !mark(n.thing)));
+      // Two gauges that face each other hang on two pipes, each by a stub that is thinner than the pipe.
+      const stub = (c) => [c.a, c.b].some((n) => !n.thing && chains.some((o) => o !== c && (o.a === n || o.b === n) && c.w < 0.8 * o.w));
+      if ((ways.length === 1 || ways.every(stub)) && [...mine].every((c) => c.length < 5 * T)) out.push(...mine);
     }
     if (out.length) { drop(out); again = true; }
   }

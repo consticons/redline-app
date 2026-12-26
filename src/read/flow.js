@@ -10,10 +10,7 @@ export function direct(chains) {
   const role = ({ c, end }) => (c.dir ? ((c.dir > 0) === (end === 'a') ? 'out' : 'in') : null); // seen from the symbol: out means away from it
   const set = ({ c, end }, way, sure, by = 'rule') => { if (c.dir) return false; c.dir = (way === 'out') === (end === 'a') ? 1 : -1; c.sure = sure; c.by = by; return true; };
   const place = ({ c, end }) => c[end].p;
-  // Branches that end at a closed valve or an instrument carry nothing. They must not decide where the rest flows.
   const dead = new Set(), alive = (k) => at.get(k).filter((e) => !dead.has(e.c));
-  for (let more = true; more;) { more = false; for (const [k, ends] of at) if ((!k.kind && ends.length > 1) || k.kind === 'sign') { const l = alive(k); if (l.length === 1) { dead.add(l[0].c); set(l[0], 'in', 0.8); more = true; } } }
-
   // A bypass around a pump stands still. It must not decide where the lines at its ends flow.
   for (const [k, ends] of at) {
     if (k.kind !== 'machine' || !k.type?.startsWith('pump') || ends.length !== 2) continue;
@@ -27,6 +24,9 @@ export function direct(chains) {
       for (const stop of goal) for (let y = stop; back.get(y); y = back.get(y).x) dead.add(back.get(y).c);
     }
   }
+  // Branches that end at a closed valve or an instrument carry nothing. They must not decide where the rest flows.
+  for (let more = true; more;) { more = false; for (const [k, ends] of at) if ((!k.kind && ends.length > 1) || k.kind === 'sign') { const l = alive(k); if (l.length === 1) { dead.add(l[0].c); set(l[0], 'in', 0.8); more = true; } } }
+
   const passes = (k) => k.kind === 'sign' || (k.kind === 'machine' && at.get(k).length === 2 && !['vessel', 'tank', 'drum', 'column', 'reactor'].includes(k.type));
   const spread = (start) => {
     const todo = [...start]; const push = (c) => todo.push(c.a.thing ?? c.a, c.b.thing ?? c.b);
@@ -41,9 +41,12 @@ export function direct(chains) {
   for (const c of chains) if (c.votes && !dead.has(c)) { c.dir = Math.sign(c.votes); c.sure = 0.97; c.by = 'drawing'; }
   for (const [k, ends] of at) if (k.kind === 'flag') for (const e of ends) set(e, dot(unit(centre(k.b), place(e)), k.dir) > 0 ? 'out' : 'in', 0.95, 'drawing');
   spread(all());
+  // Every pump is set by its own symbol before the lines carry that on, or one pump would decide for another.
+  const done = [];
   for (const [k, ends] of at) if (k.kind === 'machine' && k.type?.startsWith('pump') && k.look?.out && ends.length > 1) {
-    const far = (e) => dot(unit(centre(k.b), place(e)), k.look.out), sorted = ends.slice().sort((x, y) => far(y) - far(x)); const done = []; if (!ends.some((e) => role(e) === 'out') && set(sorted[0], 'out', 0.9)) done.push(sorted[0].c); for (const e of sorted.slice(1)) if (sorted.some((x) => role(x) === 'out') && set(e, 'in', 0.85)) done.push(e.c); spread(done.flatMap((c) => [c.a.thing ?? c.a, c.b.thing ?? c.b]));
+    const far = (e) => dot(unit(centre(k.b), place(e)), k.look.out), sorted = ends.slice().sort((x, y) => far(y) - far(x)); if (!ends.some((e) => role(e) === 'out') && set(sorted[0], 'out', 0.9)) done.push(sorted[0].c); for (const e of sorted.slice(1)) if (sorted.some((x) => role(x) === 'out') && set(e, 'in', 0.85)) done.push(e.c);
   }
+  spread(done.flatMap((c) => [c.a.thing ?? c.a, c.b.thing ?? c.b]));
   const guess = [];
   for (const [k, ends] of at) for (const e of ends) {
     const [cx, cy] = k.b ? centre(k.b) : [0, 0], p = place(e), h = k.b ? (k.b[3] - k.b[1]) / 2 : 1, w = k.b ? (k.b[2] - k.b[0]) / 2 : 1, y = (p[1] - cy) / h, x = (p[0] - cx) / w;
