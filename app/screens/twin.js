@@ -4,6 +4,7 @@ import { el } from '../ui.js';
 import { find } from '../work.js';
 import { derive } from '../dependencies.js';
 import { read } from '../read.js';
+import { dropStandby } from '../standby.js';
 import { plantLink, checkLink } from '../router.js';
 import { fromGraph } from '../../src/model/bridge.js';
 import { CATALOG } from '../../src/model/catalog.js';
@@ -26,9 +27,10 @@ export async function twin({ id }, app) {
   let view = null, watch = null;
 
   const start = async () => {
-    const found = await read({ graph: src.load }), plant = fromGraph(derive(found.graph).graph, []);
+    const found = await read({ graph: src.load }), plant = fromGraph(derive(dropStandby(found.graph)).graph, []); // a proposed standby is not in the plant
     const places = await prepare(plant, { signal, onProgress: (p) => { status.textContent = `Laying out the plant, ${Math.round(p * 100)}%`; } });
     if (signal.aborted) return;
+    if (!places.report.machines) { node.replaceChildren(message('There is no machine in this plant', 'Add machines to the drawing, then open the 3D view again.', { href: checkLink(src.id.startsWith('p-') ? src.id : src.base), label: 'Check the drawing' }).node); app.night(false); return; }
     try { view = new Twin(host); } catch (e) { console.warn(e); status.textContent = 'This browser cannot show 3D. Redline needs WebGL 2.'; return; }
     let pictures; if (src.image && !src.corrected) { try { pictures = { [plant.sheets[0].id]: await (await fetch(src.image)).blob() }; } catch (e) { console.warn(e); } } // the drawing is then drawn from the plant
     await view.show(plant, places, { pictures });

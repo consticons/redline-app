@@ -11,3 +11,4 @@
 .tw-btn[aria-pressed="true"]{background:var(--cobl);border-color:var(--cobl)}.tw-zoom{min-width:44px;padding:0;font-size:20px}
 .tw.paper .tw-head{color:var(--ink,#0b1440);text-shadow:0 0 8px #fff}.tw.paper .tw-head p{color:var(--cob)}
 @media (max-width:600px){.tw-btn{padding:0 12px;font-size:15px}.tw-btn.tw-zoom{min-width:44px;padding:0;font-size:20px}.tw-tools{gap:6px}.tw-zoom{display:none}}
+@media (max-height:500px){.tw{min-height:0}.tw-head{top:70px}.tw-head h1{font-size:22px}.tw-head p{display:none}.tw-about span{display:none}.tw-panel{bottom:8px}}

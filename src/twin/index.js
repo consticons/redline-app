@@ -226,7 +226,8 @@ export class Twin {
     const fold = this.folded, paper = ease(clamp((fold - 0.35) / 0.5, 0, 1)), show = ease(clamp((fold - 0.75) / 0.25, 0, 1)); u.uFold.value = fold; u.uPaper.value = paper; this.back.copy(this.night).lerp(this.white, paper);
     const d = this.cam.position.distanceTo(c.target); this.cam.near = clamp(d * 0.02, 0.2, 5); this.cam.far = d + this.reach * 10; this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
     for (const o of this.extra) { const v = o.material.uniforms; if (v.uHide) v.uHide.value = clamp(fold * 3, 0, 1); if (v.uShow) { v.uShow.value = v.map.value ? show : 0; o.visible = v.uShow.value > 0.001; } }
-    const eye = this.cam.position; for (const o of this.meshes) { if (o.look === this.solid) { o.frustumCulled = fold === 0; const s = o.geometry.boundingSphere; o.visible = !o.small || (fold < 0.05 && eye.distanceTo(s.center) - s.radius < 0.02 / u.uPixel.value); } }
+    const eye = this.cam.position; for (const o of this.meshes) { if (o.look === this.solid) { o.frustumCulled = fold === 0; const s = o.geometry.boundingSphere; o.visible = !o.small || (fold < 0.05 && eye.distanceTo(s.center) - s.radius < 0.02 / u.uPixel.value); }
+      else o.visible = paper < 0.99 || Object.keys(this.what).length > 0; } // flat and nothing failed: the drawing shows its own lines
     if (this.quality > 0 && paper < 1) this.shine(); r.setRenderTarget(null); r.setClearColor(this.back, 1); r.clear(); this.scene.background = null; r.render(this.scene, this.cam);
     if (this.quality > 0 && paper < 1) { this.bloom.m.uniforms.t.value = this.g2.texture; this.bloom.m.uniforms.k.value = 0.7 * (1 - paper); r.render(this.bloom, this.eye); }
     this.names(); if (this.dirty) this.say('view');
