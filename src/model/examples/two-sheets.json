@@ -1,0 +1,74 @@
+{
+ "format": "redline",
+ "version": 2,
+ "id": "example-water",
+ "name": "Process water with cooler",
+ "purpose": {"at": ["i-t2"], "name": "Cooled process water", "origin": {"*": {"by": "ai", "sure": 0.9, "note": "Last tank, named product tank"}}},
+ "operation": "continuous",
+ "sources": [
+  {"id": "src-1", "kind": "pdf", "file": "process-water.pdf", "readBy": "geometry", "readAt": "2026-12-26T18:00:00Z"}
+ ],
+ "sheets": [
+  {"id": "s-1", "source": "src-1", "page": 1, "number": "PW-101", "title": "Feed pumps", "revision": "B", "size": [1190, 842]},
+  {"id": "s-2", "source": "src-1", "page": 2, "number": "PW-102", "title": "Cooling", "revision": "B", "size": [1190, 842]}
+ ],
+ "items": [
+  {"id": "i-t1", "kind": "equipment", "type": "tank", "tag": "T-101", "name": "Raw water tank", "ports": [{"id": "out", "role": "out", "at": [150, 500], "name": "N2"}], "props": {"volume": 26, "diameter": 2.6}, "origin": {"*": {"by": "drawing", "sure": 1}, "props.volume": {"by": "drawing", "sure": 0.98, "sheet": "s-1", "box": [60, 760, 90, 14]}, "props.diameter": {"by": "rule", "sure": 0.4, "note": "From the volume, with a usual height"}}, "sheet": "s-1", "at": [150, 400], "box": [110, 300, 80, 200]},
+  {"id": "i-j1", "kind": "junction", "type": "junction", "sheet": "s-1", "at": [300, 560]},
+  {"id": "i-pa", "kind": "equipment", "type": "pump", "tag": "P-101A", "name": "Feed pump", "ports": [{"id": "in", "role": "in", "at": [430, 500]}, {"id": "out", "role": "out", "at": [450, 480]}], "sheet": "s-1", "at": [450, 500], "box": [430, 480, 40, 40], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-pb", "kind": "equipment", "type": "pump", "tag": "P-101B", "name": "Feed pump", "ports": [{"id": "in", "role": "in", "at": [430, 620]}, {"id": "out", "role": "out", "at": [450, 600]}], "sheet": "s-1", "at": [450, 620], "box": [430, 600, 40, 40], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-ca", "kind": "valve", "type": "valve-check", "ports": [{"id": "in", "role": "in", "at": [530, 440]}, {"id": "out", "role": "out", "at": [550, 440]}], "sheet": "s-1", "at": [540, 440], "box": [530, 434, 20, 12], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-cb", "kind": "valve", "type": "valve-check", "ports": [{"id": "in", "role": "in", "at": [530, 570]}, {"id": "out", "role": "out", "at": [550, 570]}], "sheet": "s-1", "at": [540, 570], "box": [530, 564, 20, 12], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-j2", "kind": "junction", "type": "junction", "sheet": "s-1", "at": [640, 440]},
+  {"id": "i-x1", "kind": "connector", "type": "connector-sheet", "label": "Process water to cooler", "to": "PW-102", "ports": [{"id": "a", "role": "any", "at": [1080, 440]}], "sheet": "s-1", "at": [1100, 440], "box": [1080, 430, 60, 20], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-x2", "kind": "connector", "type": "connector-sheet", "label": "Process water from pumps", "to": "PW-101", "ports": [{"id": "a", "role": "any", "at": [110, 300]}], "sheet": "s-2", "at": [80, 300], "box": [50, 290, 60, 20], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-j3", "kind": "junction", "type": "junction", "sheet": "s-2", "at": [250, 300]},
+  {"id": "i-sv", "kind": "valve", "type": "valve-relief", "tag": "SV 102.01", "normal": "closed", "ports": [{"id": "in", "role": "in", "at": [250, 215]}, {"id": "out", "role": "out", "at": [250, 185]}], "props": {"setPressure": 6}, "sheet": "s-2", "at": [250, 200], "box": [240, 185, 20, 30], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-x3", "kind": "connector", "type": "connector-waste", "label": "To safe place", "ports": [{"id": "a", "role": "in", "at": [250, 120]}], "sheet": "s-2", "at": [250, 120], "box": [235, 100, 30, 20], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-e1", "kind": "equipment", "type": "exchanger-plate", "tag": "E-102", "name": "Cooler", "ports": [{"id": "in1", "role": "in", "at": [470, 270], "circuit": 1}, {"id": "out1", "role": "out", "at": [530, 330], "circuit": 1}, {"id": "in2", "role": "in", "at": [530, 270], "circuit": 2}, {"id": "out2", "role": "out", "at": [470, 330], "circuit": 2}], "sheet": "s-2", "at": [500, 300], "box": [470, 250, 60, 100], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-cw", "kind": "connector", "type": "connector-supply", "label": "Cooling water", "utility": "cooling-water", "ports": [{"id": "a", "role": "out", "at": [890, 150]}], "sheet": "s-2", "at": [900, 150], "box": [890, 140, 60, 20], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-cr", "kind": "connector", "type": "connector-waste", "label": "Cooling water return", "ports": [{"id": "a", "role": "in", "at": [400, 600]}], "sheet": "s-2", "at": [400, 600], "box": [390, 600, 20, 20], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-tv", "kind": "valve", "type": "valve-globe", "tag": "TV 102.03", "actuator": "pneumatic", "normal": "open", "fail": "open", "loop": "102.03", "ports": [{"id": "a", "role": "any", "at": [712, 150]}, {"id": "b", "role": "any", "at": [688, 150]}], "sheet": "s-2", "at": [700, 150], "box": [688, 142, 24, 16], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-tic", "kind": "instrument", "type": "instrument", "tag": "TICSA 102.03", "letters": "TICSA", "loop": "102.03", "location": "control-room", "measures": {"quantity": "temperature", "unit": "°C", "min": 0, "max": 80, "alarms": {"H": 30, "HH": 40}}, "sheet": "s-2", "at": [760, 60], "box": [740, 40, 40, 40], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-t2", "kind": "equipment", "type": "tank", "tag": "T-103", "name": "Product tank", "ports": [{"id": "in", "role": "in", "at": [960, 330]}], "sheet": "s-2", "at": [1000, 400], "box": [960, 300, 80, 200], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "i-air", "kind": "connector", "type": "connector-supply", "name": "Instrument air", "utility": "instrument-air", "origin": {"*": {"by": "rule", "sure": 0.95, "note": "The valve is pneumatic, so there has to be air"}}}
+ ],
+ "lines": [
+  {"id": "l-1", "number": "PW-1001-75HB13-80", "props": {"dn": 80, "fluid": "process water", "fluidCode": "PW", "phase": "liquid", "spec": "75HB13"}, "origin": {"*": {"by": "drawing", "sure": 1}, "props.fluid": {"by": "legend", "sure": 0.95}, "props.phase": {"by": "rule", "sure": 0.95}}},
+  {"id": "l-2", "number": "CW-2001-50", "props": {"dn": 50, "fluid": "cooling water", "fluidCode": "CW", "phase": "liquid"}, "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "l-3", "props": {"dn": 25, "fluid": "process water", "phase": "liquid"}, "origin": {"*": {"by": "rule", "sure": 0.9}, "props.dn": {"by": "typical", "sure": 0.3, "note": "No size is printed"}}}
+ ],
+ "pipes": [
+  {"id": "p-1", "line": "l-1", "from": {"item": "i-t1", "port": "out"}, "to": {"item": "i-j1"}, "sheet": "s-1", "path": [[150, 500], [150, 560], [300, 560]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-2", "line": "l-1", "from": {"item": "i-j1"}, "to": {"item": "i-pa", "port": "in"}, "sheet": "s-1", "path": [[300, 560], [300, 500], [430, 500]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-3", "line": "l-1", "from": {"item": "i-j1"}, "to": {"item": "i-pb", "port": "in"}, "sheet": "s-1", "path": [[300, 560], [300, 620], [430, 620]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-4", "line": "l-1", "from": {"item": "i-pa", "port": "out"}, "to": {"item": "i-ca", "port": "in"}, "sheet": "s-1", "path": [[450, 480], [450, 440], [530, 440]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-5", "line": "l-1", "from": {"item": "i-pb", "port": "out"}, "to": {"item": "i-cb", "port": "in"}, "sheet": "s-1", "path": [[450, 600], [450, 570], [530, 570]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-6", "line": "l-1", "from": {"item": "i-ca", "port": "out"}, "to": {"item": "i-j2"}, "sheet": "s-1", "path": [[550, 440], [640, 440]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-7", "line": "l-1", "from": {"item": "i-cb", "port": "out"}, "to": {"item": "i-j2"}, "sheet": "s-1", "path": [[550, 570], [640, 570], [640, 440]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-8", "line": "l-1", "from": {"item": "i-j2"}, "to": {"item": "i-x1", "port": "a"}, "sheet": "s-1", "path": [[640, 440], [1080, 440]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-9", "line": "l-1", "from": {"item": "i-x2", "port": "a"}, "to": {"item": "i-j3"}, "sheet": "s-2", "path": [[110, 300], [250, 300]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-10", "line": "l-1", "from": {"item": "i-j3"}, "to": {"item": "i-e1", "port": "in1"}, "sheet": "s-2", "path": [[250, 300], [420, 300], [420, 270], [470, 270]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-11", "line": "l-3", "from": {"item": "i-j3"}, "to": {"item": "i-sv", "port": "in"}, "sheet": "s-2", "path": [[250, 300], [250, 215]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-12", "line": "l-3", "from": {"item": "i-sv", "port": "out"}, "to": {"item": "i-x3", "port": "a"}, "sheet": "s-2", "path": [[250, 185], [250, 120]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-13", "line": "l-1", "from": {"item": "i-e1", "port": "out1"}, "to": {"item": "i-t2", "port": "in"}, "sheet": "s-2", "path": [[530, 330], [960, 330]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-14", "line": "l-2", "from": {"item": "i-cw", "port": "a"}, "to": {"item": "i-tv", "port": "a"}, "sheet": "s-2", "path": [[890, 150], [712, 150]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-15", "line": "l-2", "from": {"item": "i-tv", "port": "b"}, "to": {"item": "i-e1", "port": "in2"}, "sheet": "s-2", "path": [[688, 150], [580, 150], [580, 270], [530, 270]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "p-16", "line": "l-2", "from": {"item": "i-e1", "port": "out2"}, "to": {"item": "i-cr", "port": "a"}, "sheet": "s-2", "path": [[470, 330], [400, 330], [400, 600]], "origin": {"*": {"by": "drawing", "sure": 1}}}
+ ],
+ "signals": [
+  {"id": "g-1", "from": "p-13", "to": "i-tic", "kind": "measures", "path": [[760, 330], [760, 80]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "g-2", "from": "i-tic", "to": "i-tv", "kind": "controls", "path": [[740, 60], [700, 60], [700, 142]], "origin": {"*": {"by": "drawing", "sure": 1}}},
+  {"id": "g-3", "from": "i-air", "to": "i-tv", "kind": "supplies", "origin": {"*": {"by": "rule", "sure": 0.95}}}
+ ],
+ "links": [
+  {"id": "k-1", "from": "i-x1", "to": "i-x2", "origin": {"*": {"by": "rule", "sure": 0.97, "note": "Same line number, and each names the sheet of the other"}}}
+ ],
+ "groups": [
+  {"id": "r-1", "items": ["i-pa", "i-pb"], "needed": 1, "origin": {"*": {"by": "ai", "sure": 0.85, "note": "Letters A and B, equal pumps, each with a check valve"}}}
+ ],
+ "doubts": [
+  {"id": "d-1", "on": "r-1", "field": "needed", "code": "group-guess", "options": [{"value": 1, "sure": 0.85}, {"value": 2, "sure": 0.15}], "state": "decided"},
+  {"id": "d-2", "on": "l-3", "field": "props.dn", "code": "size-missing", "state": "decided"}
+ ]
+}
