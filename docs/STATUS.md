@@ -44,6 +44,7 @@ An upload leads straight to the finished plant. Redline decides what is unclear 
 - Not done: `npm test` was not run. Tests that expect the old flow must be changed: `tests/story, several, base, errors, polish, files, editor, accounts`. No independent check yet.
 - Reported by another thread at e4f41e0, not fixed yet: on a phone (390 wide) a long plant name is cut off on the right in the failure view (from about 28 characters). The upload page still says "up to about 15 machines", which the new reader no longer fits.
 - Next step: look at the screens after uploading `tests/plans/steam.pdf`, find out why changing a decision after a failure and "Undo" are not confirmed yet, then change the tests, write DECISIONS.md and SPEC.md (points 3 and 4), let somebody else check it, merge.
+- **New plant model, first part** (26 December 2026): format 2 in `src/model/`, with building blocks, a check, runs of pipes and the translation from and to the old drawing graph. The app itself does not use it yet. Tested with the five examples, the test plans and random changes (`npm run model:test`). Not built yet: the import of DEXPI files and saving with versions.
 
 ## Open
 
@@ -85,3 +86,36 @@ An upload leads straight to the finished plant. Redline decides what is unclear 
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones. Fingers were only imitated in Chromium.
 - The editor with a screen reader, and with more than 48 parts.
+
+## New 3D view (26 December 2026)
+
+- Done: `src/twin/` with layout, pipe routes and picture, screen `#/3d/<id>`, `npm run twin:test`, clicked through at 1440 × 900 and 390 × 844.
+- Open: failures in this view, large files are still refused on reading. Details in `docs/TWIN.md`.
+- Not verified: speed on a real graphics card, real public plans.
+
+## Plan reader for real drawings (26 December 2026)
+
+**Done.** A second, rule-based reader in `src/read/` for drawings from engineering programs: title and equipment tables, ISO 10628 and ISA symbols, names drawn as strokes, leader tags, flow direction, spares. No AI and no cost per plan. The app keeps the first reader where it asks fewer than two questions per machine, so the simple plans are read as before, and takes the new one otherwise.
+
+**Measured** against truth files read off by hand from the pictures:
+
+| Drawings | Machines before | now | Pipe connections between machines before | now |
+|---|---|---|---|---|
+| 22 public DEXPI example sheets (11 drawings) | 30 of 82, 113 invented | 76 of 82, 13 invented | 13 of 176 | 141 of 176 |
+| 3 open sheets of the pilot set | 5 of 30 | 18 of 26, 8 invented | 0 of 41 | 9 of 33 |
+
+The two counts of the pilot set use different truth files and are not directly comparable. The reader was built while looking at the DEXPI sheets, so their numbers are higher than on a drawing it has never seen. The pilot sheets are the better guess, and there the connections are still weak.
+
+**Second round, same day,** after another thread measured it on its pilot set (the app's choice of reader): connections went from 10 to 20 of 41 on the open sheets and from 45 to 65 of 154 on its hidden sheets, invented machines from 9 to 4, the DEXPI sheets are unchanged. Fixed: names written into pipes, gauges, tags in frames, dashed return lines, pumps next to each other, local panels, room for standby machines in the failure view. That thread's measurement was the independent check of this round.
+
+**Open.**
+- Connections on sheets with a lot of hand-drawn detail (the pilot set).
+- Still wrong without a question: two submersible pumps in one pit are read as one, and one flow direction on `heizzentrale.pdf`.
+- Tags drawn as strokes inside ovals, and machines drawn as small pictures (Visio), are not read.
+- A plant of more than 127 parts: hand valves and pipes without a machine are left out, and the check step says so. Above that it is refused. The limit belongs to the old 3D view.
+- `app/adapter.js` can still stop with "no route found" for some drawings of the first reader. It belongs to the 3D view.
+- Scans need the AI service. There is no key, so it is not measured with the real service.
+
+**Checked** by a subagent that did not write the code. Seven findings, all fixed: a branch could be moved to the wrong supply (this changed failure results), doubts about lines were not shown, parts were left out without saying so, odd files could use up the memory, the 127 limit was skipped, a spare was not marked as assumed, tests missed the path of the app. The fixes were checked by the author and by tests only.
+
+**Not verified:** drawings from a running plant, speed on a real graphics card.

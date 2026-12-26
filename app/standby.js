@@ -3,6 +3,7 @@
 import { TYPES } from '../src/scene/types.js';
 import { low } from '../src/names.js';
 import { model } from './model.js';
+import { MAX_PARTS } from './adapter.js';
 import * as sim from '../src/engine/sim.js';
 
 export function suggestStandby(graph, tag) {
@@ -32,6 +33,7 @@ export function suggestStandby(graph, tag) {
     g.lines.push({ id: `${l.id}-${spare}`, dn: l.dn, service: l.service, main: l.main, standby: true, from: atEnd ? here : there, to: atEnd ? there : here, path: atEnd ? path : path.slice().reverse() });
   };
   ins.forEach((l) => branch(l, true)); outs.forEach((l) => branch(l, false));
+  if (g.equipment.length + g.lines.length + (g.valves || []).length > MAX_PARTS) return null; // the view could not show the plant any more
   for (const q of groups) q.fix = { ...(q.fix || {}), [spare]: q.m[tag] };
   for (const k of ['needs', 'stops']) if (g[k]?.[tag]) g[k][spare] = g[k][tag].slice(); // the same machine needs the same things
   return { graph: g, tag: spare };

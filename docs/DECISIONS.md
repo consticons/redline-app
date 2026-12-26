@@ -193,3 +193,27 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **`main` shows the finished state,** taken over from `claude/night` without rewriting anything. Reason: visitors open `main` first.
 - **The demo for Windows brings its own small web server,** `demo/server.ps1`, for the PowerShell that is part of Windows. So nothing has to be installed and no internet is needed. The browser does not run the app from a plain file. The built demo is not in the repository, `npm run demo` makes it. To change: `demo/` and `scripts/demo.mjs`.
 - **The morning report was taken out of the repository,** it was a personal note. What works, what is open and what was not verified stays in `docs/STATUS.md`.
+
+## The new plant model (26 December 2026)
+
+- **The old app keeps its drawing graph for now.** `src/model/bridge.js` translates both ways, so reading, screens, 3D and failures can move to the new format one at a time. To change: delete the bridge once nothing imports it.
+- **Ids are random,** so an id is never used again after its part was deleted. Tags stay what is printed and can be missing or double.
+- **A run of pipes goes on where it fits best:** flow direction first, then the same line number, then the same size, then straight ahead. To change: `suits` in `src/model/plant.js`.
+- **Lines of the old graph never branch off each other in a circle,** the old 3D stage cannot build that. A ring main leaves the ring at its last consumer. Where nothing else works, `toGraph` leaves one end open. To change: `runsOf` in `src/model/plant.js`, `walk` in `src/model/bridge.js`.
+- **The check reads `plant.schema.json` itself** instead of adding a library to the app. A test compares it with a complete validator. To change: `mismatches` in `src/model/check.js`.
+- **Sentences of the old reader become doubt codes in one place,** `MEANS` in `src/model/bridge.js`. A sentence that is not listed gets the code `other` and keeps its text. The new reader should write codes itself.
+- **An old graph has no real pipe size where DN 80 was assumed.** Such a value is stored as `typical` with `sure` 0.3.
+
+## New 3D view (26 December 2026)
+
+- **Open:** replace the old 3D stage at once, or put the new one beside it. **Chosen:** beside it, at `#/3d/<id>`, because the failure simulation depends on the old stage. **Change:** once `src/failures/` exists, feed its states into `Twin.states()` and let `#/plant` use the new view.
+- **Open:** what a failure drawing over 127 parts shows. **Chosen:** a button that opens the new 3D view (`app/screens/plant.js`). **Change:** remove that branch.
+
+## Plan reader for real drawings (26 December 2026)
+
+- **Open:** replace the first reader or keep both. **Chosen:** both. The first one is exact on simple plans, where the new one is weaker. **Change:** `WEAK` in `app/files/understand.js`.
+- **Open:** what to do with hundreds of doubts on a large sheet. **Chosen:** doubts about a machine are shown one by one, each other kind once with how often. **Change:** `summed` in `src/read/plan-graph.js`.
+- **Machines named alike with a letter (P-101A, P-101B)** are a group in which one is the spare. The app still asks whether one can run alone and marks its answer as assumed. **Change:** `group` in `src/read/index.js`.
+- **A plant of more than 127 parts** first loses hand valves, those without a tag first. **Change:** `fit` in `src/read/plan-graph.js`.
+- **A header with two open ends** starts or ends at one of its branches, because the old 3D view cannot build it. **Change:** `headers` in `src/read/plan-graph.js`.
+- **A full sheet for the AI service** may answer with up to 48,000 tokens. One reading then costs at most 1.01 $, with the fallback model 2.51 $, and `scripts/ai-check.mjs` stops at 5 $ per run. **Change:** `max_tokens` in `supabase/functions/read-drawing/model.js`, `BUDGET` in the script.
