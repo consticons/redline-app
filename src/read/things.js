@@ -53,6 +53,9 @@ export function things(shapes, words, T, listed) {
   let shells = free().filter((c) => c.size >= 4.2 * T && !(rhombus(c) && c.size < 8 * T) && Math.min(wide(c.b), tall(c.b)) > 0.8 * T).map((c) => ({ b: c.b, parts: [c] }));
   const named = (s) => new Set(words.filter((w) => !used.has(w) && w.kind === 'tag' && s.parts.some((c) => inside(c.poly, at(w)))).map((w) => w.s));
   const zones = shells.filter((s) => { const inner = shells.filter((o) => o !== s && holds(s.b, o.b)); return (named(s).size > 1 && inner.length > 1) || (s.parts[0].dash && s.size > 8 * T) || inner.filter((o) => named(o).size).length > 1; }); // a box around a part of the plant
+  // a box with two pumps or more in it is a pit or a frame around them, and so are its halves
+  const wheels = outs.filter((c) => c.round && !c.dark && c.size > 1.5 * T && outs.some((t) => t.dark && t.corners.length === 3 && t.size > 0.65 * c.size && holds(grow(c.b, 0.1 * T), t.b))), count = (s) => wheels.filter((w) => holds(s.b, w.b)).length;
+  const pits = shells.filter((s) => !s.parts[0].round && count(s) > 1); zones.push(...shells.filter((s) => !zones.includes(s) && !s.parts[0].round && count(s) && pits.some((p) => holds(grow(p.b, 0.05 * T), s.b))));
   shells = shells.filter((s) => !zones.includes(s)); for (const z of zones) eat(z.parts[0]);
   for (let more = true; more;) { more = false; outer: for (const a of shells) for (const b of shells) if (a !== b && (holds(grow(a.b, 0.05 * T), b.b) || a.parts.some((c) => b.parts.some((d) => c.ink === d.ink && !twins(c, d) && gapOf(c.b, d.b) < 0.08 * T && c.poly.concat(mids(c.poly)).some((p) => nearest(d.poly, p, true).d < 0.08 * T))))) { a.parts.push(...b.parts); a.b = join(a.b, b.b); shells = shells.filter((s) => s !== b); more = true; break outer; } }
   const machines = shells.map((s) => { for (const c of s.parts) eat(c); return { kind: 'machine', b: s.b, outs: s.parts, polys: s.parts.map((c) => c.poly), inner: [] }; });
