@@ -2,14 +2,14 @@
 // and fittings, drives. Gives each one its tag. What is left are the lines.
 import { boxOf, centre, dist, dot, gapOf, grow, has, holds, inside, join, lengthOf, median, mid, nearest, segments, sizeOf, square, tall, unit, wide } from './geometry.js';
 import { boxOfText } from './regions.js';
-import { FUNCTION, arrowheads, dashes, glyphType, glyphs, hatching, outlines, pointer, strokes } from './symbols.js';
+import { FUNCTION, arrowheads, dashes, glyphType, glyphs, hatching, outlines, pointer, smooth, strokes } from './symbols.js';
 import { isValveTag, lettersIn } from './words.js';
 
 const at = (t) => [t.x, t.y];
 const MEASURES = { F: 'flow', L: 'level', P: 'pressure', T: 'temperature', Q: 'analysis', A: 'analysis', S: 'speed', G: 'position', W: 'weight', D: 'density' };
 
 export function things(shapes, words, T, listed) {
-  let list = dashes(strokes(shapes, T), T); const hatch = hatching(list, T); list = hatch.list;
+  let list = dashes(smooth(strokes(shapes, T), T), T); const hatch = hatching(list, T); list = hatch.list;
   const outs = outlines(list, T), eaten = new Set(), eat = (c) => { for (const q of c.of) eaten.add(q); }, used = new Set();
   const within = (c) => words.filter((w) => !used.has(w) && has(c.b, at(w)) && inside(c.poly, at(w)));
 
@@ -55,6 +55,14 @@ export function things(shapes, words, T, listed) {
     }
   }
 
+  // --- machines that are named but have no closed outline: whatever hangs together close to the tag
+  for (const w of words) {
+    if (!listed.has(w.s) || used.has(w) || machines.some((m) => m.polys.some((p) => inside(p, at(w))) || gapOf(boxOfText(w), m.b) < 1.5 * T) || words.some((o) => o !== w && o.s === w.s)) continue;
+    const pool = list.filter((q) => !eaten.has(q) && !q.dash && q.size < 25 * T && gapOf(q.b, boxOfText(w)) < 25 * T), done = new Set(); let best = null;
+    for (const q of pool) { if (done.has(q)) continue; const set = [q]; done.add(q); for (const a of set) for (const b of pool) if (!done.has(b) && a.ink === b.ink && Math.abs(a.w - b.w) < 0.1 * a.w && gapOf(a.b, b.b) < 0.1 * T && touches(a, b, 0.1 * T)) { done.add(b); set.push(b); } const b = set.map((x) => x.b).reduce(join), d = gapOf(b, boxOfText(w)); if (set.length > 4 && sizeOf(b) > 2.4 * T && sizeOf(b) < 30 * T && d < 3 * T && (!best || d < best.d)) best = { b, set, d }; }
+    if (!best) continue; for (const q of best.set) eaten.add(q); const [x0, y0, x1, y1] = best.b, poly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], m = { kind: 'machine', b: best.b, outs: [{ b: best.b, poly, of: best.set, corners: poly, ink: best.set[0].ink, w: best.set[0].w, area: (x1 - x0) * (y1 - y0) }], polys: [poly], inner: best.set }; machines.push(m); absorb(m);
+  }
+
   // --- arrowheads, then small symbols
   const rest = list.filter((q) => !eaten.has(q)), rings = free().filter((c) => c.round && !c.dark && c.size > 1.1 * T), held = new Set(rest.filter((q) => rings.some((c) => !c.of.includes(q) && holds(grow(c.b, 0.05 * T), q.b)))), heads = arrowheads(rest, T, held), left = heads.list, outs2 = free().filter((c) => c.of.every((q) => left.includes(q)));
   const set = glyphs(left, outs2, T); let lines = set.list; const dots = [], bows = [], signs = [];
@@ -75,6 +83,7 @@ export function things(shapes, words, T, listed) {
   for (const m of machines) m.look = looks(m, T);
   return { machines, signs, bubbles, motors, flags, arrows: heads.arrows, dots, bows, hatches: hatch.marks, lines, zones: zones.map((z) => z.b), used };
 }
+const touches = (a, b, e) => a.pts.some((p) => nearest(b.pts, p, b.closed).d < e) || b.pts.some((p) => nearest(a.pts, p, a.closed).d < e);
 const mids = (pts) => segments(pts).map(([a, b]) => mid(a, b));
 
 // Each tag goes to the closest symbol that can carry it.

@@ -27,6 +27,20 @@ function bent(pts, closed) {
   return false;
 }
 
+// The same with every piece as a stroke of its own.
+export function smooth(list, T) {
+  const spots = new Map(), key = (p) => p.map((v) => Math.round((v / T) * 25)).join(), short = list.filter((q) => !q.closed && !q.dash && q.pts.length === 2 && q.size < 4 * T);
+  for (const q of short) for (const p of q.pts) { const k = key(p); if (!spots.has(k)) spots.set(k, []); spots.get(k).push(q); }
+  const next = (q, p) => { const l = (spots.get(key(p)) ?? []).filter((o) => o !== q); if (l.length !== 1 || !alike(l[0], q)) return null; const o = l[0], far = key(o.pts[0]) === key(p) ? o.pts[1] : o.pts[0], from = key(q.pts[0]) === key(p) ? q.pts[1] : q.pts[0], u = unit(from, p), v = unit(p, far), turn = Math.atan2(u[0] * v[1] - u[1] * v[0], dot(u, v)), a = dist(from, p), b = dist(p, far); return Math.abs(turn) > 0.015 && Math.abs(turn) < 0.75 && Math.min(a, b) > 0.35 * Math.max(a, b) ? { o, p: far, turn } : null; };
+  const used = new Set(), out = [];
+  for (const q of short) {
+    if (used.has(q)) continue; const pts = q.pts.slice(), mine = [q], walk = (add, sign) => { let from = q, p = add === 'push' ? pts.at(-1) : pts[0]; for (;;) { const n = next(from, p); if (!n || used.has(n.o) || mine.includes(n.o) || (sign.v && Math.sign(n.turn) !== sign.v)) break; sign.v ??= Math.sign(n.turn); mine.push(n.o); pts[add](n.p); from = n.o; p = n.p; } };
+    const s = {}; walk('push', s); walk('unshift', { v: s.v ? -s.v : undefined }); if (mine.length < 4) continue;
+    for (const o of mine) used.add(o); const closed = dist(pts[0], pts.at(-1)) < 0.05 * T; if (closed) pts.pop(); out.push(make(q, pts, { curved: true, closed }));
+  }
+  return [...list.filter((q) => !used.has(q)), ...out];
+}
+
 // Many programs write a dashed line as single dashes.
 export function dashes(list, T) {
   const rows = new Map(), used = new Set(), out = [], tips = new Map(), spot = (p) => p.map((v) => Math.round((v / T) * 12)).join();
