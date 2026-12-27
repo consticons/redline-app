@@ -5,7 +5,6 @@
 import './panel.css';
 import { el, icon } from './ui.js';
 import * as sim from '../src/engine/sim.js';
-import { reasons } from '../src/failure.js';
 import { TYPES } from '../src/scene/types.js';
 import { low } from '../src/names.js';
 import { neighbours } from './neighbours.js';
@@ -72,29 +71,36 @@ export class Panel {
       if (v.fixed && [...v.down].some((t) => v.covered(t))) out.push(btn(v.takeOut(), 'out', () => v.setFixed(false), true));
       out.push(one ? btn(['Start ', el('span', {}, first, ' '), 'again'], 'start', () => v.startAll(), true) : btn('Start all again', 'start', () => v.startAll(), true));
     } else {
-      const weak = v.whole() > 0.05 && sim.rank(v.plant, v.fixed).find((r) => r.lost > SOME);
+      const weak = v.whole() > 0.05 && this.ranked().find((r) => r.lost > SOME);
       if (weak) out.push(btn('Stop the weakest point', 'weak', () => v.stop(weak.tag)));
       if (v.fixed) out.push(btn(v.takeOut(), 'out', () => v.setFixed(false), true));
     }
     const ghosts = out.filter((b) => b.classList.contains('ghost')); if (ghosts.length % 2) ghosts[0].classList.add('row'); // two side by side
     this.actions.hidden = !out.length; this.actions.replaceChildren(...out); this.drawHangs(picked || !!v.building);
   }
-  // Does this result hang on something Redline decided? Then it says so right here.
+  // Does this result hang on something Redline decided or assumed? Then it says so right here.
   drawHangs(off) {
-    const v = this.view, h = !off && v.down.size && !v.fixed && hangsOn(this.list, v.down, v.solution.out); this.hangs.hidden = !h && (off || v.whole() > 0.05 || !!v.down.size); if (this.hangs.hidden) return this.hangs.replaceChildren();
+    const v = this.view, on = !off && v.down.size && !v.fixed, h = on && hangsOn(this.list, v.down, v.solution.out), f = on && !h && v.footing();
+    this.hangs.hidden = !h && !f && (off || v.whole() > 0.05 || !!v.down.size); if (this.hangs.hidden) return this.hangs.replaceChildren();
+    if (f) return this.hangs.replaceChildren(el('p', {}, el('b', {}, f.hand ? 'By hand. ' : 'This hangs on an assumption. '), f.hand ?? f.assumed));
     if (!h) return this.hangs.replaceChildren(el('p', {}, el('b', {}, 'Nothing reaches the output.'), ' A pipe may be missing or run the wrong way.'), el('a', { class: 'p-link', href: this.link('') }, 'Correct the drawing'));
     const mine = h.decision.options.find((o) => o.chosen);
     this.hangs.replaceChildren(el('p', {}, el('b', {}, 'This hangs on a decision. '), h.decision.text, mine ? ` Redline decided: ${mine.label}.` : ''),
       el('button', { class: 'p-link', 'data-k': 'hangs', onclick: () => this.take(h.decision, h.option) }, `${h.option.label}: then ${pct(h.would)} ${h.would < 0.995 ? 'remain' : 'stay'}`));
   }
   showReasons() {
-    const v = this.view, P = v.plant, row = (t) => el('li', { class: v.down.has(t) ? 'failed' : null }, el('b', {}, t), el('span', {}, sim.nameOf(P, t)), el('em', {}, reasons(P, v.solution, v.down, t)));
+    const v = this.view, P = v.plant, row = (t) => el('li', { class: v.down.has(t) ? 'failed' : null }, el('b', {}, t), el('span', {}, sim.nameOf(P, t)), el('em', {}, v.why(v.solution, t)));
     this.reasons.replaceChildren(el('div', { class: 'reasons-h' }, el('h2', {}, 'What stands still'), el('button', { onclick: () => this.reasons.close() }, 'Close')), el('ol', {}, [...v.down, ...this.halted()].map(row)));
     this.reasons.onclick = (e) => { const b = this.reasons.getBoundingClientRect(); if (e.target === this.reasons && (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right)) this.reasons.close(); }; // beside the list
     this.reasons.showModal();
   }
 
   // --- the parts ---
+  // Every part that is shown and can fail, the weakest first.
+  ranked() {
+    const v = this.view, P = v.plant, shown = (t) => (P.by[t] ? !P.by[t].hidden : P.valves.some((x) => x.tag === t && x.listed));
+    return v.calc.rank(v.fixed).filter((r) => shown(r.tag)).map((r) => ({ ...r, name: sim.nameOf(P, r.tag) }));
+  }
   row(tag, name, extra, down) {
     const v = this.view; return el('li', {}, el('button', { class: down ? 'down' : null, 'data-k': `row ${tag}`, onclick: () => v.select(tag), onmouseenter: () => (v.hover = tag), onmouseleave: () => (v.hover = null) }, el('b', {}, tag), el('span', {}, name === tag ? '' : name), extra ? el('em', {}, extra) : null));
   }
@@ -105,14 +111,14 @@ export class Panel {
       const hits = all.filter((e) => (q && flat(e.tag).includes(q)) || e.name?.toLowerCase().includes(words)).sort((a, b) => flat(b.tag).startsWith(q) - flat(a.tag).startsWith(q));
       return this.rank.replaceChildren(hits.length ? el('ol', {}, hits.slice(0, FOUND).map((e) => this.row(e.tag, e.name || sim.nameOf(P, e.tag), v.down.has(e.tag) ? 'Failed' : '', v.down.has(e.tag)))) : el('p', { class: 'rank-n' }, 'No part has this tag or name.'), hits.length > FOUND ? el('p', { class: 'rank-n' }, `${hits.length - FOUND} more. Type a little more of the tag.`) : '');
     }
-    const whole = v.whole() || 1, list = sim.rank(P, v.fixed), down = [...v.down], rest = list.filter((r) => !v.down.has(r.tag)), group = (title, k, rows, extra) => {
+    const whole = v.whole() || 1, list = this.ranked(), down = [...v.down], rest = list.filter((r) => !v.down.has(r.tag)), group = (title, k, rows, extra) => {
       if (!rows.length) return null; const n = FIRST[k] ?? 0, open = this.more.has(k) || rows.length <= n + 1, shown = open ? rows : rows.slice(0, n);
       return el('section', {}, el('h2', {}, title, el('small', {}, String(rows.length))), el('ol', {}, shown.map((r) => this.row(r.tag, r.name, extra?.(r)))), open ? null : el('button', { class: 'p-more', 'data-k': `more ${k}`, onclick: () => { this.more.add(k); this.draw(); } }, n ? `Show all ${rows.length}` : 'Show them'));
     };
     const all = rest.filter((r) => r.lost / whole >= ALL), some = rest.filter((r) => r.lost / whole < ALL && r.lost > SOME), none = rest.filter((r) => r.lost <= SOME);
     this.rank.replaceChildren(...[
       down.length ? el('section', { class: 'p-down' }, el('h2', {}, 'Stopped by you'), el('ol', {}, down.map((t) => this.row(t, sim.nameOf(P, t), 'Failed', true)))) : null,
-      v.whole() > 0.05 ? group('Stops the whole plant', 'all', all) : null, v.whole() > 0.05 ? group('Costs a part of the output', 'some', some.sort((a, b) => b.lost - a.lost || b.p - a.p), (r) => `−${pct(r.lost)}`) : null, v.whole() > 0.05 ? group('Can fail without a loss', 'none', none) : null,
+      v.whole() > 0.05 ? group('Stops the whole plant', 'all', all) : null, v.whole() > 0.05 ? group('Costs a part of the output', 'some', some.sort((a, b) => b.lost - a.lost), (r) => `−${pct(r.lost)}`) : null, v.whole() > 0.05 ? group('Can fail without a loss', 'none', none) : null,
     ].filter(Boolean));
   }
 
@@ -135,9 +141,9 @@ export class Panel {
   effect(tag, isDown, others) {
     const v = this.view, P = v.plant, whole = v.whole();
     if (isDown) return others.length ? 'It is stopped, together with ' + (others.length > 2 ? `${others.length} other parts.` : `${others.join(' and ')}.`) : `It is stopped. ${v.solution.out < 0.05 ? 'The whole plant stands still.' : v.solution.out > whole - SOME ? 'The output stays the same.' : `${pct(v.solution.out)} of the output remains.`}`;
-    const now = v.down.size ? v.solution : sim.solve(P, new Set(), v.fixed), still = now.eq[tag] < 0.05 && v.down.size ? `It stands still. ${reasons(P, v.solution, v.down, tag)}. ` : '';
+    const now = v.down.size ? v.solution : v.solve(), still = now.eq[tag] < 0.05 && v.down.size ? `It stands still. ${v.why(v.solution, tag)}. ` : '';
     if (whole < 0.05) return 'Nothing reaches the output of this plant, so nothing can be lost.';
-    const then = sim.solve(P, new Set([...v.down, tag]), v.fixed), n = P.eq.filter((e) => !e.hidden && (!e.fix || v.fixed) && e.tag !== tag && !v.down.has(e.tag) && then.eq[e.tag] < 0.05 && now.eq[e.tag] >= 0.05).length, too = v.down.size ? 'If it stops too' : 'If it stops', more = n ? ` ${n} more ${n === 1 ? 'machine stands' : 'machines stand'} still.` : '';
+    const then = v.solve(new Set([...v.down, tag])), n = P.eq.filter((e) => !e.hidden && (!e.fix || v.fixed) && e.tag !== tag && !v.down.has(e.tag) && then.eq[e.tag] < 0.05 && now.eq[e.tag] >= 0.05).length, too = v.down.size ? 'If it stops too' : 'If it stops', more = n ? ` ${n} more ${n === 1 ? 'machine stands' : 'machines stand'} still.` : '';
     return still + (then.out > now.out - SOME ? `${too}, the output stays at ${pct(now.out)}.` : then.out < 0.05 ? `${too}, the whole plant stops.` : `${too}, ${pct(then.out)} of the output remains.${more}`);
   }
 

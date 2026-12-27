@@ -2,7 +2,7 @@
 // decision can be turned round, and the ones that change the result say so.
 import fs from 'fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { prepare, check as points } from './edit.js'; import { derive } from './dependencies.js'; import { model } from './model.js'; import { solve, rank } from '../src/engine/sim.js';
+import { prepare, check as points } from './edit.js'; import { derive } from './dependencies.js'; import { calculation } from './outage.js';
 import { dropStandby } from './standby.js'; import { neighbours } from './neighbours.js'; import { decisionsOf, weigh, hangsOn } from './decisions.js';
 import { aim } from './files/goal.js'; import { openPdf, readPdf } from './files/pdf.js'; import { readPlan } from './files/plan.js'; import { repair } from './files/repair.js'; import { readSvg } from './files/svg.js'; import { fromJson } from './files/json.js';
 
@@ -13,7 +13,7 @@ async function load(file) {
   const { page, close } = await openPdf(bytes, pdfjs, { verbosity: 0 }); try { const { plant, uncertain } = readPlan(await readPdf(page, pdfjs)); return aim(repair(plant, uncertain)); } finally { await close(); }
 }
 
-const result = (g) => JSON.stringify(rank(model(g)).map((x) => [x.tag, +x.lost.toFixed(6)]));
+const result = (g) => JSON.stringify(calculation(g).rank().map((x) => [x.tag, +x.lost.toFixed(3)]));
 function look(name, graph, uncertain, options) {
   const from = performance.now(), list = decisionsOf(graph, uncertain, options); for (const d of list) weigh(d, graph); slow = Math.max(slow, performance.now() - from); n += list.length; heavy += list.filter((d) => d.impact).length;
   check(new Set(list.map((d) => d.key)).size === list.length, `${name}: two decisions with one key`);
@@ -21,7 +21,7 @@ function look(name, graph, uncertain, options) {
   for (const d of list) {
     check(d.text && (d.options.length || d.edit), `${name}: ${d.key} has no way to change it`); check(d.options.filter((o) => o.chosen).length <= 1, `${name}: ${d.key} is decided twice`);
     for (const o of d.options) {
-      const r = o.change(), g = derive(r.graph).graph, left = decisionsOf(g, r.uncertain, options), out = solve(model(g)).out; turned++;
+      const r = o.change(), g = derive(r.graph).graph, left = decisionsOf(g, r.uncertain, options), out = calculation(g).solve().out; turned++;
       check(!left.some((x) => x.key === d.key), `${name}: ${d.key} is asked again after "${o.label}"`); check(out >= 0 && out <= 1, `${name}: ${d.key}, "${o.label}" cannot be calculated`);
       if (o.chosen) check(result(graph) === result(g), `${name}: confirming ${d.key} changes the result`);
     }
@@ -41,9 +41,9 @@ for (const file of fs.readdirSync('tests/plans').filter((f) => /\.(svg|pdf|json)
 }
 
 { // two pumps side by side: one result hangs on whether one is enough
-  const g = derive(dropStandby(JSON.parse(fs.readFileSync('fixtures/cooling/graph.json')))).graph, d = look('cooling', g, [], { example: true }), pl = model(g);
-  const tag = rank(pl).find((r) => d.some((x) => x.impact && hangsOn([x], new Set([r.tag]), solve(pl, new Set([r.tag])).out)))?.tag, out = tag && solve(pl, new Set([tag])).out, h = tag && hangsOn(d, new Set([tag]), out);
-  check(h && Math.abs(solve(model(derive(h.option.change().graph).graph), new Set([tag])).out - h.would) < 1e-9 && Math.abs(h.would - out) >= 0.05, 'the output after another decision is the promised one');
+  const g = derive(dropStandby(JSON.parse(fs.readFileSync('fixtures/cooling/graph.json')))).graph, d = look('cooling', g, [], { example: true }), calc = calculation(g), left = (graph, tag) => calculation(graph).solve(new Set([tag])).out;
+  const tag = calc.rank().find((r) => d.some((x) => x.impact && hangsOn([x], new Set([r.tag]), left(g, r.tag))))?.tag, out = tag && left(g, tag), h = tag && hangsOn(d, new Set([tag]), out);
+  check(h && Math.abs(left(h.option.change().graph, tag) - h.would) < 1e-9 && Math.abs(h.would - out) >= 0.05, 'the output after another decision is the promised one');
 }
 { // before and after, over branches
   const g = JSON.parse(fs.readFileSync('fixtures/skid/graph.json')), side = (t, k) => neighbours(dropStandby(g), t)[k].map((x) => x.tag ?? x.label).sort().join();

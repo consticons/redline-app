@@ -6,10 +6,11 @@ import { Panel } from './panel.js';
 import { buildPlant } from './build.js';
 import { suggestStandby, keepStandby, dropStandby } from './standby.js';
 import { nextFix, blockers } from './repair.js';
+import { calculation, asNow } from './outage.js';
 import * as sim from '../src/engine/sim.js';
 import { clamp, ss, mix } from '../src/story.js';
 import { Viewer, calm, COMPACT } from '../src/viewer.js';
-import { playFailure, reasons, SPEED } from '../src/failure.js';
+import { playFailure, SPEED } from '../src/failure.js';
 import { TYPES } from '../src/scene/types.js';
 import { SHEET, toGround } from '../src/plants/index.js';
 import { low } from '../src/names.js';
@@ -82,8 +83,25 @@ export class PlantView {
 
   select(tag) { this.sel = tag; this.panel.draw(); if (tag) this.panel.node.scrollTop = 0; }
   takeOut() { return Object.values(this.plant.services).some((s) => s.groups?.some((g) => g.spare?.length)) ? 'Take the last standby out' : 'Take the standby out'; }
-  // What the plant delivers while nothing has failed. A corrected plant can be too weak for its task.
-  whole() { if (this.sum?.plant !== this.plant || this.sum.fixed !== this.fixed) this.sum = { plant: this.plant, fixed: this.fixed, out: sim.solve(this.plant, new Set(), this.fixed).out }; return this.sum.out; }
+  // What fails and why, worked out from the graph (outage.js). The 3D plant only shows it.
+  get calc() { return calculation(this.graph); }
+  solve(down = new Set()) { return this.calc.solve(down, this.fixed); }
+  // What the plant delivers while nothing has failed: nothing, if nothing reaches the output.
+  whole() { return this.solve().out; }
+  // Why a machine stands still, in a few words. Asked for every label in every picture, so the answer is kept.
+  why(sol, t) {
+    if (this.down.has(t)) return 'Failed';
+    const known = (this.whys ??= new WeakMap()); let said = known.get(sol); if (!said) known.set(sol, (said = new Map()));
+    if (!said.has(t)) said.set(t, this.calc.reason(sol, t, (x) => sim.nameOf(this.plant, x)));
+    return said.get(t);
+  }
+  // What the result of the failure rests on: what would help by hand, or the assumption that would change it.
+  footing() {
+    const result = this.calc.explain(this.down, this.fixed), hand = result.byHand?.reduce((a, b) => (b.output > a.output ? b : a));
+    if (hand) return { hand: `Opening ${this.calc.name(hand.on)} by hand would bring the output back to ${pct(hand.output)}.` };
+    const open = this.calc.assumed(result).find((a) => a.otherwise);
+    return open ? { assumed: `${open.text} ${open.otherwise}`.replaceAll(' %', '%') } : null;
+  }
   groups(tag) { return Object.values(this.plant.services).flatMap((s) => s.groups || []).filter((g) => tag in g.m || (this.fixed && tag in (g.fix || {}))); }
   aside(tag) { return Object.values(this.plant.services).some((s) => s.side && s.groups.some((g) => tag in g.m)); }
   // Is the standby machine that this plant already contains the right one?
@@ -96,11 +114,11 @@ export class PlantView {
   // The standby that helps next: the one in this plant if it fits, or a new one.
   next() {
     const spare = this.plant.eq.find((e) => e.fix), ready = (t) => !this.fixed && this.covered(t);
-    const tag = nextFix(this.plant, this.waiting(), this.fixed, (t) => ready(t) || !!this.suggest(t), ready);
+    const tag = nextFix((d) => this.solve(d).out, this.waiting(), (t) => ready(t) || !!this.suggest(t), ready);
     return tag && (ready(tag) ? { tag, ready: true, name: spare.name } : { ...this.suggest(tag), tag });
   }
   // Parts that must run again, but for which there is no second machine.
-  stuck() { return blockers(this.plant, this.waiting(), this.fixed).filter((t) => !(!this.fixed && this.covered(t)) && !this.suggest(t)); }
+  stuck() { return blockers((d) => this.solve(d).out, this.waiting()).filter((t) => !(!this.fixed && this.covered(t)) && !this.suggest(t)); }
 
   // Stops a part. Another part takes the place of the first one, unless it is asked for as well.
   stop(tag, { also = false } = {}) {
@@ -116,7 +134,7 @@ export class PlantView {
   // The whole failure from its start.
   fail() {
     const P = this.plant;
-    this.solution = this.lost = sim.solve(P, this.down, this.fixed); this.before = this.whole();
+    this.solution = this.lost = this.solve(this.down); this.before = this.whole();
     this.failure = sim.cascade(P, this.down, this.solution, undefined, this.fixed);
     Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
     this.first = this.firstLabels(); this.tell(this.down.size > 1 ? this.severalFailed() : this.oneFailed());
@@ -126,8 +144,8 @@ export class PlantView {
   // One more part fails. What is red already stays red.
   failToo(tag) {
     const P = this.plant, old = this.standing(), was = this.solution.out;
-    this.down = new Set([...this.down, tag]); this.solution = this.lost = sim.solve(P, this.down, this.fixed); this.before = was;
-    this.failure = sim.join(old, sim.cascade(P, tag, this.solution, undefined, this.fixed));
+    this.down = new Set([...this.down, tag]); this.solution = this.lost = this.solve(this.down); this.before = was;
+    this.failure = asNow(sim.join(old, sim.cascade(P, tag, this.solution, undefined, this.fixed)), this.solution, P);
     Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
     this.first = this.firstLabels(); this.tell(this.severalFailed(tag, was));
   }
@@ -141,9 +159,10 @@ export class PlantView {
   }
   // The flow returns, starting at the part from.
   bringBack(from) {
-    const P = this.plant, c = this.standing(Infinity), sol = sim.solve(P, this.down, this.fixed), long = (q) => -q.len / SPEED;
-    for (const q of P.pipes) if (q.fix && this.fixed && sol.svc[q.svc] < 0.05) c.pipes[q.id] ??= { s: 0, t: long(q) }; // a standby can stand still as well
-    for (const e of P.eq) if (e.fix && this.fixed && sol.eq[e.tag] < 0.05) c.eq[e.tag] ??= -0.5;
+    // What gets something again is still red here, revive() lets it come back. A standby can stand still as well.
+    const P = this.plant, sol = this.solve(this.down), c = asNow(this.standing(Infinity), { ...sol, pipe: {}, eq: {} }, P), dry = asNow({ pipes: {}, eq: {} }, sol, P);
+    for (const id in dry.pipes) c.pipes[id] ??= dry.pipes[id];
+    for (const t in dry.eq) c.eq[t] ??= -0.5;
     this.before = this.solution.out; this.solution = sol; this.failure = c; this.comeback = sim.revive(P, this.down, c, undefined, { from, sol });
     Object.assign(this, { T: 0, H: 0, direction: 1 });
     if (c.eq[from] !== undefined && sol.eq[from] < 0.05) this.first = new Set([from, ...this.first]); // it started, but has to wait: a phone shows that too
@@ -151,7 +170,7 @@ export class PlantView {
 
   oneFailed() {
     const P = this.plant, [tag] = this.down, left = this.solution.out, name = sim.nameOf(P, tag), spare = P.eq.find((e) => e.fix);
-    const same = left > this.whole() - 0.005, still = P.eq.some((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05), stays = `The output stays at ${pct(left)}, although other machines stand still.`, text = same ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : still ? stays : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
+    const same = left > this.whole() - 0.005, still = P.eq.some((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05), stays = `The output stays at ${pct(left)}, although other machines stand still.`, text = same ? `${name} stopped. ${!this.calc.flows(tag) ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : still ? stays : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
       : left < 0.05 ? `${name} stopped. ${P.why[tag] || 'There is no way around it, so the output drops to zero.'}`
         : `${name} stopped. ${pct(left)} of the output remains.`;
     return text + (same ? '' : this.noFix());
@@ -160,7 +179,7 @@ export class PlantView {
   severalFailed(more, was = this.whole()) {
     const P = this.plant, all = [...this.down], out = this.solution.out, whole = this.whole(), intro = `${and(all)} are down.`;
     if (out > whole - 0.005) return `${intro} The output stays at ${pct(out)}, because the plant has a way around them.`;
-    const harmless = all.every((t) => sim.solve(P, new Set([t]), this.fixed).out > whole - 0.005);
+    const harmless = all.every((t) => this.solve(new Set([t])).out > whole - 0.005);
     const text = harmless ? `${all.length > 2 ? 'Each of them' : 'Either one'} alone would change nothing. Together they ${out < 0.05 ? 'stop the plant' : `leave ${pct(out)} of the output`}.`
       : more && Math.abs(out - was) < 0.005 ? `The output stays at ${pct(out)}.`
         : out < 0.05 ? 'There is no way around them, so the output drops to zero.' : `${pct(out)} of the output remains.`;
@@ -168,7 +187,7 @@ export class PlantView {
   }
   // What the output does after something started.
   result(was) {
-    const out = this.solution.out, still = blockers(this.plant, this.waiting(), this.fixed), why = still.length ? `${and(still)} ${still.length > 1 ? 'are' : 'is'} still down` : '';
+    const out = this.solution.out, still = blockers((d) => this.solve(d).out, this.waiting()), why = still.length ? `${and(still)} ${still.length > 1 ? 'are' : 'is'} still down` : '';
     const full = this.whole() - 0.005;
     return out > full && was < full ? `The output is back at ${pct(out)}.` : out > was + 0.005 ? `The output rises to ${pct(out)}. ${why && why + '.'}`.trim() : `The output stays at ${pct(out)}${why && ', because ' + why}.`;
   }
@@ -185,7 +204,7 @@ export class PlantView {
   // every reason, then the ones that stop first.
   firstLabels() {
     const seen = new Set(), list = Object.entries(this.failure.eq).filter(([t]) => !this.plant.by[t]?.hidden && (this.fixed || !this.plant.by[t]?.fix)).sort((a, b) => a[1] - b[1]).map(([t]) => t);
-    const fresh = list.filter((t) => { const why = reasons(this.plant, this.solution, this.down, t); return !seen.has(why) && seen.add(why); });
+    const fresh = list.filter((t) => { const why = this.why(this.solution, t); return !seen.has(why) && seen.add(why); });
     return new Set([...this.down, ...fresh, ...list]); // the most important first
   }
 
@@ -203,8 +222,8 @@ export class PlantView {
     const P = this.plant, old = this.standing(), was = this.solution.out;
     for (const q of P.pipes) if (q.fix) delete old.pipes[q.id];
     for (const e of P.eq) if (e.fix) delete old.eq[e.tag];
-    this.solution = this.lost = sim.solve(P, this.down, false); this.before = was;
-    this.failure = sim.join(old, sim.cascade(P, this.down, this.solution)); Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
+    this.solution = this.lost = this.solve(this.down); this.before = was;
+    this.failure = asNow(sim.join(old, sim.cascade(P, this.down, this.solution)), this.solution, P); Object.assign(this, { T: 0, H: 0, comeback: null, direction: 1 });
     this.first = this.firstLabels(); this.tell(this.down.size > 1 ? this.severalFailed(true, was) : this.oneFailed());
   }
   // Standby machines that stand in for a partner at the moment, the newest first.
@@ -271,7 +290,7 @@ export class PlantView {
     this.panel.output(this.out, this.out < this.whole() - 0.015);
 
     const tags = [], few = c && this.few(), shown = (t) => X[st.b.ids[t]]?.vis > 0.5 && !P.by[t]?.hidden;
-    if (c) for (const [rank, t] of [...new Set([...few, ...[this.hover, this.sel].filter((t) => t in c.eq)])].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: reasons(P, back?.eq[t] === undefined ? this.solution : this.lost, this.down, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
+    if (c) for (const [rank, t] of [...new Set([...few, ...[this.hover, this.sel].filter((t) => t in c.eq)])].entries()) if (t in c.eq && shown(t)) tags.push({ tag: t, rank, must: this.down.has(t), text: this.why(back?.eq[t] === undefined ? this.solution : this.lost, t), cls: 'bad', a: clamp((this.T - c.eq[t]) * 5) * (back?.eq[t] !== undefined ? 1 - clamp((this.H - back.eq[t]) * 5) : 1) });
     if (this.direction > 0) for (const t of new Set(this.standingIn())) if (!tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: 'Standby takes over', cls: 'ok', must: true, a: 1 });
     for (const q of tags) if (q.tag === this.hover || q.tag === this.sel) q.must = true; // whoever points at a machine wants its label
     for (const t of new Set([this.sel, this.hover])) if (t && st.b.ids[t] && !tags.some((q) => q.tag === t && q.a > 0.01)) tags.push({ tag: t, text: sim.nameOf(P, t), cls: 'ok', must: true, a: 1 });

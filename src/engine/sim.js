@@ -48,10 +48,11 @@ export const unprotected = (pl) => pl.eq.filter((e) => e.cat.vessel && !e.o.psv)
 export const setOf = (tags) => (typeof tags === 'string' ? new Set([tags]) : new Set(tags || [])); // one tag or several
 
 // Walk the failure through the piping: which pipe turns red, from where, when.
+// sol says what is left of each service (svc), or of each line by itself (pipe).
 // tag is the part that failed, or several that failed at the same time.
 export function cascade(pl, tag, sol, speed = 9, fixed = false) { const failed = setOf(tag); const on = (x) => fixed || !x.fix; // with fixed, the standby parts are there and can fail too
  
-  const hitEq = (t) => (sol.eq[t] ?? 1) < 0.05, pipes = {}, eq = {}; const dead = (q) => { const s = sol.svc[q.svc]; return s !== undefined && s < 0.05; }; const heap = [];
+  const hitEq = (t) => (sol.eq[t] ?? 1) < 0.05, pipes = {}, eq = {}; const dead = (q) => { const s = sol.pipe ? sol.pipe[q.id] : sol.svc[q.svc]; return s !== undefined && s < 0.05; }; const heap = [];
   const push = (t, fn) => { heap.push([t, fn]); heap.sort((a, b) => a[0] - b[0]); };
   const ignEq = (t, time) => { if (!t || eq[t] !== undefined) return; if (!failed.has(t) && !hitEq(t)) { const e = pl.by[t]; if (e && !on(e)) return; eq[t] ??= undefined; if (!pl.pipes.some((q) => (q.from === t || q.to === t) && dead(q))) return; } if (failed.has(t) || hitEq(t)) eq[t] = time; else (passed[t] ??= time); for (const q of pl.pipes) if (on(q) && dead(q)) { if (q.from === t) push(time + 0.15, () => ignPipe(q, 0, time + 0.15)); if (q.to === t) push(time + 0.15, () => ignPipe(q, 1, time + 0.15)); } };
   const passed = {};
@@ -67,8 +68,8 @@ export function cascade(pl, tag, sol, speed = 9, fixed = false) { const failed =
 // can be any other part that starts again. With sol only that comes back which
 // runs in that solution, for example while another machine is still down.
 export function revive(pl, tag, c, speed = 9, { from, sol } = {}) {
-  const failed = setOf(tag), fix = from ?? pl.eq.find((e) => e.fix).tag, runs = (v) => !sol || v === undefined || v >= 0.05, eqRuns = (t) => runs(sol?.eq[t]), dead = (id) => c.pipes[id] !== undefined && runs(sol?.svc[pl.pb[id].svc]), pipes = {}, eq = {}, seen = {}, heap = []; const push = (t, f) => { heap.push([t, f]); heap.sort((a, b) => a[0] - b[0]); };
-  const goEq = (t, time) => { if (seen[t] !== undefined || failed.has(t)) return; seen[t] = time; if (c.eq[t] !== undefined && eqRuns(t)) eq[t] = time; for (const q of pl.pipes) if (dead(q.id) || (t === fix && q.fix && runs(sol?.svc[q.svc]))) { if (q.from === t) push(time + 0.1, () => goPipe(q, 0, time + 0.1)); if (q.to === t) push(time + 0.1, () => goPipe(q, 1, time + 0.1)); } };
+  const failed = setOf(tag), fix = from ?? pl.eq.find((e) => e.fix).tag, runs = (v) => !sol || v === undefined || v >= 0.05, eqRuns = (t) => runs(sol?.eq[t]), flow = (q) => (sol?.pipe ? sol.pipe[q.id] : sol?.svc[q.svc]), dead = (id) => c.pipes[id] !== undefined && runs(flow(pl.pb[id])), pipes = {}, eq = {}, seen = {}, heap = []; const push = (t, f) => { heap.push([t, f]); heap.sort((a, b) => a[0] - b[0]); };
+  const goEq = (t, time) => { if (seen[t] !== undefined || failed.has(t)) return; seen[t] = time; if (c.eq[t] !== undefined && eqRuns(t)) eq[t] = time; for (const q of pl.pipes) if (dead(q.id) || (t === fix && q.fix && runs(flow(q)))) { if (q.from === t) push(time + 0.1, () => goPipe(q, 0, time + 0.1)); if (q.to === t) push(time + 0.1, () => goPipe(q, 1, time + 0.1)); } };
   const goPipe = (q, s, time) => { if (pipes[q.id]) return; pipes[q.id] = { s, t: time }; const at = (x) => time + (Math.abs(x - s) * q.len) / speed; for (const [E, x, j] of [[q.from, 0, q.ja], [q.to, 1, q.jb]]) { if (E) push(at(x), () => goEq(E, at(x))); if (j && dead(j.id)) push(at(x), () => goPipe(pl.pb[j.id], j.s, at(x))); } for (const o of pl.pipes) if (dead(o.id)) { if (o.ja?.id === q.id) push(at(o.ja.s), () => goPipe(o, 0, at(o.ja.s))); if (o.jb?.id === q.id) push(at(o.jb.s), () => goPipe(o, 1, at(o.jb.s))); } };
   const v = pl.valves.find((x) => x.tag === fix && x.listed); if (v) { eq[fix] = 0; if (dead(v.on)) push(0, () => goPipe(pl.pb[v.on], v.s, 0)); } else goEq(fix, 0); let end = 0; while (heap.length) { const [t, f] = heap.shift(); end = Math.max(end, t); f(); }
   for (const id in c.pipes) if (dead(id)) pipes[id] ??= { s: 0, t: end }; for (const t in c.eq) if (!failed.has(t) && eqRuns(t)) eq[t] ??= end; for (const id in pipes) end = Math.max(end, pipes[id].t + (pl.pb[id].len / speed) * Math.max(pipes[id].s, 1 - pipes[id].s)); return { pipes, eq, end };

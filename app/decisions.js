@@ -14,17 +14,17 @@
 //            no difference, null if that is not known before somebody corrects it
 import * as edit from './edit.js';
 import { derive, answer } from './dependencies.js';
-import { model } from './model.js';
-import { solve, rank } from '../src/engine/sim.js';
+import { calculation } from './outage.js';
 
 const PURPOSE = /what the plant is for/, SMALL = 0.05; // below this the result is the same for people
 
 export function decisionsOf(input, uncertain = [], { example = false } = {}) {
   let graph, questions; try { ({ graph, questions } = derive(input)); } catch (e) { console.warn(e); return []; } // the plant itself says what is wrong
   const out = [], goal = goalOf(graph, uncertain, example); if (goal) out.push(goal);
-  for (const q of questions) if (q.assumed && q.kind !== 'goal') out.push({
+  // The failure calculation reads the drawing itself where it comes to ways around a machine and small side
+  // vessels. It says what it assumes there beside the failure, so these are no longer asked here.
+  for (const q of questions) if (q.assumed && !['goal', 'around', 'side', 'bypass'].includes(q.kind)) out.push({
     key: `${q.kind} ${q.tags}`, about: q.tags, text: q.text, note: q.note, edit: null,
-    usual: q.kind === 'bypass' && !q.value, // no way around the valve is drawn
     options: q.options.map((o) => ({ label: o.label, chosen: o.value === q.value, change: (on = graph) => settled(graph, { graph: answer(on, q, o.value), uncertain }, o.value === q.value) })),
   });
   for (const p of edit.check(graph, uncertain)) {
@@ -75,14 +75,15 @@ function pointOf(p, graph, uncertain) {
 
 // What the plant would do if a decision was the other way round. Worked out once
 // for each option, about 10 ms on a plant with 15 machines.
-const other = (o) => (o.other ??= (() => { try { return { plant: model(o.change().graph) }; } catch { return {}; } })()).plant;
-const losses = (pl) => Object.fromEntries(rank(pl).map((r) => [r.tag, r.lost]));
+const other = (o) => (o.other ??= (() => { try { return { graph: o.change().graph }; } catch { return {}; } })()).graph;
+const losses = (g) => Object.fromEntries(calculation(g).rank().map((r) => [r.tag, r.lost]));
+const output = (g, down) => calculation(g).solve(down).out;
 
 // Fills in impact. A decision with a large one stands on top.
 export function weigh(d, graph) {
   const others = d.options.filter((o) => !o.chosen); if (!others.length) return (d.impact = null);
-  const now = model(graph), had = losses(now), whole = solve(now).out; let most = 0;
-  for (const o of others) { const pl = other(o); if (!pl) continue; const l = losses(pl); most = Math.max(most, Math.abs(solve(pl).out - whole), ...Object.keys(had).filter((t) => t in l).map((t) => Math.abs(had[t] - l[t]))); }
+  const had = losses(graph), whole = output(graph); let most = 0;
+  for (const o of others) { const g = other(o); if (!g) continue; const l = losses(g); most = Math.max(most, Math.abs(output(g) - whole), ...Object.keys(had).filter((t) => t in l).map((t) => Math.abs(had[t] - l[t]))); }
   return (d.impact = most < SMALL ? 0 : most);
 }
 
@@ -90,6 +91,6 @@ export function weigh(d, graph) {
 // and the output it would give. null if the result stays the same whatever is chosen.
 export function hangsOn(list, down, out) {
   let best = null;
-  for (const d of list) if (d.impact) for (const o of d.options) { const pl = !o.chosen && other(o); if (!pl) continue; const would = solve(pl, down).out; if (Math.abs(would - out) >= SMALL && Math.abs(would - out) > Math.abs((best?.would ?? out) - out)) best = { decision: d, option: o, would }; }
+  for (const d of list) if (d.impact) for (const o of d.options) { const g = !o.chosen && other(o); if (!g) continue; const would = output(g, down); if (Math.abs(would - out) >= SMALL && Math.abs(would - out) > Math.abs((best?.would ?? out) - out)) best = { decision: d, option: o, would }; }
   return best;
 }

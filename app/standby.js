@@ -2,9 +2,8 @@
 // to the same lines. Returns a new graph, the old one stays as it is.
 import { TYPES } from '../src/scene/types.js';
 import { low } from '../src/names.js';
-import { model } from './model.js';
+import { calculation } from './outage.js';
 import { MAX_PARTS } from './adapter.js';
-import * as sim from '../src/engine/sim.js';
 
 export function suggestStandby(graph, tag) {
   const g = structuredClone(graph), e = g.equipment.find((x) => x.tag === tag);
@@ -64,6 +63,6 @@ export const hasStandby = (graph) => graph.equipment.some((e) => e.standby);
 // Prepares the fix for the weakest machine, so that it can be shown without a wait.
 export function withStandby(graph, can = () => true) { // can(graph, tag): is a second machine something to propose here?
   if (hasStandby(graph)) return graph;
-  for (const r of sim.rank(model(graph))) { if (r.lost < 0.005) break; const s = can(graph, r.tag) && suggestStandby(graph, r.tag); if (s) return s.graph; }
+  for (const r of calculation(graph).rank()) { if (r.lost < 0.005) break; const s = can(graph, r.tag) && suggestStandby(graph, r.tag); if (s) return s.graph; }
   return graph;
 }

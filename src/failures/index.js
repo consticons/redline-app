@@ -32,7 +32,9 @@ export const pairs = (plant, options) => prepare(plant, options).pairs(options);
 export function prepare(plant, { standby = false } = {}) {
   const make = (more) => { const net = build(plant, { standby, ...more }); net.base = solve(net); return net; };
   const usual = make();
-  return { net: usual, fail: (causes) => explain(usual, make, causes), rank: () => rankOf(usual, make), pairs: (options) => pairsOf(usual, make, options) };
+  // quick: only the numbers, what is left of the output and of every item and pipe
+  const quick = (causes) => { const { sol, output } = run(usual, causes), left = leftOf(usual, sol); for (const c of causes) left.set(c.on, 0); return { output, left }; };
+  return { net: usual, fail: (causes) => explain(usual, make, causes), quick, rank: () => rankOf(usual, make), pairs: (options) => pairsOf(usual, make, options) };
 }
 
 // --- one calculation ---

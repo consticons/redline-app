@@ -43,7 +43,7 @@ export function describe(plant, result) {
 
 const WORDS = {
   'purpose.at': (a, n) => `the output arrives at ${[a.value].flat().map((id) => n(id)).join(', ')}`,
-  needed: (a, n) => `${a.value} of the machines side by side with ${n(a.on)} are needed`,
+  needed: (a, n) => `${a.value} of the machines side by side with ${n(a.on)} ${a.value === 1 ? 'is' : 'are'} needed`,
   normal: (a, n) => `${n(a.on)} is ${a.value} while the plant runs`,
   fail: (a, n) => `${n(a.on)} goes ${a.value === 'hold' ? 'nowhere and holds its position' : a.value} without air or power`,
   actuator: (a, n) => `${n(a.on)} is moved by air`,

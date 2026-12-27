@@ -8,7 +8,7 @@
 // until something in it is missing. Then every item loses what its other side, its
 // drive or its power no longer give, and all of it runs again.
 export const DEAD = 0.05;
-const EPS = 1e-6, SWEEPS = 3000, TURNS = 25, ROUNDS = 40;
+const EPS = 1e-6, SWEEPS = 3000, TURNS = 100, ROUNDS = 40;
 
 // `amount` is poured over several places that take at most `most[i]` each, weighed
 // by `weight[i]`. All rise together, whoever is full stays behind. Returns how high
