@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { stop } from './helpers.js';
 
 let problems;
 test.beforeEach(({ page }) => {
@@ -20,12 +21,13 @@ test('from the first screen to a stopped pump', async ({ page }) => {
   await ready(page);
   await expect(page.locator('.meter b')).toHaveText('100%');
 
-  const pump = page.locator('#rank').getByRole('button', { name: /P-701/ });
-  await pump.click();
+  await page.locator('#rank').getByRole('button', { name: /P-701/ }).click(); // picks it, nothing stops yet
+  await expect(page.locator('.meter b')).toHaveText('100%');
+  await page.getByRole('button', { name: 'Stop P-701' }).click();
   await expect(page.locator('.meter b')).toHaveText('0%');
   await expect(page.locator('.tag', { hasText: 'P-701' })).toContainText('Failed');
-  await expect(pump).toBeFocused();
-  await page.keyboard.press('Enter');
+  await expect(page.locator('.actions button').first()).toBeFocused();
+  await page.getByRole('button', { name: /^Start .*again/ }).click();
   await expect(page.locator('.meter b')).toHaveText('100%');
 });
 

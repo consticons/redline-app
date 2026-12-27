@@ -11,8 +11,8 @@ test('without WebGL the drawing can still be corrected', async ({ page }) => {
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; });
   await page.goto('/#/plant/skid');
   await expect(page.getByRole('heading', { name: 'This browser cannot show 3D' })).toBeVisible();
-  await page.getByRole('alert').getByRole('link', { name: 'Check the drawing' }).click();
-  await expect(page.getByRole('heading', { name: 'Check the drawing' })).toBeVisible();
+  await page.getByRole('alert').getByRole('link', { name: 'Open the drawing' }).click();
+  await expect(page.getByRole('heading', { name: 'Correct the drawing' })).toBeVisible();
 });
 
 test('when the graphics card gives up there is a message and a way back', async ({ page }) => {

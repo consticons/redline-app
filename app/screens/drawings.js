@@ -6,9 +6,9 @@ import { savedList } from '../saved-list.js';
 import { upload } from './upload.js';
 
 export function drawings(_, { signal }) {
-  const node = el('section', { class: 'wrap pick' }), own = upload(node);
+  const node = el('section', { class: 'wrap pick' }), own = upload();
   node.append(
-    el('div', { class: 'head' }, el('h1', {}, 'Upload your drawing'), el('p', {}, 'The drawing becomes a plant in 3D. Then you can stop a machine and see what happens.')),
+    el('div', { class: 'head' }, el('h1', {}, 'Upload your drawing'), el('p', {}, 'The drawing becomes a plant in 3D. Then you can stop any part and see what happens.')),
     own.node, savedList(signal),
     el('h2', {}, 'Or pick an example'), el('p', {}, 'Five invented plants. Their results are prepared, not read just now.'),
     el('ul', { class: 'cards' }, EXAMPLES.map((x) => el('li', {}, el('a', { href: plantLink(x.id) },

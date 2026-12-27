@@ -217,3 +217,10 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **A plant of more than 127 parts** first loses hand valves, those without a tag first. **Change:** `fit` in `src/read/plan-graph.js`.
 - **A header with two open ends** starts or ends at one of its branches, because the old 3D view cannot build it. **Change:** `headers` in `src/read/plan-graph.js`.
 - **A full sheet for the AI service** may answer with up to 48,000 tokens. One reading then costs at most 1.01 $, with the fallback model 2.51 $, and `scripts/ai-check.mjs` stops at 5 $ per run. **Change:** `max_tokens` in `supabase/functions/read-drawing/model.js`, `BUDGET` in the script.
+
+## New flow and panel (27 December 2026)
+
+- **Open:** whether to show the check step after an upload. **Chosen:** no. The plant opens at once, Redline decides what is unclear and lists it beside the plant. **Change:** `location.hash` in `app/screens/upload.js`, back to `checkLink(id)`.
+- **Open:** what a click on a machine does. **Chosen:** it picks the machine and shows its card; stopping is a button. **Change:** `select` in `app/plant-view.js`.
+- **Open:** which size limit the upload box names. **Chosen:** none. "About 15 machines" no longer fits the reader, and no other figure was measured. **Change:** the text in `app/screens/upload.js`.
+- **Open:** a long plant name on a phone. **Chosen:** it ends in dots, as before intended. **Change:** `.plant .lab-l h1` in `app/upload.css`.

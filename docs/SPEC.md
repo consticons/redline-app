@@ -14,8 +14,8 @@ The app will live in a subfolder or on a subdomain. Use relative paths only, and
 
 1. **Start.** Pick one of five example drawings or upload a file. Both also work without an account.
 2. **Read.** The drawing is shown, found machines are marked one after another, counters run along.
-3. **Check.** Drawing on the left, list on the right. Uncertain items are marked. Type, name and connections can be corrected, machines and lines added or deleted.
-4. **Plant.** The drawing folds up into the 3D plant, with a slider between both. A ranking shows the weakest points. A click on a machine makes it fail. The failure spreads red through the pipes, and machines that stop say why.
+3. **No check step.** An upload leads straight to the finished plant. What the drawing does not say, or not clearly, Redline decides itself and lists beside the plant, where it can be changed and undone. Nobody has to answer anything. The editor ("Correct the drawing") stays for what is wrong: drawing on the left, list on the right; type, name and connections can be corrected, machines and lines added or deleted.
+4. **Plant.** The drawing folds up into the 3D plant, with a slider between both. A ranking shows the weakest points. A click on a machine picks it and says what happens without it; a button stops it. The failure spreads red through the pipes, and machines that stop say why.
 5. **Fix.** "Add a standby pump" shows the proposal, blue flow returns and output is back at 100 %.
 6. **Keep.** The result is the 3D twin with simple failure scenarios. Signed-in users can save it. JSON export and import work without an account.
 
@@ -28,7 +28,7 @@ There is no AI key yet. Build three ways in, behind one interface `read(file) ->
 | Way in | Works now | How |
 |---|---|---|
 | Examples | yes | the graphs in `fixtures/`, labelled "example, prepared result" |
-| Machine-readable files | yes | Redline JSON, simple SVG, PDF with real vectors and text. Clean plans with up to about 15 machines |
+| Machine-readable files | yes | Redline JSON, simple SVG, PDF with real vectors and text. The failure view shows up to 127 machines, lines and valves |
 | Images, scans, complex plans | **not yet** | Supabase Edge Function `read-drawing`, finished but switched off until `ANTHROPIC_API_KEY` is set |
 
 - An image or a complex plan gets an honest message: automatic reading of this file is not available yet, and the user can build the plant in the editor on top of the picture.

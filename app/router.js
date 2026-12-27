@@ -2,7 +2,7 @@
 const ROUTES = [
   ['start', /^\/?$/],
   ['drawings', /^\/drawings$/],
-  ['check', /^\/check\/([^/]+)$/, 'id'],
+  ['check', /^\/check\/([^/]+)(?:\/([^/]+))?$/, 'id', 'tag'], // tag: the part to start with
   ['plant', /^\/plant\/([^/]+)$/, 'id'],
   ['twin', /^\/3d\/([^/]+)$/, 'id'],
   // only while Supabase is connected
@@ -14,10 +14,10 @@ export function match(hash) {
   for (const [name, re, ...keys] of ROUTES) {
     const m = path.match(re);
     if (!m) continue;
-    try { return { name, params: Object.fromEntries(keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) }; } catch { return null; }
+    try { return { name, params: Object.fromEntries(keys.map((k, i) => [k, m[i + 1] && decodeURIComponent(m[i + 1])])) }; } catch { return null; }
   }
   return null;
 }
-export const checkLink = (id) => `#/check/${encodeURIComponent(id)}`;
+export const checkLink = (id, tag) => `#/check/${encodeURIComponent(id)}${tag ? `/${encodeURIComponent(tag)}` : ''}`;
 export const twinLink = (id) => `#/3d/${encodeURIComponent(id)}`;
 export const plantLink = (id) => `#/plant/${encodeURIComponent(id)}`;
