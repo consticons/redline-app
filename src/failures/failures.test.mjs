@@ -147,3 +147,13 @@ test('300 plants that only run downhill: a second failure never gives more', () 
 test('100 random plants: the short search finds every bad pair', () => {
   for (let seed = 1; seed <= 100; seed++) { const P = prepare(random(seed)); const key = (l) => l.map((x) => x.on.join('+')).sort(); assert.deepEqual(key(P.pairs({ time: 1e5 })), key(P.pairs({ all: true, time: 1e5 })), `seed ${seed}`); }
 });
+
+test('sentences and facts say what was found, with tags and no inventions', async () => {
+  const { describe, names } = await import('./text.js'), { facts, keyOf } = await import('./facts.js');
+  const p = JSON.parse(readFileSync(new URL('../model/examples/two-sheets.json', import.meta.url))), d = describe(p, fail(p, [{ on: 'i-tv', mode: 'closed' }]));
+  assert.equal(d.headline, 'The plant stops.'); assert.deepEqual(d.failed, ['TV 102.03']);
+  assert.ok(d.lines.some((l) => l.text === 'E-102 gets nothing from TV 102.03.'), d.lines.map((l) => l.text).join('\n'));
+  const all = [...names(p)].filter(([id]) => id.startsWith('i-')).map(([, n]) => n); assert.equal(new Set(all).size, all.length);
+  const input = facts(p); assert.equal(input.facts[0].id, 'F1'); assert.ok(input.facts.some((f) => f.kind === 'pair' && f.parts.includes('P-101A')));
+  assert.ok(input.connections.includes('P-101A > E-102') || input.connections.some((c) => c.startsWith('P-101A >'))); assert.equal(keyOf(input), keyOf(facts(p))); assert.ok(JSON.stringify(input).length < 20_000);
+});
