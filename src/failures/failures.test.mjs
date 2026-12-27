@@ -107,6 +107,11 @@ test('years and hours only where both are known', () => {
   const p = sample({ T1: 'tank', P1: { type: 'pump', props: { mtbf: 4, repairTime: 24 } }, P2: 'pump', T2: 'tank' }, ['T1 P1 P2 T2'], to('T2')), r = Object.fromEntries(rank(p).map((x) => [x.on, x]));
   assert.equal(r.P1.hours, 6); assert.equal('hours' in r.P2, false);
 });
+test('buffer times only where the size and the flow are written down', () => {
+  const p = sample({ S: 'connector-supply', T: { type: 'tank', props: { volume: 20 } }, P1: { type: 'pump', props: { flow: 40 } }, T2: 'tank' }, ['S T P1 T2'], to('T2'));
+  const r = fail(p, [{ on: 'S' }]); assert.equal(r.why.T.hours, 0.25); assert.equal(r.why.T2.hours, undefined); assert.ok(r.assumed.some((a) => a.on === 'T' && a.field === 'level'));
+  delete p.items.find((i) => i.id === 'P1').props.flow; assert.equal(fail(p, [{ on: 'S' }]).why.T.hours, undefined);
+});
 test('the plant itself is never changed', () => { const p = bypassed({}), before = JSON.stringify(p); rank(p); pairs(p); fail(p, [{ on: 'V1', mode: 'open' }]); assert.equal(JSON.stringify(p), before); });
 
 // --- plants nobody drew ---

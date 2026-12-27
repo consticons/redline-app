@@ -100,7 +100,25 @@ function explain(net, make, causes) {
   if (lim.opened.length) result.opened = lim.opened;
   if (output < 1 - SAME) { const byHand = around(net, make, causes, output); if (byHand.length) result.byHand = byHand; }
   result.assumed = assumptions(net, make, causes, { lim, left, output, sol });
+  buffers(net, why, result.assumed);
   return result;
+}
+
+// How long a tank lasts until it runs empty or full, only where its size and the
+// flow are both written down. Half full is taken, nobody knows the level.
+const LEVEL = 0.5;
+function buffers(net, why, assumed) {
+  for (const id in why) { if (!why[id].slow) continue; const volume = net.items.get(id)?.props?.volume, flow = volume > 0 && flowPast(net, id, why[id].kind === 'supply' ? 'out' : 'in');
+    if (!flow) continue; why[id].hours = Math.round((volume * LEVEL * 100) / flow) / 100; assumed.push({ on: id, field: 'level', value: LEVEL, by: 'typical' }); }
+}
+// The flow of what draws from a tank (`out`) or fills it (`in`): the first pump or
+// line on the way that says it.
+function flowPast(net, id, dir) {
+  const seen = new Set(), todo = net.nodesOf(id).flatMap((n) => n[dir]); let sum = 0;
+  while (todo.length) { const e = todo.pop(); if (seen.has(e)) continue; seen.add(e); const n = dir === 'out' ? e.to : e.from;
+    const flow = e.pipe.props?.flow ?? net.lines.get(e.pipe.line)?.props?.flow ?? net.items.get(n.item)?.props?.flow;
+    if (flow > 0) sum += flow; else if (!STORES.has(n.type) && (n.kind !== 'equipment' || n[dir].length === 1)) todo.push(...n[dir]); }
+  return sum;
 }
 
 // Follow the failure from part to part. Each one names the part it was hit from,
