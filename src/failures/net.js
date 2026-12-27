@@ -18,6 +18,7 @@ export const ELECTRIC = new Set(['pump', 'pump-displacement', 'pump-vacuum', 'co
 const SOURCES = new Set(['cooling-tower', 'chiller', 'boiler', 'furnace', 'heater-electric', 'exchanger-air']);
 const ALWAYS_SHUT = new Set(['valve-relief', 'rupture-disc', 'blind']);
 const ASIDE = new Set(['vent', 'drain', 'blowdown']);
+const DOSE = 0.005; // a dosing pump adds little, whatever the size of its pipe
 const SPARED = new Set(['pump', 'pump-displacement', 'pump-vacuum', 'compressor', 'blower', 'filter']);
 export const CERTAIN = new Set(['drawing', 'legend', 'file', 'user']);
 const DN = 50;
@@ -129,7 +130,8 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
       rest = rest.filter((e) => !sets.some(([x]) => x === e));
     }
     for (const e of rest) bundles.push({ parts: [{ e, w: 1 }] });
-    const area = (b) => Math.max(...b.parts.map(({ e }) => (e.dn ?? DN) ** 2)), sum = bundles.reduce((s, b) => s + area(b), 0);
+    const dosed = (e) => { for (let n = e.from, k = 0; n && k < 20; n = n.in[0]?.from, k++) { if (n.type === 'pump-displacement') return true; if (n.kind === 'equipment') return false; } return false; };
+    const area = (b) => Math.max(...b.parts.map(({ e }) => (e.dn ?? DN) ** 2)) * (dir === 'in' && b.parts.every(({ e }) => dosed(e)) ? DOSE : 1), sum = bundles.reduce((s, b) => s + area(b), 0);
     for (const b of bundles) b.share = area(b) / sum;
     return bundles;
   }
@@ -181,6 +183,9 @@ function sidesOf(pipes, items, lines, guess) {
     const known = port?.circuit ?? CATALOG[it.type]?.ports?.[end.port]?.[1];
     if (known || circuits.size < 2) side.set(p.id + mark, known ?? 1); else push(open, it.id, { p, mark });
   }
+  // A side that only takes in and one that only lets out are the same side.
+  const ways = new Map(); for (const p of pipes) for (const [mark, end, dir] of [['<', p.from, 'out'], ['>', p.to, 'in']]) { if (!side.has(p.id + mark)) continue; const own = ways.get(end.item) ?? ways.set(end.item, new Map()).get(end.item), c = side.get(p.id + mark); (own.get(c) ?? own.set(c, { in: [], out: [] }).get(c))[dir].push(p.id + mark); }
+  for (const own of ways.values()) { const onlyIn = [...own].filter(([, w]) => w.in.length && !w.out.length), onlyOut = [...own].filter(([, w]) => w.out.length && !w.in.length); if (onlyIn.length !== 1 || onlyOut.length !== 1) continue; for (const key of onlyOut[0][1].out) side.set(key, onlyIn[0][0]); }
   for (const [id, list] of open) {
     guess(id, 'ports', 'sides'); const ins = list.filter((x) => x.mark === '>'), outs = list.filter((x) => x.mark === '<'); let next = 1;
     const line = (x) => lines.get(x.p.line), same = [(a, b) => a.p.line && a.p.line === b.p.line, (a, b) => line(a)?.props?.fluidCode && line(a).props.fluidCode === line(b)?.props?.fluidCode, (a, b) => line(a)?.props?.fluid && line(a).props.fluid === line(b)?.props?.fluid, (a, b) => line(a)?.props?.dn && line(a).props.dn === line(b)?.props?.dn, () => true];
@@ -197,9 +202,32 @@ function purposeOf(plant, items, nodes, rep, guess) {
   const at = (ids) => nodes.filter((n) => ids.includes(n.item) && (n.in.length || !nodes.some((m) => m.item === n.item && m.in.length)));
   if (said.length) { if (!CERTAIN.has(by)) guess(plant.id, 'purpose.at', plant.purpose.at, undefined, by); return at(said); }
   const end = nodes.filter((n) => n.in.length && !n.out.length), area = (n) => Math.max(...n.in.map((e) => e.dn ?? DN));
-  const pick = [(n) => n.type === 'connector-delivery', (n) => n.type === 'consumer', (n) => STORES.has(n.type), (n) => n.kind === 'equipment' && !['flare', 'chimney'].includes(n.type), (n) => ['connector-sheet', 'connector-open'].includes(n.type)];
+  const pick = [(n) => n.type === 'connector-delivery' && !leftover(n, items) && madeHere(n, items), (n) => n.type === 'connector-delivery' && !leftover(n, items), (n) => n.type === 'consumer', (n) => STORES.has(n.type), (n) => n.kind === 'equipment' && !['flare', 'chimney'].includes(n.type), (n) => ['connector-sheet', 'connector-open'].includes(n.type)];
   for (const test of pick) { let found = end.filter(test); if (test === pick[1] && !found.length) found = nodes.filter((n) => n.type === 'consumer' && n.in.length); if (found.length) { const big = Math.max(...found.map(area)); found = found.filter((n) => area(n) === big); guess(plant.id, 'purpose.at', found.map((n) => n.item)); return found; } }
-  const any = nodes.filter((n) => n.in.length && n.kind === 'equipment').slice(-1); guess(plant.id, 'purpose.at', any.map((n) => n.item)); return any;
+  let any = nodes.filter((n) => n.in.length && n.kind === 'equipment').slice(-1); if (!any.length) any = nodes.filter((n) => n.in.length).slice(-1); guess(plant.id, 'purpose.at', any.map((n) => n.item)); return any;
+}
+
+// Leaves the plant, but is not what it is there for: waste, or a utility on its
+// way back, by the text at the arrow or because it only ran through one side of an
+// exchanger.
+const WASTE = /sample|probe|free air|atmosph|flare|drain|sewer|vent|waste|exhaust|condensate|return|ins freie|fackel|kanal|abwasser|entlüft|abluft|kondensat|rücklauf/i;
+function leftover(node, items) {
+  const it = items.get(node.item); if (WASTE.test(`${it.label ?? ''} ${it.name ?? ''}`)) return true;
+  const seen = new Set(), todo = [node]; let side = false;
+  while (todo.length) {
+    const n = todo.pop(); if (seen.has(n)) continue; seen.add(n);
+    if (n.type.startsWith('exchanger') && n.circuit > 1) side = true;
+    else if (n !== node && !(['junction', 'valve', 'fitting'].includes(n.kind) || ['connector-supply', 'pump', 'pump-displacement'].includes(n.type))) return false;
+    for (const e of n.in) todo.push(e.from);
+  }
+  return side;
+}
+
+// Has something been done to it on the way, more than pumping it on?
+function madeHere(node, items) {
+  const seen = new Set(), todo = [node];
+  while (todo.length) { const n = todo.pop(); if (seen.has(n)) continue; seen.add(n); if (n.kind === 'equipment' && !['pump', 'pump-displacement'].includes(items.get(n.item).type)) return true; for (const e of n.in) todo.push(e.from); }
+  return false;
 }
 
 // Groups of the plant, and machines named A and B that stand side by side.

@@ -119,18 +119,25 @@ function random(seed) {
   const pumps = Object.keys(parts).filter((k) => parts[k] === 'pump'), p = sample(parts, rows); if (pumps.length > 1) p.groups.push(group(1 + Math.floor(r() * (pumps.length - 1)), ...pumps.slice(0, 3)));
   if (p.groups[0]) p.groups[0].needed = Math.min(p.groups[0].needed, p.groups[0].items.length); return p;
 }
-const ringed = (start) => { const seen = new Set(), todo = start.out.map((e) => e.to); while (todo.length) { const n = todo.pop(); if (n === start) return true; if (seen.has(n)) continue; seen.add(n); todo.push(...n.out.map((e) => e.to)); } return false; };
-test('300 random plants: a failure never helps, what is lost stays lost, every reason leads back to the cause', () => {
-  let zeros = 0; for (let seed = 1; seed <= 300; seed++) {
+test('300 random plants: it runs as it is, and every reason leads back to the cause', () => {
+  for (let seed = 1; seed <= 300; seed++) {
     const p = random(seed), P = prepare(p); assert.equal(P.fail([]).output, 1, `seed ${seed}: runs without a failure`);
-    const eq = p.items.filter((i) => i.kind !== 'junction').slice(0, 8);
-    for (const a of eq) { const one = P.fail([{ on: a.id }]); assert.ok(one.output >= 0 && one.output <= 1);
-      for (const id in one.why) { let at = id, k = 0; while (one.why[at] && k++ < 500) { assert.ok(one.order[one.why[at].from] <= one.order[at], `seed ${seed}: ${at}`); at = one.why[at].from; } assert.equal(one.order[at], 0, `seed ${seed}: ${a.id} ${id} ends at ${at}`); }
-      const b = eq[(eq.indexOf(a) + 3) % eq.length]; const both = P.fail([{ on: a.id }, { on: b.id }]).output;
-      // In a ring, or beside something else that uses the same supply, a second failure can leave more for the product.
-      const apart = P.net.nodes.some((n) => (!n.idle && n.level !== 0) || (n.out.length && ringed(n))); if (one.output === 0 && !apart) zeros++; assert.ok(both <= one.output + 0.02 || apart, `seed ${seed}: ${a.id}+${b.id} ${both} > ${one.output}`); }
+    for (const a of p.items.filter((i) => i.kind !== 'junction').slice(0, 8)) { const one = P.fail([{ on: a.id }]); assert.ok(one.output >= 0 && one.output <= 1);
+      for (const id in one.why) { let at = id, k = 0; while (one.why[at] && k++ < 500) { assert.ok(one.order[one.why[at].from] <= one.order[at], `seed ${seed}: ${at}`); at = one.why[at].from; } assert.equal(one.order[at], 0, `seed ${seed}: ${a.id} ${id} ends at ${at}`); } }
   }
-  assert.ok(zeros > 50, 'enough plants where this says something');
+});
+// Without rings and second sides there is no way for a second failure to help.
+function downhill(seed) {
+  let s = seed; const r = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648), pick = (a) => a[Math.floor(r() * a.length)];
+  const n = 5 + Math.floor(r() * 20), parts = {}, rows = []; for (let i = 0; i < n; i++) parts[`X${i}`] = pick(['pump', 'pump', 'tank', 'filter', 'valve-check', 'junction', 'junction', 'junction', 'vessel']);
+  for (let i = 1; i < n; i++) rows.push(`X${Math.max(0, i - 1 - Math.floor(r() * 3))} X${i} @${pick([25, 50, 80])}`);
+  return sample(parts, rows, { purpose: { at: [`X${n - 1}`], origin: drawn } });
+}
+test('300 plants that only run downhill: a second failure never gives more', () => {
+  let cases = 0;
+  for (let seed = 1; seed <= 300; seed++) { const p = downhill(seed), P = prepare(p), eq = p.items.filter((i) => i.kind !== 'junction').slice(0, 8);
+    for (const a of eq) { const one = P.fail([{ on: a.id }]).output, b = eq[(eq.indexOf(a) + 3) % eq.length], both = P.fail([{ on: a.id }, { on: b.id }]).output; cases++; assert.ok(both <= one + 0.02, `seed ${seed}: ${a.id}+${b.id} ${both} > ${one}`); } }
+  assert.ok(cases > 1000);
 });
 test('100 random plants: the short search finds every bad pair', () => {
   for (let seed = 1; seed <= 100; seed++) { const P = prepare(random(seed)); const key = (l) => l.map((x) => x.on.join('+')).sort(); assert.deepEqual(key(P.pairs({ time: 1e5 })), key(P.pairs({ all: true, time: 1e5 })), `seed ${seed}`); }

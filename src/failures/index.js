@@ -109,16 +109,16 @@ function explain(net, make, causes) {
 //   side    the other side of a heat exchanger or jacket is missing
 //   power, air, drive               a store is marked `slow`: first it runs empty or full
 function trace(net, lim, sol) {
-  const why = {}, order = {}, base = net.base, seen = new Set(), queue = []; const less = (a, b, i) => a[i] < b[i] - SAME;
-  const hit = (key, thing, id, step, because) => { if (seen.has(key)) return; seen.add(key); if (!(id in order)) { order[id] = step; if (because) why[id] = because; } queue.push([key[0], thing, id, step]); };
+  const why = {}, order = {}, base = net.base, seen = new Set(), queue = []; /* by step, so that the first time is the earliest one */ const less = (a, b, i) => a[i] < b[i] - SAME;
+  const hit = (key, thing, id, step, because) => { if (seen.has(key)) return; seen.add(key); if (!(id in order)) { order[id] = step; if (because) why[id] = because; } (queue[step] ??= []).push([key[0], thing, id, step]); };
   for (const [i] of lim.cut) hit(`c${i}`, net.nodes[i], net.nodes[i].item, 0); for (const [i] of [...lim.pipes, ...lim.leaks]) { const e = net.edges[i]; hit(`o${i}`, e, e.id, 0); hit(`r${i}`, e, e.id, 0); }
   const linked = (n, step) => { // what hangs on this item without a pipe
     for (const m of net.nodes) { const b = sol.by[m.i]; if (!b || !less(sol.cap, base.cap, m.i)) continue; const from = b.kind === 'side' ? b.from.item : b.supply ?? b.drive; if (n ? net.rep(from) === n.item && !(b.kind === 'side' && b.from !== n) : lim.gone.has(from)) hit(`c${m.i}`, m, m.item, step + (b.kind === 'side' ? 0 : 1), { kind: b.kind, from: b.kind === 'side' ? feeder(net, b.from, why) : from }); }
   };
   if (lim.gone.size) linked(null, 0);
   for (const id of lim.failed) if (net.nodesOf(id).length) linked(net.nodesOf(id)[0], 0);
-  for (let q = 0; q < queue.length; q++) {
-    const [what, x, id, step] = queue[q], slow = (n) => (STORES.has(n.type) ? { slow: true } : {});
+  for (let at = 0; at < queue.length; at++) for (let q = 0; q < (queue[at]?.length ?? 0); q++) {
+    const [what, x, id, step] = queue[at][q], slow = (n) => (STORES.has(n.type) ? { slow: true } : {});
     if (what === 'o') { if (less(sol.got, base.got, x.to.i)) hit(`g${x.to.i}`, x.to, x.to.item, step + 1, { kind: 'supply', from: id, ...slow(x.to) }); continue; }
     if (what === 'r') { if (less(sol.out, base.out, x.from.i)) hit(`t${x.from.i}`, x.from, x.from.item, step + 1, { kind: 'room', from: id, ...slow(x.from) }); continue; }
     if (what === 'c' || what === 'g' || x.allOut) for (const e of x.out) if (less(sol.offer, base.offer, e.i)) hit(`o${e.i}`, e, e.id, step + 1, { kind: 'supply', from: id });
