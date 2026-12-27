@@ -20,13 +20,14 @@ export const handler = ({ read, take, model, seconds = 130 }) => async (request)
   if (request.method === 'GET') return say({ ready: !!read, model });
   if (request.method !== 'POST') return say({ error: 'bad' }, 405);
   if (!read) return refuse('off');
-  if (Number(request.headers.get('content-length')) > 4 * LARGEST) return refuse('large');
+  if (Number(request.headers.get('content-length')) > 8 * LARGEST) return refuse('large');
   let facts;
   try {
-    const text = await request.text(); if (text.length > LARGEST) return refuse('large');
+    const text = await request.text(); if (text.length > 2 * LARGEST) return refuse('large');
     ({ facts } = JSON.parse(text)); if (!shaped(facts)) return refuse('bad');
+    delete facts.ids; // only for the app, never sent on
+    if (JSON.stringify(facts).length > LARGEST) return refuse('large');
   } catch { return refuse('bad'); }
-  delete facts.ids; // only for the app
   try { const taken = await take(request.headers); if (taken !== 'ok') return refuse(taken); } // if nobody can count, nobody asks
   catch (error) { console.error(String(error?.message).slice(0, 300)); return refuse('failed'); }
   let usage;

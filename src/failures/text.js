@@ -19,18 +19,22 @@ export const headline = (output) => (output > 0.995 ? 'The output is not affecte
 
 // Each sentence belongs to an item, in the order the failure reaches them.
 export function describe(plant, result) {
-  const name = names(plant), lines = [], source = (id) => { let at = id; for (let k = 0; !name.has(at) && result.why[at] && k < 500; k++) at = result.why[at].from; return name.get(at); };
+  const name = names(plant), lines = [];
+  // The next part with a name on the way back, as long as the reason stays the same.
+  const source = (id, kind) => { let at = id; for (let k = 0; !name.has(at) && result.why[at] && k < 500; k++) { if (result.why[at].kind !== kind) return null; at = result.why[at].from; } return name.get(at)?.replace(/^from /i, ''); };
   const ids = Object.keys(result.why).filter((id) => name.has(id)).sort((a, b) => result.order[a] - result.order[b]);
   for (const id of ids) {
-    const why = result.why[id], who = name.get(id), from = source(why.from), stops = result.states[id] === 'stopped', it = plant.items.find((x) => x.id === id);
+    const why = result.why[id], who = name.get(id), from = source(why.from, why.kind), stops = result.states[id] === 'stopped', it = plant.items.find((x) => x.id === id);
     let text;
     if (why.kind === 'power') text = `${who} has no power.`;
     else if (why.kind === 'air') text = `${who} has no instrument air.`;
     else if (why.kind === 'drive') text = `The drive of ${who} stopped.`;
     else if (why.kind === 'side') text = `${who} has lost its other side${from && from !== who ? ` from ${from}` : ''}.`;
+    else if (why.kind === 'supply' && result.why[why.from]?.kind === 'supply' && result.why[result.why[why.from].from]?.kind === 'side') text = `${who} gets nothing usable${from ? ` from ${from}` : ''}, which has lost its other side.`;
     else if (why.kind === 'supply') text = stops ? `${who} gets nothing${from ? ` from ${from}` : ''}.` : `${who} gets less${from ? ` from ${from}` : ''}.`;
     else text = stops ? `${who} has to stop because ${from ?? 'what follows'} cannot take it.` : `${who} has to slow down because ${from ?? 'what follows'} cannot take it all.`;
     if (why.slow && why.hours !== undefined) text += ` It runs ${why.kind === 'supply' ? 'empty' : 'full'} after about ${why.hours} h.`;
+    else if (why.slow) text += why.kind === 'supply' ? ' First it runs empty.' : ' First it fills up.';
     if (it && it.kind !== 'connector') lines.push({ on: id, text });
   }
   const failed = Object.keys(result.states).filter((id) => result.states[id] === 'failed' && name.has(id)).map((id) => name.get(id));
@@ -51,7 +55,7 @@ const WORDS = {
   ports: (a, n) => `the sides of ${n(a.on)} are paired by line and size`,
 };
 export function assumptions(plant, assumed, name = names(plant)) {
-  const n = (id) => name.get(id) ?? 'a part', seen = new Set(), out = [];
+  const n = (id) => name.get(id) ?? 'a branch', seen = new Set(), out = [];
   for (const a of assumed) { const words = WORDS[a.field]?.(a, n); if (!words || seen.has(words)) continue; seen.add(words);
     out.push({ on: a.on, field: a.field, text: `Assumed: ${words}.`, ...(a.otherwise ? { otherwise: `Otherwise ${headline(a.otherwise.output).replace(/^The/, 'the')}` } : {}) }); }
   return out;

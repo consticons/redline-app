@@ -136,9 +136,9 @@ function trace(net, lim, sol) {
   if (lim.gone.size) linked(null, 0);
   for (const id of lim.failed) if (net.nodesOf(id).length) linked(net.nodesOf(id)[0], 0);
   for (let at = 0; at < queue.length; at++) for (let q = 0; q < (queue[at]?.length ?? 0); q++) {
-    const [what, x, id, step] = queue[at][q], slow = (n) => (STORES.has(n.type) ? { slow: true } : {});
-    if (what === 'o') { if (less(sol.got, base.got, x.to.i)) hit(`g${x.to.i}`, x.to, x.to.item, step + 1, { kind: 'supply', from: id, ...slow(x.to) }); continue; }
-    if (what === 'r') { if (less(sol.out, base.out, x.from.i)) hit(`t${x.from.i}`, x.from, x.from.item, step + 1, { kind: 'room', from: id, ...slow(x.from) }); continue; }
+    const [what, x, id, step] = queue[at][q], slow = (n, dir) => (STORES.has(n.type) && n[dir].length ? { slow: true } : {}); // only a tank that something still draws from or fills
+    if (what === 'o') { if (less(sol.got, base.got, x.to.i)) hit(`g${x.to.i}`, x.to, x.to.item, step + 1, { kind: 'supply', from: id, ...slow(x.to, 'out') }); continue; }
+    if (what === 'r') { if (less(sol.out, base.out, x.from.i)) hit(`t${x.from.i}`, x.from, x.from.item, step + 1, { kind: 'room', from: id, ...slow(x.from, 'in') }); continue; }
     if (what === 'c' || what === 'g' || x.allOut) for (const e of x.out) if (less(sol.offer, base.offer, e.i)) hit(`o${e.i}`, e, e.id, step + 1, { kind: 'supply', from: id });
     if (what === 'c' || what === 't') for (const e of x.in) if (less(sol.room, base.room, e.i)) hit(`r${e.i}`, e, e.id, step + 1, { kind: 'room', from: id });
     linked(x, step);
@@ -233,7 +233,7 @@ function pairsOf(net, make, { time = 2000, all = false } = {}) {
   const spares = [...net.groups.map((g) => g.items), ...[...net.supply.values()].flat().filter((s) => s.from.length > 1).map((s) => s.from)], touches = (s, ids) => ids.some((id) => id === s.cause.on || net.nodesOf(id).some((n) => s.hit.has(n)));
   for (let i = 0; i < list.length && complete; i++) for (let k = i + 1; k < list.length; k++) {
     const a = list[i], b = list[k]; if (!all && !meets(a.more, b.hit) && !meets(b.more, a.hit) && !spares.some((s) => touches(a, s) && touches(b, s))) continue; if (now() > until) { complete = false; break; }
-    const { output } = run(net, [a.cause, b.cause]), lost = 1 - output; if (lost > 2 - a.output - b.output + 0.1) found.push({ on: [a.cause.on, b.cause.on], lost: round(lost), alone: [round(1 - a.output), round(1 - b.output)] });
+    const { output } = run(net, [a.cause, b.cause]), lost = 1 - output; if (lost > 2 - a.output - b.output + 0.1) found.push({ on: [a.cause.on, b.cause.on], causes: [a.cause, b.cause], lost: round(lost), alone: [round(1 - a.output), round(1 - b.output)] });
   }
   found.sort((a, b) => b.lost - a.lost); return Object.assign(found, { complete });
 }

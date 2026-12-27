@@ -28,7 +28,8 @@ test('off without a key, limits before money, one answer', async () => {
   assert.equal((await (await handler({ model: 'm' })(new Request('http://x'))).json()).ready, false);
   let asked = 0; const full = handler({ take: async () => 'day', read: async () => { asked++; }, model: 'm' });
   assert.equal((await full(post({ facts }))).status, 429); assert.equal(asked, 0);
-  assert.equal((await serve()(post({ facts: { facts: [] } }))).status, 400); assert.equal((await serve()(post('{'))).status, 400); assert.equal((await serve()(post(' '.repeat(LARGEST + 1)))).status, 413);
+  assert.equal((await serve()(post({ facts: { facts: [] } }))).status, 400); assert.equal((await serve()(post('{'))).status, 400); assert.equal((await serve()(post(' '.repeat(2 * LARGEST + 1)))).status, 413);
+  assert.equal((await serve()(post({ facts: { ...facts, connections: ['x'.repeat(LARGEST)] } }))).status, 413);
   const r = await (await serve()(post({ facts }))).json(); assert.equal(r.picks[0].suspicions.length, 1); assert.deepEqual(r.usage, [{ model: 'm', input: 10, output: 5 }]);
 });
 test('a cut off answer is refused and still counted', async () => {

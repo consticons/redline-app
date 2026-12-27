@@ -2,7 +2,7 @@
 // calculated what stops; the model only chooses what is worth a look and says
 // what it suspects beyond the calculation. Request format like read-drawing.
 export const MODEL = 'claude-opus-5-6';
-export const MAX_TOKENS = 16_000; // thinking counts too. With LARGEST this caps one call at about 0.40 dollars
+export const MAX_TOKENS = 16_000; // thinking counts too. With LARGEST one call costs about 0.40 dollars at most, twice that if the fallback model has to repeat it
 
 const SYSTEM = `You help an engineer look at one plant. A program has already calculated what stops when a part fails. You get its results as facts, each with an id (F1, F2 …), and lists of what is on the drawing. You did not see the drawing itself. The program writes what happens. You do not.
 

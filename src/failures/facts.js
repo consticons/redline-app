@@ -29,7 +29,7 @@ export function facts(plant) {
     for (const a of assumptions(plant, r.assumed, name)) if (a.otherwise) asked.set(a.text, a.otherwise);
   };
   for (const row of P.rank().slice(0, SINGLES)) add(row.mode, [{ on: row.on, mode: row.mode, ...(row.mode === 'blocked' ? { left: 0 } : {}) }]);
-  for (const pair of P.pairs({ time: 1000 }).slice(0, PAIRS)) add('pair', pair.on.map((on) => ({ on })));
+  for (const pair of P.pairs({ time: 1000 }).slice(0, PAIRS)) add('pair', pair.causes);
   out.assumed = [...asked].map(([question, what]) => ({ question, what }));
   out.ids = Object.fromEntries(plant.items.filter((i) => i.kind !== 'junction').map((i) => [label(i.id), i.id]));
   const size = () => JSON.stringify(out).length - JSON.stringify(out.ids).length;

@@ -11,13 +11,14 @@ export const STORES = new Set(['tank', 'vessel', 'drum', 'sphere', 'gas-storage'
 // Needs everything that runs into it. All others take what they get.
 const NEEDS_ALL = new Set(['reactor', 'column', 'scrubber', 'mixer', 'ejector', 'dryer', 'electrolyser', 'package', 'unknown', 'turbine']);
 // Has to stop when one of its products cannot leave.
-const EMPTIES_ALL = new Set(['reactor', 'column', 'scrubber', 'separator', 'cyclone', 'centrifuge', 'filter', 'membrane', 'package', 'unknown', 'evaporator']);
+const EMPTIES_ALL = new Set(['reactor', 'column', 'scrubber', 'separator', 'cyclone', 'centrifuge', 'filter', 'membrane', 'package', 'unknown', 'evaporator', 'electrolyser']);
 // Runs on electricity unless the drawing shows another drive.
 export const ELECTRIC = new Set(['pump', 'pump-displacement', 'pump-vacuum', 'compressor', 'blower', 'conveyor', 'exchanger-air', 'heater-electric', 'cooling-tower', 'chiller', 'centrifuge', 'mill', 'electrolyser', 'motor']);
 // Gives heat or cold to what runs through its side 1.
 const SOURCES = new Set(['cooling-tower', 'chiller', 'boiler', 'furnace', 'heater-electric', 'exchanger-air']);
 const ALWAYS_SHUT = new Set(['valve-relief', 'rupture-disc', 'blind']);
 const ASIDE = new Set(['vent', 'drain', 'blowdown']);
+const MINOR = 0.2;
 const DOSE = 0.005; // a dosing pump adds little, whatever the size of its pipe
 const SPARED = new Set(['pump', 'pump-displacement', 'pump-vacuum', 'compressor', 'blower', 'filter']);
 export const CERTAIN = new Set(['drawing', 'legend', 'file', 'user']);
@@ -69,7 +70,7 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
 
   // --- which valves are shut while the plant runs ---
   // Along a pipe through everything with one way in and one way out.
-  const along = (e, dir) => { const seen = new Set(), on = []; let n = e[dir]; while (n && !seen.has(n) && n.in.length === 1 && n.out.length === 1 && !STORES.has(n.type)) { seen.add(n); on.push(n); n = dir === 'to' ? n.out[0].to : n.in[0].from; } return { end: n, on }; };
+  const along = (e, dir) => { const seen = new Set(), on = []; let n = e[dir]; while (n && !seen.has(n) && n.in.length === 1 && n.out.length === 1 && n.kind !== 'equipment') { seen.add(n); on.push(n); n = dir === 'to' ? n.out[0].to : n.in[0].from; } return { end: n, on }; };
   const shut = new Set(), asked = [];
   for (const it of items.values()) {
     if (it.kind !== 'valve' && it.type !== 'blind') continue;
@@ -141,6 +142,9 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
     const dosed = (e) => { for (let n = e.from, k = 0; n && k < 20; n = n.in[0]?.from, k++) { if (n.type === 'pump-displacement') return true; if (n.kind === 'equipment') return false; } return false; };
     const area = (b) => Math.max(...b.parts.map(({ e }) => behind(e, dir))) * (dir === 'in' && b.parts.every(({ e }) => dosed(e)) ? DOSE : 1), sum = bundles.reduce((s, b) => s + area(b), 0);
     for (const b of bundles) b.share = area(b) / sum;
+    // A thin branch beside a thick one does not hold up the thick one. Without this,
+    // a ring main loses a little on each turn and ends at nothing.
+    const thick = Math.max(0, ...bundles.map((b) => b.share)) >= 0.4; for (const b of bundles) b.minor = thick && b.share < MINOR;
     return bundles;
   }
 

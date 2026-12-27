@@ -15,7 +15,7 @@ test('nothing fails: everything runs', () => {
 test('a row: the failure runs both ways, and says so', () => {
   const r = fail(sample({ T1: 'tank', P1: 'pump', E1: 'heater-electric', T2: 'tank' }, ['T1 P1 E1 T2'], to('T2')), [{ on: 'P1' }]);
   assert.equal(r.output, 0); assert.equal(r.states.P1, 'failed'); assert.equal(r.states.E1, 'stopped');
-  assert.deepEqual(r.why.E1, { kind: 'supply', from: 'P1-E1', left: 0 }); assert.equal(r.why.T1.kind, 'room'); assert.equal(r.why.T1.slow, true);
+  assert.deepEqual(r.why.E1, { kind: 'supply', from: 'P1-E1', left: 0 }); assert.equal(r.why.T1.kind, 'room'); assert.equal(r.why.T1.slow, undefined, 'nothing fills it, so it does not fill up');
   assert.ok(r.order.P1 < r.order.E1 && r.order.E1 < r.order.T2);
 });
 
@@ -156,4 +156,11 @@ test('sentences and facts say what was found, with tags and no inventions', asyn
   const all = [...names(p)].filter(([id]) => id.startsWith('i-')).map(([, n]) => n); assert.equal(new Set(all).size, all.length);
   const input = facts(p); assert.equal(input.facts[0].id, 'F1'); assert.ok(input.facts.some((f) => f.kind === 'pair' && f.parts.includes('P-101A')));
   assert.ok(input.connections.includes('P-101A > E-102') || input.connections.some((c) => c.startsWith('P-101A >'))); assert.equal(keyOf(input), keyOf(facts(p))); assert.ok(JSON.stringify(input).length < 20_000);
+});
+
+// The cooling example, against what its drawing shows.
+test('two chillers side by side: one of them costs half, heat recovery costs no cooling', async () => {
+  const { fromGraph } = await import('../model/bridge.js'), p = fromGraph(JSON.parse(readFileSync(new URL('../../fixtures/cooling/graph.json', import.meta.url))));
+  const id = (tag) => p.items.find((i) => i.tag === tag).id, lost = (tag, mode = 'stops') => 1 - out(p, { on: id(tag), mode });
+  assert.equal(lost('CH-101'), 0.5); assert.equal(lost('CH-102'), 0.5); assert.equal(lost('TV-201', 'closed'), 0.5); assert.equal(lost('E-101'), 0); assert.equal(lost('V-101'), 0); assert.equal(lost('P-101A'), 0); assert.equal(lost('P-201'), 1);
 });

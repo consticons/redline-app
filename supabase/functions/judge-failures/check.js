@@ -22,5 +22,5 @@ export function check(facts, answer) {
       return s.check.includes('?') || drop('no question to check');
     }),
   }));
-  return { picks, doubts: answer.doubts.filter((d) => (ids.has(d.fact) && clean(d.why)) || drop('doubt without a fact')), struck: struck.length };
+  return { picks, doubts: answer.doubts.filter((d) => (ids.has(d.fact) && clean(d.why) && !invents(d.why)) || drop('doubt without a fact')), struck: struck.length };
 }

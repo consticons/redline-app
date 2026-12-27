@@ -22,7 +22,8 @@ function level(amount, weight, most, own) {
 }
 const total = (bundle, of) => { let s = 0; for (const { e, w } of bundle.parts) s += w * of[e.i]; return Math.min(1, s); };
 function sum(bundles, of, all) { // what comes together at a node
-  let least = 1, s = 0; for (const b of bundles) { const v = total(b, of); s += b.share * v; if (!b.aside) least = Math.min(least, v); } return all ? least : Math.min(1, s);
+  let least = 1, s = 0, whole = 0; for (const b of bundles) { const v = total(b, of); if (!b.minor) { s += b.share * v; whole += b.share; } if (!b.aside) least = Math.min(least, v); }
+  return all ? least : Math.min(1, s / whole);
 }
 // What pipe k of bundle b gets of `amount`, or may bring of it.
 function part(bundles, b, k, amount, of, all) {

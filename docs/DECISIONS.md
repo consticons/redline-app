@@ -234,4 +234,4 @@ Lives in `src/failures/`, not yet used by the app.
 - **Open:** machines named A and B. **Chosen:** one is spare. A dosing pump's stream counts hardly at all. **Change:** `groupsOf`, `DOSE` in `net.js`.
 - **Open:** how a flow divides. **Chosen:** by the pipe sizes of the branches behind it. It is reported as assumed.
 - **Open:** how long a tank lasts. **Chosen:** shown only where volume and flow are written, and taken as half full. **Change:** `LEVEL` in `src/failures/index.js`.
-- **Open:** the AI evaluation without a key. **Chosen:** function `judge-failures`, off. It uses the daily counter of reading drawings, one call is capped near 0.40 $, and prepaid credit without top-up is the real limit. **Change:** `supabase/functions/judge-failures/`.
+- **Open:** the AI evaluation without a key. **Chosen:** function `judge-failures`, off. It uses the daily counter of reading drawings, one call costs about 0.40 $ at most (about twice if the fallback model repeats it), and prepaid credit without top-up is the real limit. **Change:** `supabase/functions/judge-failures/`.
