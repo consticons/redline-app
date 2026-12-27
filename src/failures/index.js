@@ -69,8 +69,10 @@ function reaches(from, to) { const seen = new Set(), todo = [from]; while (todo.
 function run(net, causes) { const lim = limits(net, causes), sol = solve(net, { ...lim, base: net.base }); return { lim, sol, output: outputOf(net, sol) }; }
 
 const area = (n) => Math.max(1, ...n.in.map((e) => (e.dn ?? 50) ** 2));
+// purpose.needed: so many of the places the product arrives at are enough, the others can take its share.
 function outputOf(net, sol) {
-  let sum = 0, all = 0; for (const n of net.purpose) { const b = net.base.through[n.i]; if (!b) continue; sum += area(n) * Math.min(1, sol.through[n.i] / b); all += area(n); }
+  let sum = 0, all = 0; const places = []; for (const n of net.purpose) { const b = net.base.through[n.i]; if (!b) continue; const v = Math.min(1, sol.through[n.i] / b); places.push(v); sum += area(n) * v; all += area(n); }
+  const needed = net.plant.purpose?.needed; if (needed && needed < places.length) return round(places.sort((a, b) => b - a).slice(0, needed).reduce((s, v) => s + v, 0) / needed);
   return all ? round(sum / all) : 0;
 }
 const round = (v) => (v < 1e-3 ? 0 : v > 0.999 ? 1 : Math.round(v * 1000) / 1000);

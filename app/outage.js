@@ -11,6 +11,8 @@ import { prepare, POWER, AIR } from '../src/failures/index.js';
 import { names, assumptions } from '../src/failures/text.js';
 import { TYPES } from '../src/scene/types.js';
 import { low } from '../src/names.js';
+import { solve as carried } from '../src/engine/sim.js';
+import { model } from './model.js';
 
 const SHARED = 1.2; // what machines that are all needed carry together, see dependencies.js
 const made = new WeakMap(); // a graph is never changed in place, a correction makes a new one
@@ -56,6 +58,15 @@ function addGroups(plant, graph, item, spares) {
   const S = graph.services ?? {}, seen = new Set(), byId = new Map(plant.items.map((it) => [it.id, it]));
   // A branch with several machines in a row is a service itself. Its first machine stands for it.
   const first = (k, depth = 0) => item.get(k)?.id ?? (depth < 5 ? Object.keys(S[k]?.groups?.[0]?.m ?? {}).map((x) => first(x, depth + 1)).find(Boolean) : undefined);
+  // Several places the product can arrive at: all of them count, or only so many of them are needed.
+  const out = (tags, needed) => {
+    const items = tags.map((t) => item.get(t)?.id).filter(Boolean); if (items.length < 2) return;
+    plant.purpose.at = items; if (needed < items.length) plant.purpose.needed = needed; else delete plant.purpose.needed;
+  };
+  if (graph.outlets) { // at different places, see dependencies.js
+    const tags = graph.outlets.map((t) => (item.has(t) ? t : graph.lines.find((l) => l.id === t)?.to.tag)), answer = graph.answers?.find((a) => a.kind === 'outlet');
+    out(tags, answer?.value === 'one' ? 1 : tags.length);
+  }
   for (const s of Object.values(S)) for (const q of s.groups ?? []) {
     if (s.name === 'Flow to the outlets') continue;
     const run = Object.keys(q.m).filter((k) => !spares.has(k)), items = [...new Set(run.map((k) => first(k)).filter(Boolean))], key = items.slice().sort().join();
@@ -63,6 +74,10 @@ function addGroups(plant, graph, item, spares) {
     const caps = run.map((k) => q.m[k]).sort((a, b) => a - b); let needed = caps.length, sum = 0;
     if (!caps.every((x) => x <= SHARED / caps.length + 1e-6)) for (let i = 0; i < caps.length; i++) if ((sum += caps[i]) >= 0.999) { needed = i + 1; break; }
     needed = Math.max(1, Math.min(needed, items.length));
+    if (run.includes(graph.goal) && !graph.outlets) { // machines side by side where the product arrives
+      const tags = run.filter((k) => item.has(k) && graph.equipment.find((e) => e.tag === k)?.output !== false);
+      out(tags, Math.min(needed, tags.length));
+    }
     const named = new Set(items.map((id) => stem(byId.get(id))));
     if (needed === items.length && !(named.size === 1 && !named.has(undefined))) continue;
     seen.add(key);
@@ -76,8 +91,12 @@ function build(graph) {
   addGroups(plant, graph, item, spares);
   const number = new Map(plant.lines.map((l) => [l.id, l.number])), pipe = new Map(plant.pipes.map((p) => [p.id, p])), tags = new Map([...item].map(([tag, it]) => [it.id, tag])), label = names(plant);
   let engine_; const engine = () => (engine_ ??= prepare(plant));
+  // The calculation measures against the plant as it usually runs. A machine that is too weak for its task,
+  // by the capacity it is given, limits that usual output already.
+  const whole = graph.services && graph.product ? carried(model(graph)).out : 1;
   const causes = (down) => [...down].map((tag) => item.get(tag)).filter(Boolean).map((it) => ({ on: it.id, mode: it.kind === 'valve' ? 'closed' : 'stops' }));
-  const key = (down, fixed) => `${+fixed} ${JSON.stringify([...down].sort())}`;
+  // Which partner a standby takes over from depends on the order, so it is part of the key then.
+  const key = (down, fixed) => `${+fixed} ${JSON.stringify(spares.size ? [...down] : [...down].sort())}`;
 
   // Which failed machines a standby takes over from: the one that failed first.
   function standIns(down, fixed) {
@@ -99,12 +118,16 @@ function build(graph) {
     // A line is cut into pipes at valves and branches. It only counts as dry when all of it is.
     for (const p of plant.pipes) if (p.line && left.has(p.id)) { const n = number.get(p.line); lines[n] = Math.max(lines[n] ?? 0, Math.min(1, left.get(p.id))); }
     // A standby runs like the machine it stands in for, and the same goes for its own pipes.
+    // An idle one gets what a partner that has not failed gets: nothing, if their supply is gone.
+    const like = {};
     for (const [tag, s] of spares) {
-      const partner = by.get(tag) ?? [...down].find((t) => s.partners.has(t));
-      eq[tag] = down.has(tag) ? 0 : by.has(tag) ? (item.has(partner) ? Math.min(1, left.get(E.net.rep(item.get(partner).id)) ?? 1) : 1) : 1;
-      for (const l of graph.lines) if (l.from.tag === tag || l.to.tag === tag) { const base = l.id.endsWith(`-${tag}`) ? l.id.slice(0, -tag.length - 1) : null; lines[l.id] = partner && base in lines ? lines[base] : 1; }
+      const partner = by.get(tag) ?? [...s.partners].filter((t) => !down.has(t) && item.has(t)).sort((a, b) => eq[b] - eq[a])[0] ?? [...s.partners].find((t) => item.has(t));
+      like[tag] = partner;
+      const gets = partner ? Math.min(1, left.get(E.net.rep(item.get(partner).id)) ?? 1) : 1;
+      eq[tag] = down.has(tag) || (s.proposed && !fixed) ? (down.has(tag) ? 0 : 1) : gets;
+      for (const l of graph.lines) if (l.from.tag === tag || l.to.tag === tag) { const base = l.id.endsWith(`-${tag}`) ? l.id.slice(0, -tag.length - 1) : null; lines[l.id] = down.has(tag) ? 0 : base in lines ? (by.has(tag) || !down.has(partner) ? lines[base] : 1) : eq[tag] < 0.05 ? 0 : 1; }
     }
-    const sol = { out: output, eq, pipe: lines, svc: {}, fixed, down: new Set(down), counted: out };
+    const sol = { out: Math.min(output, whole), eq, pipe: lines, svc: {}, fixed, down: new Set(down), counted: out, like };
     known.set(k, sol); return sol;
   }
   // The same with the reasons, what the result rests on and what would help by hand.
@@ -118,6 +141,7 @@ function build(graph) {
   // Why a part stands still in a solution, in a few words.
   function reason(sol, tag, name = (t) => item.get(t)?.name ?? t) {
     if (sol.down.has(tag)) return 'Failed';
+    if (spares.has(tag) && sol.like[tag]) tag = sol.like[tag]; // an idle standby stands still for the same reason
     const waits = (part) => { const said = name(part), twice = names_.filter((t) => name(t) === said).length > 1; return `Waits for ${twice ? part : low(said)}`; }; // only the tag tells two machines of one name apart
     const { why } = explain(sol.down, sol.fixed), it = item.get(tag), w = it && why[it.id], cause = [...sol.counted][0] ?? [...sol.down][0];
     if (!w) return cause && cause !== tag ? waits(cause) : 'Stopped';

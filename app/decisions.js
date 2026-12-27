@@ -21,9 +21,9 @@ const PURPOSE = /what the plant is for/, SMALL = 0.05; // below this the result 
 export function decisionsOf(input, uncertain = [], { example = false } = {}) {
   let graph, questions; try { ({ graph, questions } = derive(input)); } catch (e) { console.warn(e); return []; } // the plant itself says what is wrong
   const out = [], goal = goalOf(graph, uncertain, example); if (goal) out.push(goal);
-  // The failure calculation reads the drawing itself where it comes to ways around a machine and small side
-  // vessels. It says what it assumes there beside the failure, so these are no longer asked here.
-  for (const q of questions) if (q.assumed && !['goal', 'around', 'side', 'bypass'].includes(q.kind)) out.push({
+  // The failure calculation reads the drawing itself where it comes to ways around a machine, small side
+  // vessels and flows that meet. It says what it assumes there beside the failure, so these are not asked here.
+  for (const q of questions) if (q.assumed && !['goal', 'around', 'side', 'bypass', 'streams'].includes(q.kind)) out.push({
     key: `${q.kind} ${q.tags}`, about: q.tags, text: q.text, note: q.note, edit: null,
     options: q.options.map((o) => ({ label: o.label, chosen: o.value === q.value, change: (on = graph) => settled(graph, { graph: answer(on, q, o.value), uncertain }, o.value === q.value) })),
   });

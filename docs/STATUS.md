@@ -116,6 +116,9 @@ The two counts of the pilot set use different truth files and are not directly c
 ## New failure calculation (27 December 2026)
 
 - **Done:** `src/failures/` on the new plant model: single failures and pairs, valves stuck closed or open, filters blocked, several products, ways around by hand, buffer times, sentences written by code. The AI evaluation `judge-failures` is prepared and switched off.
-- **Open:** the app still uses the old calculation (`src/engine/`), with its known faults (control valves drawn without a way around count as harmless). Switching needs a change in `app/`, owned by Screens.
+- **Done:** the app shows the results of the new calculation (`app/outage.js`): output, red parts, reasons, weakest points, standby machines and what a result rests on. `src/engine/` still draws the spreading red, reads the drawing for the decisions and runs the website.
+- **Known limit, cooling example:** without chiller 2, the heat recovery and the expansion vessel turn red as well, because their water cannot run back through the header to chiller 1. The output is right.
+- **Known limit:** a gas vent can keep a ring alive or dead in an odd way after several failures (hydrogen). The output is right.
+- **Open:** the answers to "does the plant need both flows?" are not asked any more; the calculation decides and says so. Hand valves are not in the list of weakest points.
 - **Slow on very large plants:** the facts for the AI take seconds from about 200 machines on (synthetic test).
 - **Not verified:** the AI function never ran against the real API or inside Supabase. No engineer has judged the results. 3 of 73 expectations of the test plans are not met, where the plan is read wrongly.

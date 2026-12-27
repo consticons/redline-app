@@ -227,7 +227,7 @@ Open points that were decided without asking: what was open, what was chosen, ho
 
 ## New failure calculation (27 December 2026)
 
-Lives in `src/failures/`, not yet used by the app.
+Lives in `src/failures/`. The app uses it through `app/outage.js`.
 
 - **Open:** what a valve does whose position is not drawn. **Chosen:** a way around a controlled valve and a drain are shut, everything else is open. **Change:** `asked` in `src/failures/net.js`.
 - **Open:** what the plant is for. **Chosen:** every delivery that is not waste, a drain or a utility on its way back, plus users of heat or water. **Change:** `purposeOf` in `net.js`.
@@ -235,3 +235,12 @@ Lives in `src/failures/`, not yet used by the app.
 - **Open:** how a flow divides. **Chosen:** by the pipe sizes of the branches behind it. It is reported as assumed.
 - **Open:** how long a tank lasts. **Chosen:** shown only where volume and flow are written, and taken as half full. **Change:** `LEVEL` in `src/failures/index.js`.
 - **Open:** the AI evaluation without a key. **Chosen:** function `judge-failures`, off. It uses the daily counter of reading drawings, one call costs about 0.40 $ at most (about twice if the fallback model repeats it), and prepaid credit without top-up is the real limit. **Change:** `supabase/functions/judge-failures/`.
+
+### The app on the new calculation (27 December 2026)
+
+- **Open:** standby machines in the new calculation. **Chosen:** they are left out of it, and a healthy one makes its failed partner count as running again. **Change:** `standIns` in `app/outage.js`.
+- **Open:** a machine that carries more than its share. **Chosen:** not modelled, two chillers that are both needed give 50% each (before: 60%). A machine that is too weak for its task still limits the output. **Change:** `addGroups` and `whole` in `app/outage.js`.
+- **Open:** decisions the new calculation does not read (ways around a machine, small side vessels, flows that meet). **Chosen:** they are no longer asked beside the plant, the calculation says what it assumes instead. **Change:** `decisionsOf` in `app/decisions.js`.
+- **Open:** what counts as the weakest point. **Chosen:** as before, the share lost times how often this type of machine fails. Hand valves are not ranked.
+- **Open:** a flow that comes back to where it has been, where a fresh feed joins it. **Chosen:** the plant lives on the feed. A pump called "dosing" or "metering" adds little. **Change:** `joinsOf` in `src/failures/net.js`.
+- **Open:** a pipe between two branches with nothing on it. **Chosen:** both are one header, it flows towards wherever it is taken.

@@ -121,8 +121,8 @@ test('in an own drawing a stopped machine names the part it waits for, also when
   await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles('tests/plans/osmosis.pdf');
   await expect(page).toHaveURL(/#\/plant\/p-/, { timeout: 60_000 }); await ready(page);
   await page.getByRole('button', { name: 'Stop the weakest point' }).click();
-  await expect(page.locator('.tag.bad', { hasText: 'TK-101' })).toContainText('Waits for feed pump'); // not "No flow from" itself
-  for (const text of await page.locator('.tag.bad').allTextContents()) expect(text).toMatch(/Failed$|Waits for feed pump$/);
+  await expect(page.locator('.tag.bad', { hasText: 'P-102' })).toContainText('Waits for feed pump'); // not "No flow from" itself
+  for (const text of await page.locator('.tag.bad').allTextContents()) expect(text).toMatch(/Failed$|Waits for feed pump$|(Fills up|Runs empty) over time$/); // a tank lasts a while
   if (hasTouch) return;
   await page.locator('#rank button', { hasText: 'P-104' }).hover();
   await expect(page.locator('.tag.bad', { hasText: 'P-104' })).toContainText('Waits for feed pump');

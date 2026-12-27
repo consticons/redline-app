@@ -20,6 +20,7 @@ const ALWAYS_SHUT = new Set(['valve-relief', 'rupture-disc', 'blind']);
 const ASIDE = new Set(['vent', 'drain', 'blowdown']);
 const MINOR = 0.2;
 const DOSE = 0.005; // a dosing pump adds little, whatever the size of its pipe
+const DOSING = /dosing|metering|dosier/i;
 const SPARED = new Set(['pump', 'pump-displacement', 'pump-vacuum', 'compressor', 'blower', 'filter']);
 export const CERTAIN = new Set(['drawing', 'legend', 'file', 'user']);
 const DN = 50;
@@ -40,6 +41,11 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
   const joined = new Map(), rep = (id) => { while (joined.has(id)) id = joined.get(id); return id; };
   for (const l of plant.links) if (items.has(l.from) && items.has(l.to) && rep(l.from) !== rep(l.to)) joined.set(rep(l.to), rep(l.from));
 
+  // A pipe with nothing on it between two branches is the same header on both sides: it flows
+  // towards wherever it is taken, whatever way it is drawn. So the two branches are one place.
+  const header = (p) => items.get(p.from.item)?.kind === 'junction' && items.get(p.to.item)?.kind === 'junction';
+  for (const p of plant.pipes) if ((standby || !p.standby) && header(p) && rep(p.from.item) !== rep(p.to.item)) joined.set(rep(p.to.item), rep(p.from.item));
+
   // --- nodes and edges ---
   const nodes = [], nodeAt = new Map(), byItem = new Map();
   const node = (id, circuit) => {
@@ -47,7 +53,7 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
     if (!nodeAt.has(key)) { const it = items.get(at), n = { i: nodes.length, item: at, circuit, kind: it.kind, type: it.type, in: [], out: [] }; nodes.push(n); nodeAt.set(key, n); push(byItem, at, n); }
     return nodeAt.get(key);
   };
-  const ends = plant.pipes.filter((p) => (standby || !p.standby) && items.has(p.from.item) && items.has(p.to.item) && p.from.item !== p.to.item);
+  const ends = plant.pipes.filter((p) => (standby || !p.standby) && items.has(p.from.item) && items.has(p.to.item) && p.from.item !== p.to.item && !header(p));
   const sides = sidesOf(ends, items, lines, guess);
   const edges = ends.map((p, i) => {
     const e = { i, id: p.id, pipe: p, dn: p.props?.dn ?? lines.get(p.line)?.props?.dn, from: node(p.from.item, sides.get(`${p.id}<`)), to: node(p.to.item, sides.get(`${p.id}>`)) };
@@ -120,6 +126,7 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
       const main = n.empties.filter((c) => !c.parts.every(({ e }) => ASIDE.has(e.pipe.from.port) || along(e, 'to').end?.type === 'connector-waste')); if (main.length) for (const c of n.empties) c.aside = !main.includes(c);
     }
   }
+  function downstream(start) { const seen = new Set(), todo = [start]; while (todo.length) for (const e of todo.pop().out) if (!seen.has(e.to)) { seen.add(e.to); todo.push(e.to); } return seen; }
   // Edges at one node, taken together where they lead to machines of one group.
   // share: how much of the whole a bundle carries, by the area of the pipes.
   // What a pipe carries, as the area of the branches behind it: a header behind
@@ -139,12 +146,19 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
       rest = rest.filter((e) => !sets.some(([x]) => x === e));
     }
     for (const e of rest) bundles.push({ parts: [{ e, w: 1 }] });
-    const dosed = (e) => { for (let n = e.from, k = 0; n && k < 20; n = n.in[0]?.from, k++) { if (n.type === 'pump-displacement') return true; if (n.kind === 'equipment') return false; } return false; };
+    const dosed = (e) => { for (let n = e.from, k = 0; n && k < 20; n = n.in[0]?.from, k++) { if (n.type === 'pump-displacement' || (n.type === 'pump' && DOSING.test(items.get(n.item).name ?? ''))) return true; if (n.kind === 'equipment') return false; } return false; };
     const area = (b) => Math.max(...b.parts.map(({ e }) => behind(e, dir))) * (dir === 'in' && b.parts.every(({ e }) => dosed(e)) ? DOSE : 1), sum = bundles.reduce((s, b) => s + area(b), 0);
     for (const b of bundles) b.share = area(b) / sum;
     // A thin branch beside a thick one does not hold up the thick one. Without this,
     // a ring main loses a little on each turn and ends at nothing.
-    const thick = Math.max(0, ...bundles.map((b) => b.share)) >= 0.4; for (const b of bundles) b.minor = thick && b.share < MINOR;
+    const thick = Math.max(0, ...bundles.map((b) => b.share)) >= 0.4; let ignored = 0;
+    for (const b of [...bundles].sort((a, b) => a.share - b.share)) b.minor = thick && (ignored += b.share) < MINOR;
+    // What has been through this item already and comes back is no supply of its own: where a
+    // fresh feed joins it, the plant lives on the feed.
+    if (dir === 'in' && bundles.length > 1) {
+      const after = downstream(n), back = bundles.filter((b) => b.parts.every(({ e }) => after.has(e.from)));
+      if (back.length && bundles.reduce((s, b) => s + (back.includes(b) ? 0 : b.share), 0) >= 0.4) for (const b of back) b.minor = b.aside = true;
+    }
     return bundles;
   }
 

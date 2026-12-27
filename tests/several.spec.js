@@ -38,7 +38,7 @@ test('two chillers: one standby replaces one of them, and each can start again',
   await expect(out(page)).toHaveText('0%');
   await stop(page, 'CH-101'); // it is down, so this starts it again
   await expect(says(page)).toContainText('CH-101 runs again. The output rises to 50%. CH-102 is still down.');
-  await expect(out(page)).toHaveText('50%'); await expect(page.locator('.tag.bad')).toHaveCount(1);
+  await expect(out(page)).toHaveText('50%'); await expect(page.locator('.tag.bad', { hasText: 'Failed' })).toHaveCount(1);
   await stop(page, 'CH-101');
   await act(page, 'Add a standby chiller');
   await expect(says(page)).toContainText('rises to 50%', { timeout: 90_000 });

@@ -19,7 +19,7 @@ One thing holds it together: **the plant**, a plain JSON object. Every part take
 | `src/model/` | the plant: format, catalogue of types, checks, helpers, conversion | nothing |
 | `src/read/` | file to plant | `src/model` |
 | `src/twin/` | plant to 3D | `src/model`, three |
-| `src/failures/` | plant and causes to effects | `src/model` |
+| `src/failures/` | plant and causes to effects. The app asks it through `app/outage.js` | `src/model` |
 | `app/` | screens, editor, storage, accounts | all of them |
 
 `src/model`, `src/read` and `src/failures` also have to run in Node and in an edge function: no DOM at the top of a file.

@@ -170,7 +170,7 @@ export class PlantView {
 
   oneFailed() {
     const P = this.plant, [tag] = this.down, left = this.solution.out, name = sim.nameOf(P, tag), spare = P.eq.find((e) => e.fix);
-    const same = left > this.whole() - 0.005, still = P.eq.some((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05), stays = `The output stays at ${pct(left)}, although other machines stand still.`, text = same ? `${name} stopped. ${!this.calc.flows(tag) ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : still ? stays : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
+    const same = left > this.whole() - 0.005, still = P.eq.some((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05), stays = `The output stays at ${pct(left)}, although other machines stand still.`, text = same ? `${name} stopped. ${!this.calc.flows(tag) ? 'Nothing flows through it while the plant runs, so nothing changes.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : still ? stays : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
       : left < 0.05 ? `${name} stopped. ${P.why[tag] || 'There is no way around it, so the output drops to zero.'}`
         : `${name} stopped. ${pct(left)} of the output remains.`;
     return text + (same ? '' : this.noFix());
