@@ -4,7 +4,7 @@ import { prepare } from './index.js';
 import { names, assumptions } from './text.js';
 import { CATALOG } from '../model/catalog.js';
 
-const SINGLES = 25, PAIRS = 8;
+const SINGLES = 25, PAIRS = 8, MOST = 20, LONG = 55_000; // the function takes 60,000 characters, without the ids
 
 export function facts(plant) {
   const P = prepare(plant), name = names(plant), ix = new Map(plant.items.map((i) => [i.id, i]));
@@ -19,8 +19,9 @@ export function facts(plant) {
     connections: connections(P.net, label),
     facts: [], assumed: [],
   };
-  const stops = (r, on) => Object.entries(r.states).filter(([id, s]) => s === 'stopped' && !on.includes(id) && ix.get(id)?.kind === 'equipment').map(([id]) => label(id));
-  const slower = (r) => Object.entries(r.states).filter(([id, s]) => s === 'reduced' && ix.get(id)?.kind === 'equipment').map(([id]) => label(id));
+  const short = (list) => (list.length > MOST ? [...list.slice(0, MOST), 'and others'] : list);
+  const stops = (r, on) => short(Object.entries(r.states).filter(([id, s]) => s === 'stopped' && !on.includes(id) && ix.get(id)?.kind === 'equipment').map(([id]) => label(id)));
+  const slower = (r) => short(Object.entries(r.states).filter(([id, s]) => s === 'reduced' && ix.get(id)?.kind === 'equipment').map(([id]) => label(id)));
   const asked = new Map();
   const add = (kind, causes, extra) => {
     const r = P.fail(causes), on = causes.map((c) => c.on), id = `F${out.facts.length + 1}`;
@@ -31,6 +32,9 @@ export function facts(plant) {
   for (const pair of P.pairs({ time: 1000 }).slice(0, PAIRS)) add('pair', pair.on.map((on) => ({ on })));
   out.assumed = [...asked].map(([question, what]) => ({ question, what }));
   out.ids = Object.fromEntries(plant.items.filter((i) => i.kind !== 'junction').map((i) => [label(i.id), i.id]));
+  const size = () => JSON.stringify(out).length - JSON.stringify(out.ids).length;
+  while (size() > LONG && out.connections.length) out.connections.length = Math.floor(out.connections.length / 2);
+  while (size() > LONG && out.facts.length > 5) out.facts.pop();
   return out;
 }
 
