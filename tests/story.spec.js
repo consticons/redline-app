@@ -1,5 +1,6 @@
 // The whole story for all five examples: pick, read, 3D, failure, fix.
 import { test, expect } from '@playwright/test';
+import { stop, stopOnly, choose } from './helpers.js';
 
 const PLANTS = [['Heating skid', 'P-701', 'P-701B'], ['Data center cooling', 'P-201', 'P-201B'], ['Pharma bioreactor', 'K-301', 'K-301B'], ['Distillation column', 'P-402', 'P-402B'], ['Hydrogen electrolysis', 'K-501', 'K-501B']];
 let problems;
@@ -31,16 +32,16 @@ for (const [name, weak, spare] of PLANTS) test(`${name}: from the drawing to the
 test('a second machine gets a standby too, and the first one stays', async ({ page }) => {
   await page.goto('/#/plant/skid'); await ready(page);
   const list = page.locator('#rank');
-  await list.getByRole('button', { name: /P-701/ }).click();
+  await stop(page, 'P-701');
   await page.getByRole('button', { name: 'Add a standby feed pump' }).click();
   await expect(out(page)).toHaveText('100%');
-  await list.getByRole('button', { name: /E-701/ }).click();
+  await stopOnly(page, 'E-701');
   await expect(out(page)).toHaveText('0%');
   await page.getByRole('button', { name: 'Add a standby heater' }).click();
   await expect(page.locator('.tag.ok', { hasText: 'E-701B' })).toBeVisible({ timeout: 90_000 });
   await expect(out(page)).toHaveText('100%');
   await expect(list).not.toContainText('P-701'); // still has its backup
-  await list.getByRole('button', { name: /TV-701/ }).click();
+  await stopOnly(page, 'TV-701');
   await expect(page.locator('#answer')).toContainText('no automatic fix for valves yet');
 });
 
@@ -53,6 +54,7 @@ test('a failed tank stops the plant, and the other machines say why', async ({ p
   await page.waitForTimeout(1500); // the camera comes to rest
   const at = await pointedAt(page.locator('.tag.bad', { hasText: 'T-701' }));
   await page.mouse.click(at.x, at.y);
+  await choose(page);
   await expect(page.locator('#answer')).toContainText('Water tank stopped.');
   await expect(out(page)).toHaveText('0%');
 });
@@ -72,6 +74,7 @@ test('stopping the standby itself is explained correctly', async ({ page }) => {
   // the standby stands 110 units of the drawing below it, the frame around the failed one is 78 wide
   const at = { x: pump.x + pump.width / 2, y: pump.y + pump.height / 2 + (110 / 78) * pump.width };
   await page.mouse.click(at.x, at.y);
+  await choose(page);
   await expect(page.locator('#answer')).toContainText('Standby feed pump stopped. Nothing else changes');
 });
 

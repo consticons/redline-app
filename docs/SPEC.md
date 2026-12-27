@@ -28,7 +28,7 @@ There is no AI key yet. Build three ways in, behind one interface `read(file) ->
 | Way in | Works now | How |
 |---|---|---|
 | Examples | yes | the graphs in `fixtures/`, labelled "example, prepared result" |
-| Machine-readable files | yes | Redline JSON, simple SVG, PDF with real vectors and text. Clean plans with up to about 15 machines |
+| Machine-readable files | yes | Redline JSON, simple SVG, PDF with real vectors and text. The failure view shows up to 127 machines, lines and valves |
 | Images, scans, complex plans | **not yet** | Supabase Edge Function `read-drawing`, finished but switched off until `ANTHROPIC_API_KEY` is set |
 
 - An image or a complex plan gets an honest message: automatic reading of this file is not available yet, and the user can build the plant in the editor on top of the picture.

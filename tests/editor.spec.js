@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import { kept, keep } from './kept.js';
+import { correct } from './helpers.js';
 
 let problems;
 test.beforeEach(({ page }) => { problems = []; page.on('console', (m) => m.type() === 'error' && problems.push(m.text())); page.on('pageerror', (e) => problems.push(e.message)); });
@@ -109,8 +110,8 @@ test('the answer to a question changes the result', async ({ page }) => {
 
 test('every example opens without a complaint, and the plant leads to it', async ({ page }) => {
   for (const id of ['cooling', 'pharma', 'distillation', 'hydrogen']) { await open(page, id); await expect(page.locator('.ed-problems h2')).toHaveText('Nothing left to look at'); }
-  await page.goto('/#/plant/skid'); await page.getByRole('link', { name: 'Check the drawing' }).or(page.getByRole('link', { name: 'Check', exact: true })).click();
-  await expect(page.locator('.ed-panel h1')).toHaveText('Check the drawing');
+  await page.goto('/#/plant/skid'); await page.locator('#nav').getByRole('link', { name: /^Correct/ }).click();
+  await expect(page.locator('.ed-panel h1')).toHaveText('Correct the drawing');
   await page.goto('/#/check/unknown'); await expect(page.getByRole('heading', { name: 'This plant is not here' })).toBeVisible();
 });
 
@@ -118,7 +119,7 @@ test('without its twin a filter carries the plant, and the numbers agree', async
   await open(page); await row(page, 'F-701B').click(); await page.getByRole('button', { name: 'Delete this machine' }).click();
   await expect(page.locator('.ed-panel h1')).toBeFocused();
   for (const id of ['W-703', 'W-705']) { await page.locator('.ed-problem button', { hasText: id }).click(); await page.getByRole('button', { name: 'Delete this line' }).click(); }
-  await built(page); await expect(out(page)).toHaveText('100%'); await expect(page.locator('#rank')).toContainText('−100%');
+  await built(page); await expect(out(page)).toHaveText('100%'); await expect(page.locator('#rank')).toContainText('Stops the whole plant');
   await page.getByRole('button', { name: 'Stop the weakest point' }).click(); await expect(out(page)).toHaveText('0%');
   await page.getByRole('button', { name: /^Add a standby/ }).click(); await expect(page.locator('#answer')).toContainText('output is back at 100%');
 });
@@ -140,7 +141,7 @@ test('the last correction counts even if you build at once, and lists work with 
 });
 
 test('what the drawing does not say is asked, and the answers count', async ({ page }, info) => {
-  await page.goto('/#/drawings'); await page.getByLabel('Choose a drawing').setInputFiles('tests/plans/two-waters.json'); await expect(page).toHaveURL(/#\/check\/p-/);
+  await page.goto('/#/drawings'); await page.getByLabel('Choose a drawing').setInputFiles('tests/plans/two-waters.json'); await correct(page);
   const ask = (name) => page.getByRole('group', { name }), shot = async (name) => { await page.locator('.ed-ask h2').evaluate((n) => n.scrollIntoView()); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: info.outputPath(`${name}.png`) }); };
   const pumps = ask('How many of these 3 does the plant need?'), waters = ask('Does the plant need both flows, from P-1/P-2/P-3 and from P-4?'), tanks = ask('What is lost without T-4?'), chosen = (q) => q.locator('[aria-pressed=true]');
   await expect(chosen(pumps)).toHaveText('All 3'); await expect(chosen(waters)).toHaveText('Both'); await expect(chosen(tanks)).toHaveText('A part'); await expect(page.locator('.ed-q.assumed')).toHaveCount(3); await shot('questions');
@@ -153,12 +154,12 @@ test('what the drawing does not say is asked, and the answers count', async ({ p
   await page.goBack(); await expect(chosen(waters)).toHaveText('One is enough'); await page.reload(); await expect(chosen(pumps)).toHaveText('2');
 });
 
-const own = async (page, plan) => { await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles(`tests/plans/${plan}`); await expect(page.locator('.ed-sheet')).toBeVisible({ timeout: 60_000 }); };
+const own = async (page, plan) => { await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles(`tests/plans/${plan}`); await correct(page); };
 const point = (page, where) => page.locator('.ed-problem').filter({ has: page.locator('b', { hasText: new RegExp(`^${where}$`) }) });
 
 test('an own plan is checked point by point, each with its own answers', async ({ page }) => {
   await own(page, 'steam.svg');
-  await expect(page.locator('.ed-problems h2')).toHaveText('5 things to look at'); await expect(point(page, 'W-4')).toContainText('Steam boiler');
+  await expect(page.locator('.ed-problems h2')).toHaveText('5 things Redline decided'); await expect(point(page, 'W-4')).toContainText('Steam boiler');
   await expect(page.locator('.ed-goal')).toContainText('The drawing shows 2 places'); // two open ends, it does not say which
   await point(page, 'L-11').getByRole('button', { name: 'Turn it around' }).click();
   await expect(page.locator('.ed-said')).toHaveText('L-11 now runs from L-10 to W-7.'); await expect(point(page, 'L-11')).toHaveCount(0);
