@@ -4,7 +4,6 @@ import { CATALOG } from '../model/catalog.js';
 
 // The first hit counts, so special names come before general ones.
 const NAMES = [
-  ['consumer', /heizkreis|heating circuit|verbraucher|\bconsumer|fußbodenheizung|heizkörper/i], ['vessel', /hydraulische weiche|low.loss header/i],
   ['cooling-tower', /cooling tower|kühlturm|rückkühl/i], ['chiller', /chiller|kältemaschine|kaltwassersatz|refrigerat(ion|or) (unit|package)/i],
   ['pump-vacuum', /vacuum (pump|unit|system|station)|vakuum(pumpe|station|anlage|aggregat)/i], ['pump-displacement', /(displacement|gear|screw|piston|plunger|diaphragm|membrane|metering|dosing|reciprocating|rotary|lobe|peristaltic) pump|(verdränger|zahnrad|schrauben|kolben|membran|dosier|exzenterschnecken|schlauch|drehkolben)pumpe/i],
   ['pump', /pump(e|en|s)?\b|\bpump/i], ['blower', /blower|gebläse|\bfan\b|ventilator|lüfter/i], ['compressor', /compress|verdichter|kompressor/i], ['ejector', /ejector|ejektor|strahler/i],
@@ -17,7 +16,8 @@ const NAMES = [
   ['dryer', /\bdr[iy]er|trockner/i], ['filter', /filter|strainer|baghouse|dust collector|schmutzfänger|\bsieb\b/i], ['mixer', /mixer|mischer|kneader|kneter/i], ['mill', /\bmill\b|mühle|crusher|brecher|grinder/i],
   ['separator', /separator|abscheider|knock.?out|decant(er)? vessel|scheider|trenner/i], ['electrolyser', /electroly[sz]|elektroly/i], ['transformer', /transformer|rectifier|trafo|gleichrichter/i],
   ['turbine', /turbine/i], ['generator', /generator/i], ['flare', /\bflare\b|fackel/i], ['chimney', /chimney|\bstack\b|kamin|schornstein/i], ['conveyor', /conveyor|förder(band|schnecke)|screw feeder/i],
-  ['silo', /\bsilo\b|hopper|bunker/i], ['drum', /\bdrum\b|trommel|accumulator|receiver/i], ['tank', /tank|lagerbehälter|storage/i], ['vessel', /vessel|behälter|kessel|vorlage|gefäß|\bpot\b|speicher|sammler/i],
+  ['silo', /\bsilo\b|hopper|bunker/i], ['drum', /\bdrum\b|trommel|accumulator|receiver/i], ['tank', /tank|lagerbehälter|storage/i], ['vessel', /vessel|behälter|kessel|vorlage|gefäß|\bpot\b|speicher|sammler|hydraulische weiche|low.loss header/i],
+  ['consumer', /heizkreis|heating circuit|verbraucher|\bconsumer|fußbodenheizung|heizkörper/i], // a pump or an exchanger of a heating circuit is named above
   ['package', /package|\bunit\b|station|anlage|aggregat|skid/i],
 ];
 const END = /(tank|vessel|drum|pump|pumpe|behälter|filter|cooler|kühler|heater|erhitzer|exchanger|condenser|kondensator|column|kolonne|reactor|reaktor|compressor|verdichter|blower|gebläse|separator|abscheider|silo)( [A-Z]?\d*[A-H]?)?$/i;

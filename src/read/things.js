@@ -101,8 +101,8 @@ export function things(shapes, words, T, listed) {
     const vessel = s.outs.find((c) => c.curved && !c.round && c.size > 0.8 * s.size && c.size > 2 * T && c.size > 1.5 * V), box = s.outs.find((c) => c.corners.length === 4 && c.size > 0.8 * s.size && c.size > 2.4 * T);
     const pointed = words.some((w) => w.oval && !used.has(w) && (w.lead ? gapOf([...w.lead, ...w.lead], s.b) < T : gapOf(boxOfText(w), s.b) < 4 * T && s.size > 1.9 * T && s.outs.some((c) => c.round && c.size > 1.6 * T))), loose = pointed && s.outs.filter((c) => c.round && !c.dark && c.size > 1.6 * T).sort((a, b) => b.size - a.size)[0];
     const wheel = s.outs.find((c) => impeller(c, s.outs));
-    // a pump by its tag, with strokes in its ring: the size of the valves says nothing about it
-    const spun = ring && s.size >= 1.9 * T && s.of.filter((q) => !q.curved).flatMap((q) => segments(q.pts, q.closed)).filter((l) => !square(l)).length > 1 && words.some((w) => w.kind === 'tag' && !used.has(w) && /^(pump|compressor|blower)/.test(typeOfTag(w.s) ?? '') && gapOf(boxOfText(w), s.b) < 1.6 * T);
+    // a pump by its tag, with the sign of one in its ring: the size of the valves says nothing about it
+    const spun = ring && s.size >= 1.9 * T && impellerOf(ring, s.of, T) && words.some((w) => w.kind === 'tag' && !used.has(w) && /^(pump|compressor|blower)/.test(typeOfTag(w.s) ?? '') && gapOf(boxOfText(w), s.b) < 1.6 * T);
     if (wheel || loose || spun || (ring && (pointed || (s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())))) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = wheel ?? ring ?? (loose || null) ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
   }
 
@@ -124,6 +124,12 @@ function apex(tips, e) {
 function halved(c, strokes, T) {
   const inside = (q, ends) => !q.closed && q.pts.length === 2 && q.pts.every((p) => nearest(ends, p, false).d < 0.1 * T);
   return [0, 1].some((i) => { const ends = [c.corners[i], c.corners[i + 2]], on = strokes.filter((q) => inside(q, ends)); return on.some((q) => q.dash) || on.filter((q) => q.size < 0.35 * c.size).length > 2; });
+}
+// In a ring, two strokes that meet on it (a pump) or come closer (a compressor). A cross is neither: a steam trap.
+function impellerOf(ring, strokes, T) {
+  const c = centre(ring.b), r = (wide(ring.b) + tall(ring.b)) / 4, slant = strokes.filter((q) => !q.curved).flatMap((q) => segments(q.pts, q.closed)).filter((l) => !square(l) && dist(...l) > 0.5 * r);
+  const on = slant.flatMap((l, i) => l.filter((p) => Math.abs(dist(p, c) - r) < 0.15 * r).map((p) => [p, i]));
+  return on.some(([p, i]) => on.some(([q, j]) => j !== i && dist(p, q) < 0.15 * r)) || !!converging(slant, c, r);
 }
 // Two strokes across a circle that come closer without meeting: a compressor, which pushes to the narrow end.
 function converging(slant, c, r) {

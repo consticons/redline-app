@@ -105,6 +105,8 @@ The two counts of the pilot set use different truth files and are not directly c
 - Connections on sheets with a lot of hand-drawn detail (the pilot set).
 - Still wrong without a question: two submersible pumps in one pit are read as one, and one flow direction on `heizzentrale.pdf`.
 - Tags drawn as strokes inside ovals, and machines drawn as small pictures (Visio), are not read.
+
+**Third round (27 December),** after the failure tests found machines the second reader missed on the plans in `tests/plans` (the app read those three plans with the first reader and was right): pumps are known by their tag and the sign in the ring, compressors by two converging lines, filters by the dashed diagonal, heating circuits and gas boilers by their names, and "P 301 A" is P-301A. The second reader alone now finds 149 instead of 130 of 167 machines there, the real plans read as before. A tee where a standby branch leaves a main pipe is no longer marked as standby. Checked by a second reader, which found a steam trap read as a pump and a heating circuit pump read as a consumer; both are fixed, with a test. Still missed by the second reader on these plans: machines without a readable tag or outline in `water-blocks.svg` and `reactor-feed.svg`, `B101`, `B103`, `WT-1`, `TK-101`, `TK-103`.
 - A plant of more than 127 parts: hand valves and pipes without a machine are left out, and the check step says so. Above that it is refused. The limit belongs to the old 3D view.
 - `app/adapter.js` can still stop with "no route found" for some drawings of the first reader. It belongs to the 3D view.
 - Scans need the AI service. There is no key, so it is not measured with the real service.
