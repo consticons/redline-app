@@ -31,19 +31,27 @@ function look(name, graph, uncertain, options) {
   return list;
 }
 
+const hanging = []; // a plant where one result hangs on a decision, for further below
 for (const id of fs.readdirSync('fixtures').sort()) look(id, derive(dropStandby(JSON.parse(fs.readFileSync(`fixtures/${id}/graph.json`)))).graph, [], { example: true });
 let plans = 0;
 for (const file of fs.readdirSync('tests/plans').filter((f) => /\.(svg|pdf|json)$/.test(f) && f !== 'expected.json')) {
   let r; try { r = await load(file); } catch (e) { check(['FileError', 'PageChoice'].includes(e.name), `${file}: ${e.stack}`); continue; }
   const g = derive(prepare(r.graph)).graph; plans++;
   check(!points(g, r.uncertain).some((p) => p.level === 'error'), `${file}: cannot be built without a correction`);
-  look(file, g, r.uncertain);
+  const list = look(file, g, r.uncertain);
+  if (list.some((x) => x.impact)) hanging.push([file, g, list]);
 }
 
-{ // two pumps side by side: one result hangs on whether one is enough
-  const g = derive(dropStandby(JSON.parse(fs.readFileSync('fixtures/cooling/graph.json')))).graph, d = look('cooling', g, [], { example: true }), calc = calculation(g), left = (graph, tag) => calculation(graph).solve(new Set([tag])).out;
-  const tag = calc.rank().find((r) => d.some((x) => x.impact && hangsOn([x], new Set([r.tag]), left(g, r.tag))))?.tag, out = tag && left(g, tag), h = tag && hangsOn(d, new Set([tag]), out);
-  check(h && Math.abs(left(h.option.change().graph, tag) - h.would) < 1e-9 && Math.abs(h.would - out) >= 0.05, 'the output after another decision is the promised one');
+{ // a result hangs on a decision: the other answer gives the promised output
+  const left = (graph, tag) => calculation(graph).solve(new Set([tag])).out;
+  let seen = 0;
+  for (const [file, g, list] of hanging) {
+    for (const r of calculation(g).rank()) {
+      const out = left(g, r.tag), h = hangsOn(list, new Set([r.tag]), out); if (!h) continue;
+      seen++; check(Math.abs(left(h.option.change().graph, r.tag) - h.would) < 1e-9 && Math.abs(h.would - out) >= 0.05, `${file}, ${r.tag} down: the output after another decision is the promised one`); break;
+    }
+  }
+  check(seen > 5, `only ${seen} results hang on a decision`);
 }
 { // before and after, over branches
   const g = JSON.parse(fs.readFileSync('fixtures/skid/graph.json')), side = (t, k) => neighbours(dropStandby(g), t)[k].map((x) => x.tag ?? x.label).sort().join();

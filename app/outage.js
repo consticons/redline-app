@@ -145,7 +145,7 @@ function build(graph) {
       for (const e of graph.equipment) if (item.has(e.tag) && !listed.has(e.tag) && E.net.nodesOf(item.get(e.tag).id).every((n) => n.idle)) rows.push({ tag: e.tag, lost: 0 }); // nothing flows through it
       for (const [tag, s] of spares) if (fixed || !s.proposed) rows.push({ tag, lost: 0 });
       for (const r of rows) if ([...spares].some(([, s]) => s.partners.has(r.tag) && (fixed || !s.proposed))) r.lost = Math.round((1 - solve(new Set([r.tag]), fixed).out) * 1000) / 1000;
-      return rows.filter((r) => years.get(r.tag) !== 0).sort((a, b) => score(b) - score(a) || b.lost - a.lost);
+      return rows.filter((r) => years.get(r.tag) !== 0).sort((a, b) => score(b) - score(a) || b.lost - a.lost || a.tag.localeCompare(b.tag, undefined, { numeric: true }));
     })());
   }
 

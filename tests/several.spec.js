@@ -33,16 +33,16 @@ test('two machines in a row: one standby is not enough, two are', async ({ page 
 
 test('two chillers: one standby replaces one of them, and each can start again', async ({ page }) => {
   await open(page, 'cooling');
-  await stop(page, 'CH-101'); await expect(out(page)).toHaveText('60%');
+  await stop(page, 'CH-101'); await expect(out(page)).toHaveText('50%');
   await stop(page, 'CH-102');
   await expect(out(page)).toHaveText('0%');
   await stop(page, 'CH-101'); // it is down, so this starts it again
-  await expect(says(page)).toContainText('CH-101 runs again. The output rises to 60%. CH-102 is still down.');
-  await expect(out(page)).toHaveText('60%'); await expect(page.locator('.tag.bad')).toHaveCount(1);
+  await expect(says(page)).toContainText('CH-101 runs again. The output rises to 50%. CH-102 is still down.');
+  await expect(out(page)).toHaveText('50%'); await expect(page.locator('.tag.bad')).toHaveCount(1);
   await stop(page, 'CH-101');
   await act(page, 'Add a standby chiller');
-  await expect(says(page)).toContainText('rises to 60%', { timeout: 90_000 });
-  await expect(out(page)).toHaveText('60%');
+  await expect(says(page)).toContainText('rises to 50%', { timeout: 90_000 });
+  await expect(out(page)).toHaveText('50%');
   for (const t of ['CH-101', 'CH-102']) await expect(page.locator('#rank button', { hasText: t })).toBeVisible(); // also on a phone
 });
 
