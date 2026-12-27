@@ -75,8 +75,8 @@ export function fromGraph(input, uncertain = []) {
   for (const l of g.lines) for (const side of ['from', 'to']) {
     const on = branchOf(l, side); if (!on) continue;
     const { at, along } = nearest(on.path, side === 'from' ? l.path[0] : l.path.at(-1)), list = stops.get(on);
-    let stop = list.find((x) => !x.last && Math.abs(x.along - along) < 1e-6); if (!stop) list.push((stop = { item: addItem(p, { type: 'junction', sheet, at, ...(l.standby ? { standby: true } : {}) }), along, last: 0 }));
-    if (!l.standby) delete stop.item.standby;
+    let stop = list.find((x) => !x.last && Math.abs(x.along - along) < 1e-6); if (!stop) list.push((stop = { item: addItem(p, { type: 'junction', sheet, at, ...(l.standby && on.standby ? { standby: true } : {}) }), along, last: 0 }));
+    if (!(l.standby && on.standby)) delete stop.item.standby; // a tee in the main pipe is there without the standby branch too
     ends.set(`${g.lines.indexOf(l)} ${side}`, stop.item);
   }
   g.lines.forEach((l, i) => {

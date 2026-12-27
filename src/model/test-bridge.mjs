@@ -107,3 +107,13 @@ test('a valve at the end of a pipe does not turn into the label of that end', ()
   const T = add('tank', 'T-1', [100, 300]), P = add('pump', 'P-1', [700, 300]), J = add('junction', undefined, [400, 300]), V = add('valve', 'V-9', [400, 600]); pipe(T, J); pipe(J, P); pipe(J, V);
   const back = fromGraph(toGraph(p).graph); assert.ok(!back.items.some((i) => i.label === 'V-9')); assert.deepEqual(back.items.filter((i) => i.kind === 'connector').map((i) => i.type), ['connector-open']);
 });
+
+test('where a standby branch leaves the main pipe, the tee belongs to the main pipe', () => {
+  const graph = { equipment: [{ tag: 'T-1', type: 'tank', x: 0, y: 0 }, { tag: 'T-2', type: 'tank', x: 100, y: 0 }, { tag: 'P-1', type: 'pump', x: 50, y: 50, standby: true }], lines: [
+    { id: 'M', from: { tag: 'T-1', port: 'front' }, to: { tag: 'T-2', port: 'left' }, path: [[0, 0], [100, 0]] },
+    { id: 'S', from: { line: 'M' }, to: { tag: 'P-1', port: 'in' }, path: [[50, 0], [50, 50]], standby: true },
+    { id: 'S2', from: { line: 'S' }, to: { label: 'x' }, path: [[50, 25], [90, 25]], standby: true },
+  ], valves: [] };
+  const tees = fromGraph(graph).items.filter((i) => i.kind === 'junction');
+  assert.deepEqual(tees.map((j) => [j.at, !!j.standby]).sort(), [[[50, 0], false], [[50, 25], true]].sort());
+});

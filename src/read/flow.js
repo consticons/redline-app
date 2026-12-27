@@ -43,7 +43,7 @@ export function direct(chains) {
   spread(all());
   // Every pump is set by its own symbol before the lines carry that on, or one pump would decide for another.
   const done = [];
-  for (const [k, ends] of at) if (k.kind === 'machine' && k.type?.startsWith('pump') && k.look?.out && ends.length > 1) {
+  for (const [k, ends] of at) if (k.kind === 'machine' && /^(pump|compressor)/.test(k.type ?? '') && k.look?.out && ends.length > 1) {
     const far = (e) => dot(unit(centre(k.b), place(e)), k.look.out), sorted = ends.slice().sort((x, y) => far(y) - far(x)); if (!ends.some((e) => role(e) === 'out') && set(sorted[0], 'out', 0.9)) done.push(sorted[0].c); for (const e of sorted.slice(1)) if (sorted.some((x) => role(x) === 'out') && set(e, 'in', 0.85)) done.push(e.c);
   }
   spread(done.flatMap((c) => [c.a.thing ?? c.a, c.b.thing ?? c.b]));
