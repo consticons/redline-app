@@ -21,4 +21,9 @@ for (const id of fs.readdirSync('fixtures').sort()) for (const derived of [false
   check(!left.length, `${id}: still weak after ${n} standbys: ${left}`);
   console.log(`${id}${derived ? ' derived' : ''}: ${costly.length} machines cost output, ${n} standbys one after the other`);
 }
+{ // a plant that fills the view gets no proposal, a proposal must never make it too large to show
+  const g = dropStandby(JSON.parse(fs.readFileSync('fixtures/skid/graph.json')));
+  g.valves ??= []; while (g.equipment.length + g.lines.length + g.valves.length < 127) g.valves.push({ tag: `HV-${900 + g.valves.length}`, kind: 'hand', line: g.lines[0].id, x: 100, y: 100 });
+  check(!hasStandby(withStandby(g)), 'a full plant was given a standby');
+}
 process.exit(bad ? 1 : 0);

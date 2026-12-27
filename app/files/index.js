@@ -37,7 +37,8 @@ export async function readFile(file, { signal, page } = {}) {
 
 // what: { svg: text } or { raw: shapes }. picture(view) draws the part of the page that lies on the sheet.
 async function understand(what, picture, signal) {
-  const { found, problem, box } = await away(what, signal);
+  const { found, read, problem, box } = await away(what, signal);
+  if (read) return { graph: read.graph, uncertain: read.uncertain, picture: await picture(read.view) };
   if (!problem) return { ...repair(found.plant, found.uncertain), picture: await picture(found.view) };
   const e = new FileError(problem.message, problem); if (e.draw) e.picture = await picture(wholePage(box)).catch(() => null);
   throw e;

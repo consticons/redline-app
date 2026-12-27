@@ -52,7 +52,7 @@ node scripts/ai-check.mjs https://DEIN-PROJEKT.supabase.co
 
 Das Skript zeigt zuerst die höchstmöglichen Kosten und wartet auf Enter. Dann liest es die fünf Beispiele und vergleicht sie mit den richtigen Werten: Maschinen, Verbindungen, schwächste Stelle, Dauer und Kosten. Alles steht danach auch in `ki-pruefung.json`, bei einzelnen Beispielen mit deren Namen in der Datei.
 
-Es hört auf, bevor 2 Dollar überschritten werden können. Weil es vorsichtig rechnet, passiert das schon ab etwa 70 Cent, also vielleicht vor dem fünften Beispiel. Dann zeigt es den Befehl für den Rest. Der hat eine eigene Grenze von 2 Dollar, und die übrigen Lesungen von heute reichen dafür.
+Es hört auf, bevor 5 Dollar überschritten werden können. Weil es vorsichtig rechnet, passiert das schon ab etwa 2,50 Dollar, bei sehr langen Antworten also vor dem letzten Beispiel. Dann zeigt es den Befehl für den Rest. Der hat eine eigene Grenze von 5 Dollar, und die übrigen Lesungen von heute reichen dafür.
 
 - Nur ein Beispiel: `skid` hinten anhängen. Es gibt `skid`, `cooling`, `pharma`, `distillation` und `hydrogen`.
 - Ein ganzer Durchlauf verbraucht deine 5 Lesungen für heute. Für einen zweiten am selben Tag die Secrets `AI_READINGS_PER_VISITOR` und `AI_READINGS_PER_DAY` auf `20` setzen und danach wieder löschen.
@@ -77,6 +77,6 @@ Alle freiwillig, ebenfalls unter **Secrets**:
 
 ## Gut zu wissen
 
-- **Kosten:** Gemessen ist noch nichts. Gerechnet mit den Preisen vom Dezember 2026 kostet eine Lesung höchstens etwa 53 Cent, und höchstens etwa 1,31 Dollar, wenn ein Ersatzmodell einspringen muss. Bei 10 Lesungen sind das höchstens etwa 13 Dollar am Tag. Gezählt wird jede Lesung, auch eine misslungene.
+- **Kosten:** Gemessen ist noch nichts. Gerechnet mit den Preisen vom Dezember 2026 kostet eine Lesung höchstens etwa 1,01 Dollar, und höchstens etwa 2,51 Dollar, wenn ein Ersatzmodell einspringen muss. Bei 10 Lesungen sind das höchstens etwa 25 Dollar am Tag. Ein volles Blatt liegt geschätzt bei 45 bis 65 Cent. Gezählt wird jede Lesung, auch eine misslungene.
 - **Daten:** Das Bild geht über Supabase an Anthropic, Redline speichert es dabei nicht. `claude-opus-5-6` verlangt, dass Anthropic Anfragen 30 Tage aufbewahren darf. Bei Zeichnungen echter Firmen vorher klären, ob das erlaubt ist.
 - **Besucher:** Gespeichert wird nur eine Prüfsumme der Internetadresse, die jeden Tag anders ist. Wer sich ein WLAN teilt, teilt sich auch das Limit.

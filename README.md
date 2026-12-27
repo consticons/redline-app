@@ -27,7 +27,7 @@ What depends on what is worked out by code from the machines, lines and valves o
 | **Works** | Five example plants, from the drawing to the fix. Reading them is a replay: the result was prepared by hand, and the app says so. The failure is really calculated. |
 | **Works** | Several failures at the same time |
 | **Works** | An editor for machines, lines and valves |
-| **Works, for simple plans** | Your own drawing as SVG or as a PDF with real lines and text, up to about 15 machines. This is done by geometry in the browser, without AI. Expect to answer questions and correct some things. |
+| **Works, for simple plans** | Your own drawing as SVG or as a PDF with real lines and text. This is done by geometry in the browser, without AI. Expect to answer questions and correct some things. |
 | **Works** | Saving in the browser, and export and import as JSON |
 | **Prepared, switched off** | Reading photos and scans with an AI model. The server function is written and tested with made-up answers only. It has never run against the real AI service. |
 | **Prepared, switched off** | Accounts and saving to the cloud with Supabase, tested on a local Supabase |

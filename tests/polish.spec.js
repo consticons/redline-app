@@ -44,7 +44,7 @@ test('on the flat drawing no label touches another machine', async ({ page }) =>
   for (const id of ['distillation', 'cooling']) {
     await page.goto('/#/plant/' + id); await ready(page); await flat(page);
     for (const i of [0, 2]) {
-      await page.locator('#rank button').nth(i).evaluate((b) => b.click()); await expect(page.locator('.stops .failed')).toHaveCount(1); await page.waitForTimeout(2500);
+      await page.locator('#rank button').nth(i).evaluate((b) => b.click()); await page.locator('.p-do button').last().click(); await expect(page.locator('.stops .failed')).toHaveCount(1); await page.waitForTimeout(2500);
       const { shown, touching } = await page.evaluate(() => {
         const labels = [...document.querySelectorAll('.tag')].filter((t) => +t.style.opacity > 0.5).map((t) => [t.firstChild.textContent, t.getBoundingClientRect()]), marks = [...document.querySelectorAll('.stops polygon')].map((m) => [m.dataset.t, m.getBoundingClientRect()]);
         return { shown: labels.length, touching: labels.flatMap(([a, p]) => marks.filter(([b, q]) => a !== b && p.x < q.right - 3 && p.right > q.x + 3 && p.y < q.bottom - 3 && p.bottom > q.y + 3).map(([b]) => `${a} on ${b}`)) };
@@ -54,18 +54,17 @@ test('on the flat drawing no label touches another machine', async ({ page }) =>
   }
 });
 
-test('on a phone one row opens the reasons of all stopped machines', async ({ page, hasTouch }) => {
+test('one row opens the reasons of all stopped machines', async ({ page }) => {
   await page.goto('/#/plant/hydrogen'); await ready(page); const why = page.locator('.why');
   await expect(why).toBeHidden();
-  await page.locator('#rank button').first().click(); await expect(page.locator('#rank .down')).toHaveCount(1);
-  if (!hasTouch) { await expect(why).toBeHidden(); return; } // there the labels have room, and the list stays whole
+  await page.locator('#rank button').first().click(); await page.locator('.p-do button').first().click(); await expect(page.locator('#rank .down')).toHaveCount(1);
   await expect(why).toContainText('machines stand still'); const n = +(await why.textContent()).match(/^\d+/)[0];
   await why.click(); const list = page.getByRole('dialog', { name: 'Why the machines stand still' }); await expect(list).toBeVisible();
   await expect(list.locator('li')).toHaveCount(n + 1); await expect(list.locator('li').first()).toContainText('Failed');
   for (const text of await list.locator('em').allTextContents()) expect(text.length).toBeGreaterThan(5);
   expect(await list.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
   await list.getByRole('button', { name: 'Close' }).click(); await expect(list).toBeHidden();
-  await page.locator('#rank .down').click(); await expect(why).toBeHidden();
+  await page.locator('#rank .down').click(); await page.locator('.p-do button').first().click(); await expect(why).toBeHidden();
 });
 
 test('a drawing at rest is not drawn again and again, and still reacts', async ({ page }) => {
@@ -95,8 +94,8 @@ test('the published folder: everything loads below /redline-app/, and the first 
     await page.getByRole('link', { name: 'Try it without an account' }).click();
     await page.getByRole('link', { name: 'Heating skid' }).click(); await ready(page);
     await page.reload(); await ready(page);
-    await page.getByRole('link', { name: /^Check/ }).click();
-    await expect(page.getByRole('heading', { name: 'Check the drawing' })).toBeVisible();
+    await page.locator('#nav').getByRole('link', { name: /^Correct/ }).click();
+    await expect(page.getByRole('heading', { name: 'Correct the drawing' })).toBeVisible();
     expect(missing).toEqual([]); expect(asked.length).toBeGreaterThan(10);
   } finally { server.closeAllConnections(); server.close(); }
 });
@@ -120,7 +119,7 @@ test('the buttons of a failure keep their words whole in every window', async ({
 
 test('in an own drawing a stopped machine names the part it waits for, also when pointed at', async ({ page, hasTouch }) => {
   await page.goto('/#/drawings'); await page.locator('input[type=file]').setInputFiles('tests/plans/osmosis.pdf');
-  await page.getByRole('button', { name: 'Build the plant' }).click({ timeout: 60_000 }); await ready(page);
+  await expect(page).toHaveURL(/#\/plant\/p-/, { timeout: 60_000 }); await ready(page);
   await page.getByRole('button', { name: 'Stop the weakest point' }).click();
   await expect(page.locator('.tag.bad', { hasText: 'TK-101' })).toContainText('Waits for feed pump'); // not "No flow from" itself
   for (const text of await page.locator('.tag.bad').allTextContents()) expect(text).toMatch(/Failed$|Waits for feed pump$/);

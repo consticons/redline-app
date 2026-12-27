@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import { answerFor } from '../app/fake-ai.mjs';
 import { CONNECTED, SUPABASE, FakeSupabase } from './fake-supabase.js';
+import { correct } from './helpers.js';
 
 let problems;
 test.beforeEach(({ page }) => { problems = []; page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|KHR_parallel/.test(m.text()) && problems.push(m.text())); page.on('pageerror', (e) => problems.push(e.message)); });
@@ -12,7 +13,7 @@ test.afterEach(() => expect(problems).toEqual([]));
 const press = (page, name) => page.getByRole('button', { name, exact: true }).click(), choose = (page, file) => page.getByLabel('Choose a drawing').setInputFiles(file);
 const shot = async (page, info, name) => { expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0); await page.screenshot({ path: info.outputPath(`${name}.png`) }); };
 const sheet = (page) => page.locator('.editor img').first();
-const checking = async (page) => { await expect(page).toHaveURL(/#\/check\/p-/); await expect(sheet(page)).toBeVisible(); expect(await sheet(page).evaluate(async (img) => { await img.decode(); return img.naturalWidth / img.naturalHeight; })).toBeCloseTo(16 / 9, 2); };
+const checking = async (page) => { await correct(page); await expect(sheet(page)).toBeVisible(); expect(await sheet(page).evaluate(async (img) => { await img.decode(); return img.naturalWidth / img.naturalHeight; })).toBeCloseTo(16 / 9, 2); };
 const ready = async (page) => { await expect(page.locator('.read')).toHaveCount(0, { timeout: 90_000 }); await expect(page.locator('.fold input')).toHaveValue('100'); };
 
 test('an SVG file becomes a plant that can fail', async ({ page }, info) => {
@@ -25,7 +26,7 @@ test('an SVG file becomes a plant that can fail', async ({ page }, info) => {
 });
 
 test('an unusual PDF is corrected, built, stopped, fixed and saved', async ({ page }, info) => {
-  await page.goto('/#/drawings'); await choose(page, 'tests/plans/resin-turned.pdf'); await expect(page.locator('.read')).toContainText('not certain'); await press(page, 'Skip'); await checking(page); await shot(page, info, '1-check');
+  await page.goto('/#/drawings'); await choose(page, 'tests/plans/resin-turned.pdf'); await expect(page.locator('.read')).toContainText('not clear'); await press(page, 'Skip'); await checking(page); await shot(page, info, '1-check');
   await page.locator('.ed-problem button', { hasText: 'P-3 was found twice' }).click(); await page.locator('.ed-panel [data-k="tag"]').fill('P-7'); await page.locator('.ed-panel [data-k="tag"]').press('Enter'); await shot(page, info, '2-renamed'); await page.locator('.ed-back').click();
   await page.locator('.ed-problem', { hasText: 'belong to a jacket' }).getByRole('button', { name: 'It is right' }).click(); await expect(page.locator('.ed-problem', { hasText: 'belong to a jacket' })).toHaveCount(0);
   await press(page, 'Build the plant'); await ready(page); await page.waitForTimeout(1500); await shot(page, info, '3-plant');
@@ -61,7 +62,7 @@ test('files that cannot be read get a clear message', async ({ page }, info) => 
     await choose(page, { name, mimeType: '', buffer: Buffer.from(text) }); await expect(alert).toContainText(says); await expect(alert).toHaveText(/.{12}/);
   }
   await choose(page, 'fixtures/skid/drawing-scan.jpg'); await expect(alert).toContainText('not available yet'); await alert.scrollIntoViewIfNeeded(); await shot(page, info, '1-scan');
-  await press(page, 'Build it in the editor'); await checking(page); await shot(page, info, '2-by-hand');
+  await press(page, 'Build it in the editor'); await expect(page).toHaveURL(/#\/check\/p-/); await expect(sheet(page)).toBeVisible(); await shot(page, info, '2-by-hand');
 });
 
 test('a very detailed drawing does not hold the page still', async ({ page }) => {

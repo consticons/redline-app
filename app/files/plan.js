@@ -28,7 +28,7 @@ const sameStream = (a, b) => { // 2: supply and return of one medium, 1: somethi
   return (v.length && v.join() === w.join()) || p.some((t) => q.some((u) => u === t || (Math.min(t.length, u.length) > 3 && (u.includes(t) || t.includes(u))))) ? 1 : 0;
 };
 const JACKET = /cool|chill|steam|glycol|brine|jacket|condensate|heating|hot water|kühl|dampf|sole|kondensat|heiz|heiß|mantel/i;
-const PLAIN = 'Redline can read simple plans with up to about 15 machines so far. You can build this plant in the editor.';
+const PLAIN = 'You can build this plant in the editor.';
 const unclear = (why) => new FileError(`${why} ${PLAIN}`, { draw: true });
 const MOST_SHAPES = 6000, MOST_MACHINES = 40, LONGEST = 6000; // milliseconds
 

@@ -35,6 +35,10 @@
 - **AI reading, check script** (23 December 2026): the function `read-drawing` allows 10 readings a day for everybody and reports what each reading took. `node scripts/ai-check.mjs <project URL>` checks the uploaded function with all five examples: quality against the known answers, duration, cost, and it stops before 2 dollars could be passed. `docs/SETUP_KI.md` is shorter and has Windows commands. Tested with a stand-in for the AI only. Checked by a thread that did not write it, its findings are fixed ("no" at the question started the paid check anyway, some errors counted as free, a damaged answer ended the script without a report). The script counts carefully and stops at about 0.70 dollars, perhaps before the fifth example. It then shows the command for the rest.
 - **Showing it** (23 December 2026, evening): new README with pictures, and `npm run demo`, which makes a folder that starts on Windows by double-click without Node. The server in it was run with PowerShell 7.7 on Linux, and the story from drawing to standby machine and the upload of a PDF were clicked through on it without console errors.
 
+- **New flow and panel** (27 December 2026): an upload leads straight to the finished plant. Redline decides what is unclear and lists it beside the plant, where it can be changed and undone. A click picks a part, a button stops it. A decision never keeps a standby that was only added on screen; the page says when it was taken out. Also fixed: a long plant name on a phone ends in dots, and the upload box no longer says "up to about 15 machines". `npm run check`, `npm run app:test`, the build and 148 browser tests pass (6 left out on purpose). A subagent that did not write it found five faults, all fixed; the fixes were checked by the author in the browser and by the tests. Not verified: speed, saving to a real account with the new panel.
+
+- **New plant model, first part** (26 December 2026): format 2 in `src/model/`, with building blocks, a check, runs of pipes and the translation from and to the old drawing graph. The app itself does not use it yet. Tested with the five examples, the test plans and random changes (`npm run model:test`). Not built yet: the import of DEXPI files and saving with versions.
+
 ## Open
 
 - 3D: labels leave out some machines in a crowded plant, on purpose. A laptop shows them when a machine is pointed at, a phone in the list behind "Why".
@@ -75,3 +79,36 @@
 - Speed of the 3D view and look on a real graphics card. All checks ran with software WebGL.
 - Other browsers than Chromium, and real phones. Fingers were only imitated in Chromium.
 - The editor with a screen reader, and with more than 48 parts.
+
+## New 3D view (26 December 2026)
+
+- Done: `src/twin/` with layout, pipe routes and picture, screen `#/3d/<id>`, `npm run twin:test`, clicked through at 1440 × 900 and 390 × 844.
+- Open: failures in this view, large files are still refused on reading. Details in `docs/TWIN.md`.
+- Not verified: speed on a real graphics card, real public plans.
+
+## Plan reader for real drawings (26 December 2026)
+
+**Done.** A second, rule-based reader in `src/read/` for drawings from engineering programs: title and equipment tables, ISO 10628 and ISA symbols, names drawn as strokes, leader tags, flow direction, spares. No AI and no cost per plan. The app keeps the first reader where it asks fewer than two questions per machine, so the simple plans are read as before, and takes the new one otherwise.
+
+**Measured** against truth files read off by hand from the pictures:
+
+| Drawings | Machines before | now | Pipe connections between machines before | now |
+|---|---|---|---|---|
+| 22 public DEXPI example sheets (11 drawings) | 30 of 82, 113 invented | 76 of 82, 13 invented | 13 of 176 | 141 of 176 |
+| 3 open sheets of the pilot set | 5 of 30 | 18 of 26, 8 invented | 0 of 41 | 9 of 33 |
+
+The two counts of the pilot set use different truth files and are not directly comparable. The reader was built while looking at the DEXPI sheets, so their numbers are higher than on a drawing it has never seen. The pilot sheets are the better guess, and there the connections are still weak.
+
+**Second round, same day,** after another thread measured it on its pilot set (the app's choice of reader): connections went from 10 to 20 of 41 on the open sheets and from 45 to 65 of 154 on its hidden sheets, invented machines from 9 to 4, the DEXPI sheets are unchanged. Fixed: names written into pipes, gauges, tags in frames, dashed return lines, pumps next to each other, local panels, room for standby machines in the failure view. That thread's measurement was the independent check of this round.
+
+**Open.**
+- Connections on sheets with a lot of hand-drawn detail (the pilot set).
+- Still wrong without a question: two submersible pumps in one pit are read as one, and one flow direction on `heizzentrale.pdf`.
+- Tags drawn as strokes inside ovals, and machines drawn as small pictures (Visio), are not read.
+- A plant of more than 127 parts: hand valves and pipes without a machine are left out, and the check step says so. Above that it is refused. The limit belongs to the old 3D view.
+- `app/adapter.js` can still stop with "no route found" for some drawings of the first reader. It belongs to the 3D view.
+- Scans need the AI service. There is no key, so it is not measured with the real service.
+
+**Checked** by a subagent that did not write the code. Seven findings, all fixed: a branch could be moved to the wrong supply (this changed failure results), doubts about lines were not shown, parts were left out without saying so, odd files could use up the memory, the 127 limit was skipped, a spare was not marked as assumed, tests missed the path of the app. The fixes were checked by the author and by tests only.
+
+**Not verified:** drawings from a running plant, speed on a real graphics card.
