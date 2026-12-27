@@ -203,8 +203,16 @@ function purposeOf(plant, items, nodes, rep, guess) {
   if (said.length) { if (!CERTAIN.has(by)) guess(plant.id, 'purpose.at', plant.purpose.at, undefined, by); return at(said); }
   const end = nodes.filter((n) => n.in.length && !n.out.length), area = (n) => Math.max(...n.in.map((e) => e.dn ?? DN));
   const pick = [(n) => n.type === 'connector-delivery' && !leftover(n, items) && madeHere(n, items), (n) => n.type === 'connector-delivery' && !leftover(n, items), (n) => n.type === 'consumer', (n) => STORES.has(n.type), (n) => n.kind === 'equipment' && !['flare', 'chimney'].includes(n.type), (n) => ['connector-sheet', 'connector-open'].includes(n.type)];
-  for (const test of pick) { let found = end.filter(test); if (test === pick[1] && !found.length) found = nodes.filter((n) => n.type === 'consumer' && n.in.length); if (found.length) { const big = Math.max(...found.map(area)); found = found.filter((n) => area(n) === big); guess(plant.id, 'purpose.at', found.map((n) => n.item)); return found; } }
+  for (const test of pick) { let found = end.filter(test); if (test === pick[0] || test === pick[1]) found = [...found, ...consumers(nodes, items, found)]; if (test === pick[1] && !found.length) found = nodes.filter((n) => n.type === 'consumer' && n.in.length); if (found.length) { const big = Math.max(...found.map(area)); found = found.filter((n) => area(n) === big); guess(plant.id, 'purpose.at', found.map((n) => n.item)); return found; } }
   let any = nodes.filter((n) => n.in.length && n.kind === 'equipment').slice(-1); if (!any.length) any = nodes.filter((n) => n.in.length).slice(-1); guess(plant.id, 'purpose.at', any.map((n) => n.item)); return any;
+}
+
+// Users of heat or water are what a plant is for, even where the water goes back
+// and nothing leaves. One is enough for each item, its side 1.
+const USER = /heizkreis|heating circuit|verbraucher|consumer|^HK ?\d/i;
+function consumers(nodes, items, have) {
+  const has = new Set(have.map((n) => n.item));
+  return nodes.filter((n) => { const it = items.get(n.item); return n.circuit === 1 && n.in.length && !has.has(n.item) && (it.type === 'consumer' || (it.kind === 'equipment' && USER.test(`${it.tag ?? ''} ${it.name ?? ''}`))); });
 }
 
 // Leaves the plant, but is not what it is there for: waste, or a utility on its
