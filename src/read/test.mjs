@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { understand } from '../../app/files/understand.js';
+import { typeOfName } from './types.js';
 import { openPdf, readPdf } from './pdf.js';
 import { group, link, read } from './index.js';
 import { FONT, lettering } from './lettering.js';
@@ -141,4 +142,14 @@ test('two pumps in one pit are two pumps', async () => {
     const { plant } = await read([{ name: 'pit.svg', bytes: new TextEncoder().encode(svg) }]);
     assert.deepEqual(plant.items.filter((i) => i.kind === 'equipment').map((i) => `${i.tag} ${i.type}`).sort(), ['P-101 pump', 'P-102 pump', 'T-200 tank']);
   }
+});
+
+test('a pump is known by its sign or its name, a steam trap and a heating circuit pump stay what they are', async () => {
+  // next to large valves only the sign in the ring tells a pump
+  const valve = (x) => `<path d="M${x} 141L${x + 18} 150L${x} 159ZM${x + 36} 141L${x + 18} 150L${x + 36} 159Z"/>`;
+  const ring = (strokes) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300"><g fill="none" stroke="#000"><rect x="50" y="80" width="80" height="140"/><rect x="520" y="80" width="80" height="140"/><circle cx="300" cy="150" r="14"/>${strokes}${valve(360)}${valve(440)}<path d="M130 150H286M314 150H360M396 150H440M476 150H520"/></g><g font-size="12"><text x="75" y="70">T-101</text><text x="285" y="182">P-102</text><text x="545" y="70">T-103</text></g></svg>`;
+  const pumps = async (strokes) => (await read([{ name: 'r.svg', bytes: new TextEncoder().encode(ring(strokes)) }])).plant.items.filter((i) => i.tag === 'P-102' && i.type === 'pump').length;
+  assert.equal(await pumps('<path d="M300 136L314 150L300 164"/>'), 1);
+  assert.equal(await pumps('<path d="M290 140L310 160M290 160L310 140"/>'), 0);
+  assert.equal(typeOfName('Heizkreis Büro'), 'consumer'); assert.equal(typeOfName('Pumpe Heizkreis 1'), 'pump'); assert.equal(typeOfName('Heizkreis-Wärmetauscher'), 'exchanger');
 });

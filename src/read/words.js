@@ -33,7 +33,7 @@ export function sortWords(list, known = new Set()) {
     const two = /^(\d{1,4})\s*[/x]\s*(\d{1,4})$/.exec(s); if (two && STEPS.includes(Number(two[1])) && STEPS.includes(Number(two[2]))) return { ...w, kind: 'reducer', from: Number(two[1]), to: Number(two[2]) };
     const line = lineNumber(s); if (line) return { ...w, kind: 'line', ...line };
     const dn = sizeIn(s); if (dn) return { ...w, kind: 'size', dn, printed: true };
-    if (TAG.test(s) && !FORMULA.test(s)) return { ...w, kind: 'tag' };
+    if (TAG.test(s) && !FORMULA.test(s)) { const one = s.replace(/(\d)\s+(?=[A-H](?:\/[A-H])*$)/, '$1').replace(/^([A-Z]{1,5}) (?=\d)/, '$1-'); return { ...w, kind: 'tag', s: one, listed: known.has(one) }; } // "P 301 A" is P-301A
     const a = FIRST.exec(s), b = a ? null : LAST.exec(s), tag = a?.[1] ?? b?.[2], name = a?.[2] ?? b?.[1];
     if (tag && TAG.test(tag) && !FORMULA.test(tag) && !WAY.test(name) && lettersIn(name) > 2) return { ...w, kind: 'tag', s: tag, name: name.trim(), listed: known.has(tag) };
     return { ...w, kind: 'text' };

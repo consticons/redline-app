@@ -53,7 +53,7 @@ export function things(shapes, words, T, listed) {
   const boxed = [], triangles = free().filter((t) => t.corners.length === 3);
   for (const c of free()) if (c.corners.length === 4 && !c.curved && c.size < 8 * T && triangles.filter((t) => holds(grow(c.b, 0.1 * T), t.b)).length > (Math.max(wide(c.b), tall(c.b)) > 2 * Math.min(wide(c.b), tall(c.b)) ? 0 : 1) && !wheels.some((w) => w !== c && holds(c.b, w.b)) && !words.some((w) => listed.has(w.s) && has(c.b, at(w)))) { eat(c); const of = [...c.of]; for (const q of list) if (holds(grow(c.b, 0.06 * T), q.b)) { eaten.add(q); of.push(q); } boxed.push({ kind: 'sign', b: c.b, polys: [c.poly], of, outs: [c], size: c.size, what: { kind: 'valve', type: 'valve-control', sure: 0.6 } }); }
   const rhombus = (c) => c.corners.length === 4 && segments(c.corners, true).every((s) => !square(s));
-  let shells = free().filter((c) => c.size >= 4.2 * T && !(rhombus(c) && c.size < 8 * T) && Math.min(wide(c.b), tall(c.b)) > 0.8 * T).map((c) => ({ b: c.b, parts: [c] }));
+  let shells = free().filter((c) => c.size >= 4.2 * T && !(rhombus(c) && c.size < 8 * T && !halved(c, list, T)) && Math.min(wide(c.b), tall(c.b)) > 0.8 * T).map((c) => ({ b: c.b, parts: [c] }));
   const named = (s) => new Set(words.filter((w) => !used.has(w) && w.kind === 'tag' && s.parts.some((c) => inside(c.poly, at(w)))).map((w) => w.s));
   const zones = shells.filter((s) => { const inner = shells.filter((o) => o !== s && holds(s.b, o.b)); return (named(s).size > 1 && inner.length > 1) || (s.parts[0].dash && s.size > 8 * T) || inner.filter((o) => named(o).size).length > 1; }); // a box around a part of the plant
   // a box with two pumps or more in it is a pit or a frame around them, and so are its halves
@@ -101,7 +101,9 @@ export function things(shapes, words, T, listed) {
     const vessel = s.outs.find((c) => c.curved && !c.round && c.size > 0.8 * s.size && c.size > 2 * T && c.size > 1.5 * V), box = s.outs.find((c) => c.corners.length === 4 && c.size > 0.8 * s.size && c.size > 2.4 * T);
     const pointed = words.some((w) => w.oval && !used.has(w) && (w.lead ? gapOf([...w.lead, ...w.lead], s.b) < T : gapOf(boxOfText(w), s.b) < 4 * T && s.size > 1.9 * T && s.outs.some((c) => c.round && c.size > 1.6 * T))), loose = pointed && s.outs.filter((c) => c.round && !c.dark && c.size > 1.6 * T).sort((a, b) => b.size - a.size)[0];
     const wheel = s.outs.find((c) => impeller(c, s.outs));
-    if (wheel || loose || (ring && (pointed || (s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())))) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = wheel ?? ring ?? (loose || null) ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
+    // a pump by its tag, with the sign of one in its ring: the size of the valves says nothing about it
+    const spun = ring && s.size >= 1.9 * T && impellerOf(ring, s.of, T) && words.some((w) => w.kind === 'tag' && !used.has(w) && /^(pump|compressor|blower)/.test(typeOfTag(w.s) ?? '') && gapOf(boxOfText(w), s.b) < 1.6 * T);
+    if (wheel || loose || spun || (ring && (pointed || (s.size >= 1.9 * T && s.size > 1.3 * V && (s.of.length > 1 || tagged())))) || vessel || (box && !s.what.kind !== 'valve' && tagged())) { signs.splice(signs.indexOf(s), 1); const out = wheel ?? ring ?? (loose || null) ?? vessel ?? box; machines.push({ kind: 'machine', b: s.b, outs: s.outs, polys: [out.poly, ...s.outs.filter((c) => c !== out && !holds(grow(out.b, 0.05 * T), c.b)).map((c) => c.poly)], inner: s.of.filter((q) => !out.of.includes(q)) }); }
   }
 
   tag(machines, signs, words.filter((w) => !used.has(w)), used, T, listed);
@@ -117,6 +119,25 @@ const PANEL = /^(?:LCP|PCP|TCP|UCP|MCP|DLS|MCC|PLC|RTU|VFD|JB)(?![A-Z])/;
 function apex(tips, e) {
   const p = tips.filter((a, i) => tips.findIndex((b) => dist(a, b) < e) === i), ahead = (a) => p.filter((q) => q !== a).flatMap((q, i, l) => l.slice(i + 1).map((r) => [q, r])).some(([q, r]) => Math.abs(dist(a, q) - dist(a, r)) < e && Math.min(...unit(mid(q, r), a).map(Math.abs)) < 0.1);
   return (p.length > 2 && p.find(ahead)) || tips[0];
+}
+// A dashed line from one corner of a rhombus to the opposite one, as one stroke or as its dashes: a filter.
+function halved(c, strokes, T) {
+  const inside = (q, ends) => !q.closed && q.pts.length === 2 && q.pts.every((p) => nearest(ends, p, false).d < 0.1 * T);
+  return [0, 1].some((i) => { const ends = [c.corners[i], c.corners[i + 2]], on = strokes.filter((q) => inside(q, ends)); return on.some((q) => q.dash) || on.filter((q) => q.size < 0.35 * c.size).length > 2; });
+}
+// In a ring, two strokes that meet on it (a pump) or come closer (a compressor). A cross is neither: a steam trap.
+function impellerOf(ring, strokes, T) {
+  const c = centre(ring.b), r = (wide(ring.b) + tall(ring.b)) / 4, slant = strokes.filter((q) => !q.curved).flatMap((q) => segments(q.pts, q.closed)).filter((l) => !square(l) && dist(...l) > 0.5 * r);
+  const on = slant.flatMap((l, i) => l.filter((p) => Math.abs(dist(p, c) - r) < 0.15 * r).map((p) => [p, i]));
+  return on.some(([p, i]) => on.some(([q, j]) => j !== i && dist(p, q) < 0.15 * r)) || !!converging(slant, c, r);
+}
+// Two strokes across a circle that come closer without meeting: a compressor, which pushes to the narrow end.
+function converging(slant, c, r) {
+  const two = slant.filter((l) => l.every((p) => Math.abs(dist(p, c) - r) < 0.15 * r)); if (two.length !== 2) return null;
+  const k = Math.abs(two[0][1][0] - two[0][0][0]) > Math.abs(two[0][1][1] - two[0][0][1]) ? 0 : 1, [a, b] = two.map((l) => l.slice().sort((p, q) => p[k] - q[k]));
+  const wide = [0, 1].map((i) => Math.abs(a[i][1 - k] - b[i][1 - k])), level = [0, 1].every((i) => Math.abs((a[i][1 - k] + b[i][1 - k]) / 2 - c[1 - k]) < 0.15 * r && Math.abs(a[i][k] - b[i][k]) < 0.15 * r);
+  if (!level || Math.min(...wide) < 0.25 * r || Math.max(...wide) < 1.25 * Math.min(...wide)) return null;
+  const way = [0, 0]; way[k] = wide[1] < wide[0] ? 1 : -1; return way;
 }
 const touches = (a, b, e) => a.pts.some((p) => nearest(b.pts, p, b.closed).d < e) || b.pts.some((p) => nearest(a.pts, p, a.closed).d < e);
 const mids = (pts) => segments(pts).map(([a, b]) => mid(a, b));
@@ -144,9 +165,11 @@ function looks(m, T) {
   const main = m.outs.reduce((a, b) => (b.area > a.area ? b : a)), b = main.b, w = wide(b), h = tall(b), [cx, cy] = centre(b), inner = [...m.inner, ...m.outs.filter((c) => c !== main).flatMap((c) => (c.of.length === 1 ? c.of : [{ pts: [...c.poly, c.poly[0]], curved: c.curved }]))], segs = inner.filter((q) => !q.curved).flatMap((q) => segments(q.pts, q.closed)), slant = segs.filter((s) => !square(s) && dist(...s) > 0.12 * Math.min(w, h));
   const across = segs.filter(([p, q]) => Math.abs(p[1] - q[1]) < 0.02 * T + 1e-3 && Math.abs(p[0] - q[0]) > 0.45 * w), along = segs.filter(([p, q]) => Math.abs(p[0] - q[0]) < 0.02 * T + 1e-3 && Math.abs(p[1] - q[1]) > 0.45 * h), levels = (l, k) => new Set(l.map((s) => Math.round((s[0][k] / T) * 5))).size;
   const zigzag = inner.some((q) => !q.curved && q.pts.length > 3 && segments(q.pts).filter((s) => !square(s)).length > 1);
+  if (!main.curved && main.corners.length === 4 && segments(main.corners, true).every((s) => !square(s)) && halved(main, m.inner, T)) return { type: 'filter', sure: 0.85 };
   if (main.round) {
     const r = (w + h) / 4, tips = slant.flatMap(([p, q]) => [p, q]).filter((p, i, l) => Math.abs(dist(p, [cx, cy]) - r) < 0.12 * r && l.some((o, j) => j !== i && dist(o, p) < 0.12 * r)); // two strokes that meet on the circle
     if (tips.length && !zigzag) { const u = unit([cx, cy], apex(tips, 0.12 * r)), out = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((a, d) => (dot(d, u) > dot(a, u) ? d : a)); return { type: 'pump', sure: 0.85, out }; }
+    const way = !zigzag && converging(slant, [cx, cy], r); if (way) return { type: 'compressor', sure: 0.8, out: way };
     return zigzag || slant.length > 2 ? { type: 'exchanger', sure: 0.8 } : { type: 'unknown', sure: 0.2 };
   }
   const X = slant.filter(([p, q]) => Math.abs(p[0] - q[0]) > 0.6 * w && Math.abs(p[1] - q[1]) > 0.6 * h).length; if (X >= 2 && !main.curved) return { type: 'exchanger-plate', sure: 0.7 };
