@@ -106,6 +106,7 @@ export class Panel {
   }
   drawRank() {
     const v = this.view, P = v.plant, words = this.search.value.trim().toLowerCase(), flat = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    if (!P) return; // still being built
     if (words) {
       const all = [...P.eq.filter((e) => !e.hidden && (!e.fix || v.fixed)), ...P.valves.filter((x) => x.listed && (!x.fix || v.fixed))], q = flat(words);
       const hits = all.filter((e) => (q && flat(e.tag).includes(q)) || e.name?.toLowerCase().includes(words)).sort((a, b) => flat(b.tag).startsWith(q) - flat(a.tag).startsWith(q));

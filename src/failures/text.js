@@ -43,7 +43,10 @@ export function describe(plant, result) {
 
 const WORDS = {
   'purpose.at': (a, n) => `the output arrives at ${[a.value].flat().map((id) => n(id)).join(', ')}`,
-  needed: (a, n) => `${a.value} of the machines side by side with ${n(a.on)} ${a.value === 1 ? 'is' : 'are'} needed`,
+  needed: (a, n, beside) => {
+    const all = beside(a.on).map(n), list = all.length > 3 ? `${all[0]} and the ${all.length - 1} machines beside it` : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
+    return a.value >= all.length ? `${all.length === 2 ? 'both' : 'all'} of ${list} are needed` : `${a.value} of ${list} ${a.value === 1 ? 'is' : 'are'} needed`;
+  },
   normal: (a, n) => `${n(a.on)} is ${a.value} while the plant runs`,
   fail: (a, n) => `${n(a.on)} goes ${a.value === 'hold' ? 'nowhere and holds its position' : a.value} without air or power`,
   actuator: (a, n) => `${n(a.on)} is moved by air`,
@@ -54,9 +57,16 @@ const WORDS = {
   share: (a, n) => `how the flow is divided at ${n(a.on)} follows the pipe sizes`,
   ports: (a, n) => `the sides of ${n(a.on)} are paired by line and size`,
 };
+const stem = (it) => /^(.*\d)[\s.-]?[A-H]$/i.exec(it.tag ?? '')?.[1];
+function twins(plant, id) {
+  const one = plant.items.find((it) => it.id === id), like = one && stem(one);
+  return plant.items.filter((it) => it === one || (like && it.type === one.type && stem(it) === like)).map((it) => it.id);
+}
 export function assumptions(plant, assumed, name = names(plant)) {
   const n = (id) => name.get(id) ?? 'a branch', seen = new Set(), out = [];
-  for (const a of assumed) { const words = WORDS[a.field]?.(a, n); if (!words || seen.has(words)) continue; seen.add(words);
+  // The machines of a group. Two named A and B make one without being written down, under the first one's id.
+  const beside = (id) => plant.groups.find((g) => g.id === id)?.items ?? twins(plant, id);
+  for (const a of assumed) { const words = WORDS[a.field]?.(a, n, beside); if (!words || seen.has(words)) continue; seen.add(words);
     out.push({ on: a.on, field: a.field, text: `Assumed: ${words}.`, ...(a.otherwise ? { otherwise: `Otherwise ${headline(a.otherwise.output).replace(/^The/, 'the')}` } : {}) }); }
   return out;
 }
