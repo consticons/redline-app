@@ -55,25 +55,37 @@ export async function plant({ id }, app) {
   })();
 
   // One of Redline's decisions is confirmed or turned round. It is kept in this browser at once, like a correction in the editor.
-  const opened = { kept: src.kept, corrected: src.corrected };
+  // Decisions are about the drawing (view.drawn). A standby added on screen is only a proposal and is never kept by them.
   async function decide(option) {
-    const { panel } = view, was = { graph: view.graph, base: view.base(), uncertain: panel.uncertain, fixed: view.fixed };
-    if (option.chosen) { const n = option.change(view.graph); view.graph = n.graph; panel.uncertain = n.uncertain; }
-    else { const n = option.change(); if (!(await view.replace(ready(n.graph)))) return; panel.uncertain = n.uncertain; }
+    const { panel } = view, was = { graph: view.graph, drawn: view.drawn, uncertain: panel.uncertain, fixed: view.fixed, kept: src.kept, isSaved: src.isSaved, id: src.id };
+    let lost = '';
+    if (option.chosen) { view.drawn = option.change(view.drawn).graph; const n = option.change(view.graph); view.graph = n.graph; panel.uncertain = n.uncertain; }
+    else { const n = option.change(); if (!(await view.replace(ready(n.graph)))) return; panel.uncertain = n.uncertain; if (was.fixed) lost = ' The standby you added was taken out again.'; }
+    const now = view.graph;
     if (signal.aborted) return;
-    const kept = await keep(), lost = kept ? '' : ' This browser keeps nothing, so it is gone when you close this page.'; if (signal.aborted) return;
+    const kept = await keep(); if (signal.aborted) return;
+    if (!kept) lost += ' This browser keeps nothing, so it is gone when you close this page.';
     panel.look(); view.refresh();
     panel.say((option.chosen ? 'Noted.' : 'Changed. The plant was built again with it.') + lost, async () => {
       panel.say('');
-      if (option.chosen && view.graph.id === was.graph.id && view.fixed === was.fixed) view.graph = was.graph; else if (!(await view.replace(ready(was.base)))) return;
-      panel.uncertain = was.uncertain; if (signal.aborted) return; await keep(); if (signal.aborted) return; panel.look(); view.refresh();
+      if (option.chosen && view.graph === now) { view.graph = was.graph; view.drawn = was.drawn; } else if (!(await view.replace(ready(was.drawn)))) return;
+      panel.uncertain = was.uncertain; if (signal.aborted) return; await back(was); if (signal.aborted) return; panel.look(); view.refresh();
     });
   }
   async function keep() {
-    const graph = view.base(), { uncertain } = view.panel, kept = await saveDraft(src, { graph, uncertain, corrected: true }); if (signal.aborted) return kept;
-    Object.assign(src, await find(src.work)); view.label.textContent = src.label;
-    if (location.hash !== plantLink(src.work)) { history.replaceState(null, '', plantLink(src.work)); remember(location.hash); }
-    return kept;
+    const kept = await saveDraft(src, { graph: view.drawn, uncertain: view.panel.uncertain, corrected: true }); if (signal.aborted) return kept;
+    await show(src.work); return kept;
+  }
+  // Undo: what was stored before the decision is stored again, so nothing counts as corrected that was not.
+  async function back(was) {
+    if (was.kept && !was.isSaved) await saveDraft(src, was.kept); else await dropDraft(src.work);
+    if (!signal.aborted) await show(was.id);
+  }
+  async function show(id) {
+    const found = await find(id); if (signal.aborted || !found) return;
+    for (const k of Object.keys(src)) delete src[k];
+    Object.assign(src, found); view.label.textContent = src.label;
+    if (location.hash !== plantLink(src.id)) { history.replaceState(null, '', plantLink(src.id)); remember(location.hash); }
   }
 
   function stop(...what) { app.night(false); node.replaceChildren(message(...what).node); }

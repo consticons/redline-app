@@ -39,10 +39,10 @@ export class Panel {
 
   // The plant or its doubts have changed: which decisions are left, and which of them matter?
   look() {
-    this.weighing?.abort(); const { signal } = (this.weighing = new AbortController()), graph = this.view.base(); this.list = decisionsOf(graph, this.uncertain, { example: this.example }); this.draw();
+    this.weighing?.abort(); const { signal } = (this.weighing = new AbortController()), graph = this.view.drawn; this.weighed = false; this.list = decisionsOf(graph, this.uncertain, { example: this.example }); this.draw();
     (async () => { // in small steps, a large plant takes a moment
       for (const d of this.list) { await new Promise((r) => setTimeout(r)); if (signal.aborted) return; weigh(d, graph); }
-      if (this.list.length) this.draw();
+      this.weighed = true; if (this.list.length) this.draw();
     })().catch((e) => console.warn(e));
   }
 
@@ -145,7 +145,7 @@ export class Panel {
   drawDecided() {
     const box = this.decided, top = this.list.filter((d) => d.impact && !d.usual).sort((a, b) => b.impact - a.impact), rest = this.list.filter((d) => !top.includes(d)), n = this.list.length; box.hidden = !n || !!this.view.sel || !!this.view.building; if (box.hidden) return;
     const same = new Map(); for (const d of rest) { const k = d.edit ? d.text : d.key; same.set(k, [...(same.get(k) ?? []), d]); }
-    box.replaceChildren(el('summary', { 'data-k': 'decided' }, el('b', {}, `Redline decided ${n} ${n === 1 ? 'thing' : 'things'} itself`), el('small', {}, !top.length ? 'Nothing here is known to change the result' : n === 1 ? 'It changes the result' : `${top.length} of them ${top.length === 1 ? 'changes' : 'change'} the result`)),
+    box.replaceChildren(el('summary', { 'data-k': 'decided' }, el('b', {}, `Redline decided ${n} ${n === 1 ? 'thing' : 'things'} itself`), el('small', {}, !this.weighed ? 'Working out which of them change the result' : !top.length ? 'Nothing here is known to change the result' : n === 1 ? 'It changes the result' : `${top.length} of them ${top.length === 1 ? 'changes' : 'change'} the result`)),
       el('p', { class: 'rank-n' }, 'The drawing does not say this, or not clearly. You do not have to answer. Change only what is wrong.'), ...top.map((d) => this.decision(d, true)), top.length && rest.length ? el('h2', {}, 'Less important') : '',
       ...[...same.values()].flatMap((all) => (all.length < ALIKE ? all.map((d) => this.decision(d, true)) : [el('div', { class: 'dec' }, el('p', {}, all[0].text), el('div', { class: 'dec-tags' }, all.map((d) => this.chip(d.about[0]))))])));
   }

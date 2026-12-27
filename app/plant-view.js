@@ -54,7 +54,7 @@ export class PlantView {
   async open(plant, graph, app, { flat = false, label = '' } = {}) {
     const visit = ++this.visit; cancelAnimationFrame(this.raf);
     if (!(await this.use(plant, visit))) return false;
-    Object.assign(this, { graph, app, T: 0, H: 0, direction: 0, out: 1, age: 0, flat: flat ? 1 : 0, flatTo: flat ? 1 : 0, sliding: false });
+    Object.assign(this, { graph, drawn: dropStandby(graph), app, T: 0, H: 0, direction: 0, out: 1, age: 0, flat: flat ? 1 : 0, flatTo: flat ? 1 : 0, sliding: false });
     this.reset(); this.out = this.whole(); this.name.textContent = plant.name; this.label.textContent = label; this.panel.outName.textContent = plant.outputName;
     this.viewer.home(true); this.viewer.size(); this.refresh(); this.idle();
     this.viewer.last = performance.now(); this.loop(this.viewer.last);
@@ -151,7 +151,7 @@ export class PlantView {
 
   oneFailed() {
     const P = this.plant, [tag] = this.down, left = this.solution.out, name = sim.nameOf(P, tag), spare = P.eq.find((e) => e.fix);
-    const same = left > this.whole() - 0.005, text = same ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
+    const same = left > this.whole() - 0.005, still = P.eq.some((e) => !e.hidden && (!e.fix || this.fixed) && !this.down.has(e.tag) && this.solution.eq[e.tag] < 0.05), stays = `The output stays at ${pct(left)}, although other machines stand still.`, text = same ? `${name} stopped. ${!this.groups(tag).length ? 'What depends on it is not known, so the output shown does not change.' : this.fixed && this.covered(tag) ? `${spare.name} takes over, nothing else changes.` : still ? stays : this.aside(tag) ? 'Nothing else changes, because it only sits on a side line.' : 'Nothing else changes, because the plant has a way around it.'}`
       : left < 0.05 ? `${name} stopped. ${P.why[tag] || 'There is no way around it, so the output drops to zero.'}`
         : `${name} stopped. ${pct(left)} of the output remains.`;
     return text + (same ? '' : this.noFix());
@@ -244,7 +244,7 @@ export class PlantView {
       const { plant } = await buildPlant(next, { signal, onProgress: (p) => this.panel.progress(p) });
       if (signal.aborted || !(await this.use(plant, visit, signal))) return false;
       const there = (t) => plant.by[t] ? !plant.by[t].fix : plant.valves.some((v) => v.tag === t);
-      this.graph = next; this.building = null; this.fixed = false; this.helped.clear(); this.down = new Set([...this.down].filter(there)); if (this.sel && !there(this.sel)) this.sel = null;
+      this.graph = next; this.drawn = dropStandby(next); this.building = null; this.fixed = false; this.helped.clear(); this.down = new Set([...this.down].filter(there)); if (this.sel && !there(this.sel)) this.sel = null;
       if (this.down.size) this.fail(); else { Object.assign(this, { failure: null, comeback: null, direction: 0, T: 0 }); this.idle(); }
       return true;
     } catch (e) {

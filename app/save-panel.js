@@ -42,7 +42,7 @@ export class SavePanel {
     try {
       const choice = { corrected: this.src.corrected || state !== this.first, withDrawing: this.ask.hidden || !this.chosen ? undefined : this.tick.checked };
       const { id, drawing } = await keeping(was, `“${graph.name || this.src.name}” is not saved yet. If you sign out now, you may lose it.`, async () => { await this.looking; return save(this.src, graph, choice, at); });
-      this.stored = state; this.place = at.place; this.inAccount = !!this.src.kept.drawing; if (drawing) this.chosen = false;
+      this.stored = state; this.view.drawn = graph; this.view.panel.look(); this.place = at.place; this.inAccount = !!this.src.kept.drawing; if (drawing) this.chosen = false;
       text = [!drawing ? 'The plant is saved, but not your choice about the drawing. Try again.' : cloud ? 'Saved in your account.' : 'Saved in this browser.', ...(account && !cloud ? [' ', el('a', { href: '#/sign-in' }, 'Sign in'), ' to have it on every device.'] : [])];
       if (id !== was && !this.signal.aborted) { history.replaceState(null, '', plantLink(id)); this.renamed(); }
     } catch (e) { console.warn(e); text = [whySaveFailed(e)]; }
