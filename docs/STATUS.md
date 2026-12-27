@@ -112,3 +112,9 @@ The two counts of the pilot set use different truth files and are not directly c
 **Checked** by a subagent that did not write the code. Seven findings, all fixed: a branch could be moved to the wrong supply (this changed failure results), doubts about lines were not shown, parts were left out without saying so, odd files could use up the memory, the 127 limit was skipped, a spare was not marked as assumed, tests missed the path of the app. The fixes were checked by the author and by tests only.
 
 **Not verified:** drawings from a running plant, speed on a real graphics card.
+
+## New failure calculation (27 December 2026)
+
+- **Done:** `src/failures/` on the new plant model: single failures and pairs, valves stuck closed or open, filters blocked, several products, ways around by hand, buffer times, sentences written by code. The AI evaluation `judge-failures` is prepared and switched off.
+- **Open:** the app still uses the old calculation (`src/engine/`), with its known faults (control valves drawn without a way around count as harmless). Switching needs a change in `app/`, owned by Screens.
+- **Not verified:** the AI function never ran against the real API or inside Supabase. No engineer has judged the results. 3 of 73 expectations of the test plans are not met, where the plan is read wrongly.

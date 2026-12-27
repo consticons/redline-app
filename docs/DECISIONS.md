@@ -224,3 +224,14 @@ Open points that were decided without asking: what was open, what was chosen, ho
 - **Open:** what a click on a machine does. **Chosen:** it picks the machine and shows its card; stopping is a button. **Change:** `select` in `app/plant-view.js`.
 - **Open:** which size limit the upload box names. **Chosen:** none. "About 15 machines" no longer fits the reader, and no other figure was measured. **Change:** the text in `app/screens/upload.js`.
 - **Open:** a long plant name on a phone. **Chosen:** it ends in dots, as before intended. **Change:** `.plant .lab-l h1` in `app/upload.css`.
+
+## New failure calculation (27 December 2026)
+
+Lives in `src/failures/`, not yet used by the app.
+
+- **Open:** what a valve does whose position is not drawn. **Chosen:** a way around a controlled valve and a drain are shut, everything else is open. **Change:** `asked` in `src/failures/net.js`.
+- **Open:** what the plant is for. **Chosen:** every delivery that is not waste, a drain or a utility on its way back, plus users of heat or water. **Change:** `purposeOf` in `net.js`.
+- **Open:** machines named A and B. **Chosen:** one is spare. A dosing pump's stream counts hardly at all. **Change:** `groupsOf`, `DOSE` in `net.js`.
+- **Open:** how a flow divides. **Chosen:** by the pipe sizes of the branches behind it. It is reported as assumed.
+- **Open:** how long a tank lasts. **Chosen:** shown only where volume and flow are written, and taken as half full. **Change:** `LEVEL` in `src/failures/index.js`.
+- **Open:** the AI evaluation without a key. **Chosen:** function `judge-failures`, off. It uses the daily counter of reading drawings, one call is capped near 0.40 $, and prepaid credit without top-up is the real limit. **Change:** `supabase/functions/judge-failures/`.
