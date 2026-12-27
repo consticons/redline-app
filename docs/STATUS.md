@@ -119,6 +119,7 @@ The two counts of the pilot set use different truth files and are not directly c
 - **Done:** the app shows the results of the new calculation (`app/outage.js`): output, red parts, reasons, weakest points, standby machines and what a result rests on. `src/engine/` still draws the spreading red, reads the drawing for the decisions and runs the website.
 - **Known limit, cooling example:** without chiller 2, the heat recovery and the expansion vessel turn red as well, because their water cannot run back through the header to chiller 1. The output is right.
 - **Known limit:** a gas vent can keep a ring alive or dead in an odd way after several failures (hydrogen). The output is right.
-- **Open:** the answers to "does the plant need both flows?" are not asked any more; the calculation decides and says so. Hand valves are not in the list of weakest points.
+- **Open:** beside the plant, "does it need both flows?" is not asked any more; the calculation decides and says so. An answer given in the editor counts. Hand valves are not in the list of weakest points.
+- **Not verified:** the switch was checked by a second reader, the fixes made after that check were not checked again by one. No engineer has judged the results, speed is not measured, the AI evaluation never ran against the real API.
 - **Slow on very large plants:** the facts for the AI take seconds from about 200 machines on (synthetic test).
 - **Not verified:** the AI function never ran against the real API or inside Supabase. No engineer has judged the results. 3 of 73 expectations of the test plans are not met, where the plan is read wrongly.

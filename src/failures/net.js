@@ -31,7 +31,10 @@ const push = (map, key, value) => { const list = map.get(key); if (list) list.pu
 // set: values to calculate with instead of the ones in the plant, as
 // `<id>.<field>` -> value. standby: with the machines Redline suggests. instead:
 // two items that can do each other's work, such as a valve and the way around it.
-export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
+// streams: what somebody said about flows that meet, [{ items, roles }] with one
+// role for each item that stands for a flow: `one` of them is enough, `extra` is
+// not needed. Every other flow counts by its pipe size.
+export function build(plant, { set = {}, standby = false, instead = [], streams = [] } = {}) {
   const items = new Map(), lines = new Map(plant.lines.map((l) => [l.id, l])), guesses = [];
   for (const it of plant.items) if (standby || !it.standby || it.kind === 'junction') items.set(it.id, it); // a junction stays, the pipes say what is real
   const given = (id, field, value) => (`${id}.${field}` in set ? set[`${id}.${field}`] : value);
@@ -126,6 +129,12 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
       const main = n.empties.filter((c) => !c.parts.every(({ e }) => ASIDE.has(e.pipe.from.port) || along(e, 'to').end?.type === 'connector-waste')); if (main.length) for (const c of n.empties) c.aside = !main.includes(c);
     }
   }
+  // Which of the named flows a pipe brings: the places in `ids` that lie behind it.
+  function fedBy(edge, ids) {
+    const found = [], seen = new Set(), todo = [edge.from];
+    while (todo.length) { const n = todo.pop(); if (seen.has(n)) continue; seen.add(n); const at = ids.indexOf(n.item); if (at >= 0) found.push(at); else for (const e of n.in) todo.push(e.from); }
+    return found;
+  }
   function downstream(start) { const seen = new Set(), todo = [start]; while (todo.length) for (const e of todo.pop().out) if (!seen.has(e.to)) { seen.add(e.to); todo.push(e.to); } return seen; }
   // Edges at one node, taken together where they lead to machines of one group.
   // share: how much of the whole a bundle carries, by the area of the pipes.
@@ -158,6 +167,12 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
     if (dir === 'in' && bundles.length > 1) {
       const after = downstream(n), back = bundles.filter((b) => b.parts.every(({ e }) => after.has(e.from)));
       if (back.length && bundles.reduce((s, b) => s + (back.includes(b) ? 0 : b.share), 0) >= 0.4) for (const b of back) b.minor = b.aside = true;
+    }
+    if (dir === 'in' && bundles.length > 1) for (const said of streams) {
+      const role = new Map(bundles.map((b) => { const found = new Set(b.parts.flatMap(({ e }) => fedBy(e, said.items))); return [b, found.size === 1 ? said.roles[[...found][0]] : undefined]; }));
+      if (new Set(role.values()).size > 1) for (const b of bundles) if (role.get(b) === 'extra') b.minor = b.aside = true;
+      const any = bundles.filter((b) => role.get(b) === 'one'); if (any.length < 2) continue;
+      bundles.splice(0, bundles.length, ...bundles.filter((b) => !any.includes(b)), { parts: any.flatMap((b) => b.parts), share: any.reduce((s, b) => s + b.share, 0) }); // together they carry it, each of them alone does too
     }
     return bundles;
   }

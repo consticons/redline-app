@@ -90,7 +90,9 @@ function build(graph) {
   for (const it of plant.items) if (it.tag && (it.kind === 'equipment' || it.kind === 'valve') && !item.has(it.tag)) item.set(it.tag, it);
   addGroups(plant, graph, item, spares);
   const number = new Map(plant.lines.map((l) => [l.id, l.number])), pipe = new Map(plant.pipes.map((p) => [p.id, p])), tags = new Map([...item].map(([tag, it]) => [it.id, tag])), label = names(plant);
-  let engine_; const engine = () => (engine_ ??= prepare(plant));
+  // What was said in the editor about flows that meet, see dependencies.js.
+  const streams = (graph.answers ?? []).filter((a) => a.kind === 'streams' && a.roles).map((a) => ({ items: a.tags.map((t) => item.get(t)?.id), roles: a.roles }));
+  let engine_; const engine = () => (engine_ ??= prepare(plant, { streams }));
   // The calculation measures against the plant as it usually runs. A machine that is too weak for its task,
   // by the capacity it is given, limits that usual output already.
   const whole = graph.services && graph.product ? carried(model(graph)).out : 1;

@@ -29,8 +29,8 @@ export const rank = (plant, options) => prepare(plant, options).rank();
 export const pairs = (plant, options) => prepare(plant, options).pairs(options);
 
 // For many questions about the same plant. Call it again after a change.
-export function prepare(plant, { standby = false } = {}) {
-  const make = (more) => { const net = build(plant, { standby, ...more }); net.base = solve(net); return net; };
+export function prepare(plant, { standby = false, streams = [] } = {}) {
+  const make = (more) => { const net = build(plant, { standby, streams, ...more }); net.base = solve(net); return net; };
   const usual = make();
   // quick: only the numbers, what is left of the output and of every item and pipe
   const quick = (causes) => { const { sol, output } = run(usual, causes), left = leftOf(usual, sol); for (const c of causes) left.set(c.on, 0); return { output, left }; };

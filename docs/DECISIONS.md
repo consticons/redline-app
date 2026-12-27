@@ -240,6 +240,7 @@ Lives in `src/failures/`. The app uses it through `app/outage.js`.
 
 - **Open:** standby machines in the new calculation. **Chosen:** they are left out of it, and a healthy one makes its failed partner count as running again. **Change:** `standIns` in `app/outage.js`.
 - **Open:** a machine that carries more than its share. **Chosen:** not modelled, two chillers that are both needed give 50% each (before: 60%). A machine that is too weak for its task still limits the output. **Change:** `addGroups` and `whole` in `app/outage.js`.
+- **Open:** flows that meet, where somebody answered in the editor that one is enough or that one is not needed. **Chosen:** the new calculation follows the answer. Unanswered flows count by their pipe size. **Change:** `streams` in `src/failures/net.js` and `app/outage.js`.
 - **Open:** decisions the new calculation does not read (ways around a machine, small side vessels, flows that meet). **Chosen:** they are no longer asked beside the plant, the calculation says what it assumes instead. **Change:** `decisionsOf` in `app/decisions.js`.
 - **Open:** what counts as the weakest point. **Chosen:** as before, the share lost times how often this type of machine fails. Hand valves are not ranked.
 - **Open:** a flow that comes back to where it has been, where a fresh feed joins it. **Chosen:** the plant lives on the feed. A pump called "dosing" or "metering" adds little. **Change:** `joinsOf` in `src/failures/net.js`.
