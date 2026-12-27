@@ -31,7 +31,7 @@ const push = (map, key, value) => { const list = map.get(key); if (list) list.pu
 // two items that can do each other's work, such as a valve and the way around it.
 export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
   const items = new Map(), lines = new Map(plant.lines.map((l) => [l.id, l])), guesses = [];
-  for (const it of plant.items) if (standby || !it.standby) items.set(it.id, it);
+  for (const it of plant.items) if (standby || !it.standby || it.kind === 'junction') items.set(it.id, it); // a junction stays, the pipes say what is real
   const given = (id, field, value) => (`${id}.${field}` in set ? set[`${id}.${field}`] : value);
   const guess = (on, field, value, other, by = 'rule') => guesses.push({ on, field, value, by, ...(other === undefined ? {} : { other }) });
 
@@ -121,6 +121,14 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
   }
   // Edges at one node, taken together where they lead to machines of one group.
   // share: how much of the whole a bundle carries, by the area of the pipes.
+  // What a pipe carries, as the area of the branches behind it: a header behind
+  // two machines carries twice what the branch of one does, whatever its size.
+  function behind(edge, dir) {
+    const far = dir === 'in' ? 'from' : 'to', seen = new Set(), todo = [edge]; let sum = 0;
+    while (todo.length) { const e = todo.pop(), n = e[far], next = n.kind === 'junction' || n.kind === 'valve' || n.kind === 'fitting' ? n[dir] : [];
+      if (!next.length) sum += (e.dn ?? DN) ** 2; else if (!seen.has(n)) { seen.add(n); todo.push(...next); } }
+    return sum || (edge.dn ?? DN) ** 2;
+  }
   function joinsOf(list, n, dir) {
     let rest = [...list]; const bundles = [];
     if (list.length > 1) for (const m of member) {
@@ -131,7 +139,7 @@ export function build(plant, { set = {}, standby = false, instead = [] } = {}) {
     }
     for (const e of rest) bundles.push({ parts: [{ e, w: 1 }] });
     const dosed = (e) => { for (let n = e.from, k = 0; n && k < 20; n = n.in[0]?.from, k++) { if (n.type === 'pump-displacement') return true; if (n.kind === 'equipment') return false; } return false; };
-    const area = (b) => Math.max(...b.parts.map(({ e }) => (e.dn ?? DN) ** 2)) * (dir === 'in' && b.parts.every(({ e }) => dosed(e)) ? DOSE : 1), sum = bundles.reduce((s, b) => s + area(b), 0);
+    const area = (b) => Math.max(...b.parts.map(({ e }) => behind(e, dir))) * (dir === 'in' && b.parts.every(({ e }) => dosed(e)) ? DOSE : 1), sum = bundles.reduce((s, b) => s + area(b), 0);
     for (const b of bundles) b.share = area(b) / sum;
     return bundles;
   }
